@@ -1,6 +1,10 @@
 import { prisma } from "@/lib/db";
 import { requirePage } from "@/server/auth";
-import { adminResetPassword, createUser, setUserActive, updateUserRoles } from "@/server/actions/settings";
+import { adminResetPassword, createUser, saveIdleTimeout, setUserActive, updateUserRoles } from "@/server/actions/settings";
+import { ActionForm, SelectField } from "@/components/forms";
+import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
+import { getSchool } from "@/server/school";
+import { IDLE_CHOICES, idleLabel } from "@/lib/idle";
 import { CheckboxField, ConfirmAction, FormDialog, Grid, TextField } from "@/components/forms";
 import { FilterBar } from "@/components/filters";
 import { Badge, StatusBadge } from "@/components/ui/card";
@@ -26,9 +30,18 @@ export default async function UsersPage({ searchParams }: { searchParams: Promis
     prisma.user.count({ where }),
     prisma.role.findMany({ orderBy: { name: "asc" } }),
   ]);
+  const school = await getSchool();
   const grantable = roles.filter((r) => r.code !== "ADMIN" || me.roles.includes("ADMIN"));
   return (
     <>
+      <Card className="mb-5">
+        <CardHeader><CardTitle>Automatic sign-out<span className="block text-xs font-normal text-slate-500">Protects shared computers and phones: anyone who leaves the system open is signed out after this time without activity. A warning shows one minute before. Unsaved marks stay on the device.</span></CardTitle></CardHeader>
+        <CardContent>
+          <ActionForm action={saveIdleTimeout} submitLabel="Save" className="flex flex-wrap items-end gap-3 space-y-0">
+            <SelectField label="Sign out after" name="idleTimeoutMinutes" defaultValue={String(school.idleTimeoutMinutes)} options={IDLE_CHOICES.map((m) => ({ value: String(m), label: idleLabel(m) }))} className="w-60" />
+          </ActionForm>
+        </CardContent>
+      </Card>
       <div className="mb-3 flex flex-wrap items-center justify-between gap-2">
         <p className="text-sm text-slate-600">Staff accounts are created here. Parent and student portal accounts are created from the guardian and student pages.</p>
         <FormDialog trigger="New user" title="New user account" action={createUser} wide>

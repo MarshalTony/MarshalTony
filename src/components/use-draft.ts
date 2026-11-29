@@ -52,7 +52,10 @@ export function useDraft(key: string, server: Record<string, string>) {
 
   React.useEffect(() => {
     if (!count) return;
-    const warn = (e: BeforeUnloadEvent) => { e.preventDefault(); e.returnValue = ""; };
+    const warn = (e: BeforeUnloadEvent) => {
+      if ((window as { __smisSigningOut?: boolean }).__smisSigningOut) return; // automatic sign-out: the draft is kept anyway
+      e.preventDefault(); e.returnValue = "";
+    };
     window.addEventListener("beforeunload", warn);
     return () => window.removeEventListener("beforeunload", warn);
   }, [count]);

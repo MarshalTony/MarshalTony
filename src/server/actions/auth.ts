@@ -16,6 +16,14 @@ export async function loginAction(_: ActionResult | null, fd: FormData): Promise
   return { ok: true, redirect: r.mustChangePassword ? "/change-password" : r.home };
 }
 
+/** Automatic sign-out after inactivity (the idle timer on the page): ends the session and says why on the sign-in page. */
+export async function idleLogoutAction() {
+  const user = await getCurrentUser();
+  await logout();
+  if (user) await audit(user.id, "LOGOUT_IDLE", "User", user.id);
+  redirect("/login?reason=idle");
+}
+
 export async function logoutAction() {
   const user = await getCurrentUser();
   await logout();

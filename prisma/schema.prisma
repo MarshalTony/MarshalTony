@@ -39,6 +39,8 @@ model SchoolSetting {
   /// Support contact on the sign-in page (the system administrator), instead of the school's own numbers
   supportName         String?
   supportPhone        String?
+  /// Sign out after this many minutes without activity (0 = never; default 5)
+  idleTimeoutMinutes  Int      @default(5)
   // Report-card template options (show/hide sections, signature labels...)
   reportTemplate      Json     @default("{}")
   // Notification switches (e.g. send SMS on payment)

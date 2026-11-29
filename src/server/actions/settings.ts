@@ -6,7 +6,8 @@ import { action, zs, UserError } from "../action";
 import { audit } from "../audit";
 import { fileFrom, saveUpload } from "../storage";
 import { generateTempPassword, hashPassword, passwordProblem } from "../passwords";
-import { bandsField, divisionsField, optCombinationCategory } from "../schemas";
+import { bandsField, divisionsField, idleMinutesField, optCombinationCategory } from "../schemas";
+import { idleLabel } from "@/lib/idle";
 
 // ---------------- School profile ----------------
 export const saveSchoolProfile = action(
@@ -441,5 +442,15 @@ export const saveThemeColor = action(
     await prisma.schoolSetting.update({ where: { id: 1 }, data: { themeColor: color } });
     await audit(user.id, "SET_THEME_COLOR", "SchoolSetting", "1", { themeColor: color });
     return { ok: true, message: color ? "Theme colour saved. The menu, buttons and links now use it for everyone." : "Back to the default blue." };
+  },
+);
+
+/** Automatic sign-out after inactivity (minutes; 0 = never). */
+export const saveIdleTimeout = action(
+  { permission: "users.manage", revalidate: "/", schema: z.object({ idleTimeoutMinutes: idleMinutesField }) },
+  async ({ idleTimeoutMinutes }, user) => {
+    await prisma.schoolSetting.update({ where: { id: 1 }, data: { idleTimeoutMinutes } });
+    await audit(user.id, "SET_IDLE_TIMEOUT", "SchoolSetting", "1", { idleTimeoutMinutes });
+    return { ok: true, message: idleTimeoutMinutes ? `Everyone is now signed out after ${idleLabel(idleTimeoutMinutes)} without activity.` : "Automatic sign-out is switched off." };
   },
 );

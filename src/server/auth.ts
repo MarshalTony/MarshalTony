@@ -1,6 +1,7 @@
 import "server-only";
 import { cache } from "react";
 import { cookies } from "next/headers";
+import { DEFAULT_IDLE_MINUTES, sessionIdle } from "@/lib/idle";
 import { redirect } from "next/navigation";
 import { prisma } from "@/lib/db";
 import type { PermissionCode } from "@/lib/permissions";
@@ -8,6 +9,19 @@ import { randomToken, sha256, verifyPassword } from "./passwords";
 import { clientInfo } from "./request";
 
 export const SESSION_COOKIE = "smis_session";
+
+/** Minutes of inactivity before signing out (0 = never). */
+export const idleTimeoutMinutes = cache(async (): Promise<number> => {
+  try {
+    const s = await prisma.schoolSetting.findUnique({ where: { id: 1 }, select: { idleTimeoutMinutes: true } });
+    return s?.idleTimeoutMinutes ?? DEFAULT_IDLE_MINUTES;
+  } catch { return DEFAULT_IDLE_MINUTES; }
+});
+
+/** Marks the session as in use now (called by the activity ping while someone is working on a page). */
+export async function touchSession(sessionId: string) {
+  await prisma.session.update({ where: { id: sessionId }, data: { lastSeenAt: new Date(), expiresAt: new Date(Date.now() + SESSION_HOURS * 3600_000) } });
+}
 const SESSION_HOURS = 12;
 const LOCKOUT_WINDOW_MIN = 15;
 const MAX_FAILS_PER_USER = 5;
@@ -122,8 +136,15 @@ export const getCurrentUser = cache(async (): Promise<CurrentUser | null> => {
   });
   if (!session || session.expiresAt < new Date() || !session.user.isActive) return null;
 
-  // Sliding expiry, written at most every 10 minutes to limit DB writes.
-  if (Date.now() - session.lastSeenAt.getTime() > 10 * 60_000) {
+  // Automatic sign-out after inactivity (Settings → Users): an idle session is ended for good.
+  const idleMinutes = await idleTimeoutMinutes();
+  if (sessionIdle(session.lastSeenAt, new Date(), idleMinutes)) {
+    await prisma.session.deleteMany({ where: { id: session.id } });
+    return null;
+  }
+
+  // Sliding expiry. With automatic sign-out on, last-seen is kept to the minute; otherwise written every 10 minutes.
+  if (Date.now() - session.lastSeenAt.getTime() > (idleMinutes ? 60_000 : 10 * 60_000)) {
     await prisma.session.update({
       where: { id: session.id },
       data: { lastSeenAt: new Date(), expiresAt: new Date(Date.now() + SESSION_HOURS * 3600_000) },

@@ -4,7 +4,7 @@ Loaded automatically into every Claude Code session (and kept across context com
 **Keep it current:** after each feature, update "Feature inventory", "Live data state" and "Pending"
 in the same commit. No secrets here (no passwords, keys or connection strings).
 
-_Last updated: 2026-11-29 — student photo on the S1–S4 report card._
+_Last updated: 2026-11-29 — automatic sign-out after inactivity (default 5 min)._
 
 ## 1. What this is
 
@@ -61,7 +61,7 @@ See `docs/ARCHITECTURE.md`, `docs/SECURITY.md`, `docs/DEPLOYMENT.md`, `docs/API.
 - Dev server: `npx next dev -p 3000`. Demo data: `npm run db:demo` (demo users and their password are in `prisma/demo-data.ts`;
   `teacher1` = Okello Peter, class teacher of S1 A, English everywhere; also `bursar`, `librarian`).
   Local admin password can be reset with a bcrypt update in a scratch script (never commit it).
-- Checks before every commit: `npx tsc --noEmit`, `npx next lint`, `npx vitest run` (148 tests at last count:
+- Checks before every commit: `npx tsc --noEmit`, `npx next lint`, `npx vitest run` (150 tests at last count:
   unit in `tests/unit`, DB integration in `tests/integration`). Acceptance suite: `npm run test:acceptance`.
 - Browser verification with Playwright (pre-installed; `require('playwright')`), scripts kept in the scratchpad
   (they are not in the repo). Log in, drive the page, save PDFs and render them with `pdftoppm`/`pdftotext` to check.
@@ -80,7 +80,7 @@ Migrations (all additive after init): `init`, `financial_immutability`, `subject
 `continuous_assessment` (LearningActivity, ActivityScore, CompetencyRemark, SchoolPay code, altEmail, band descriptions),
 `leaving_clearance` (StudentClearance, LeavingRecord), `comment_bank` (CommentTemplate), `subject_report_order` (Subject.reportOrder, default 100),
 `subject_papers` (Subject.paperCount — sets A-Level subjects except GP/S-MTC to 2; Mark.paper + new unique key),
-`clubs_houses_confirmation` (House, Club, ClubMember, StudentConfirmation; Student.houseId), `class_subjects` (ClassSubject + enum ClassSubjectStatus), `combination_category` (enum CombinationCategory; SubjectCombination.category, Stream.combinationCategory, with defaults), `head_signature` (SchoolSetting.headSignatureFileId), `theme_color` (SchoolSetting.themeColor), `support_contact` (SchoolSetting.supportName, supportPhone), `exam_sets` (ExamSet: term × class × exam type → considered).
+`clubs_houses_confirmation` (House, Club, ClubMember, StudentConfirmation; Student.houseId), `class_subjects` (ClassSubject + enum ClassSubjectStatus), `combination_category` (enum CombinationCategory; SubjectCombination.category, Stream.combinationCategory, with defaults), `head_signature` (SchoolSetting.headSignatureFileId), `theme_color` (SchoolSetting.themeColor), `support_contact` (SchoolSetting.supportName, supportPhone), `exam_sets` (ExamSet: term × class × exam type → considered), `idle_timeout` (SchoolSetting.idleTimeoutMinutes, default 5).
 
 ## 6. Decisions agreed with the school (do not undo without asking)
 
@@ -144,6 +144,7 @@ Migrations (all additive after init): `init`, `financial_immutability`, `subject
 - **Sign-in page** (`app/(auth)/layout.tsx`): school colour panel with crest on a white tile, name, motto, P.O. Box + address and email (mailto) from the school profile (on phones under the form); form on the right (stacked on phones); under the form *Need help signing in? Contact <supportName>: <supportPhone>* (tap-to-call; Settings → School profile → Support contact; owner asked for the system admin's number instead of the school/headteacher lines — hidden when empty). `SchoolLogo tile` = crest on a white tile (menu bar, portal header).
 - **Marks entry never loses work** (`components/use-draft.ts` + `src/lib/drafts.ts`, tested): `MarksGrid` and `ActivityGrid` keep changed cells in localStorage (`smis-draft:marks|activities:<sheet>`, each with the server value it replaced, so a draft never overwrites a mark saved by someone else since; `norm` treats 50 = 50.0, a = ABS), restore them with a notice (*Throw them away*), warn before leaving with unsaved changes, changed cells amber; `components/save-bar.tsx` sticky bottom bar *Saving… / N not saved yet / All saved* + Save. `ActionForm` catches network failures ("Could not reach the server … nothing lost") instead of crashing. Phones: bigger boxes (16px, no zoom), adm. no. under the name, **ABS** button per row (number keypad has no letters), sticky learner column on activity scores, `enterKeyHint`. Grids are keyed per sheet.
 - **Install as app (PWA):** `src/app/manifest.ts` (dynamic: school name, theme colour, crest icons `/api/icon?size=192|512&solid=1` = crest on opaque white with margin), `public/sw.js` (no data caching; navigations offline → friendly "No internet" page; served `no-cache`), registered by `components/register-sw.tsx` in the root layout; `generateViewport` sets the phone status-bar colour from the theme; `appleWebApp` meta. Chrome installability check: no errors.
+- **Automatic sign-out after inactivity** (owner 2026-11-29; Settings → Users → *Automatic sign-out*, `users.manage`, action `saveIdleTimeout`, choices 5/10/15/30/60/off, default **5 min**, audited SET_IDLE_TIMEOUT): `components/idle-guard.tsx` in the app and portal layouts — last activity (pointer/keys/touch/scroll/input) shared across tabs via localStorage `smis-last-activity`, warning dialog 60 s before (*Stay signed in* / *Sign out now*), then `idleLogoutAction` (audit LOGOUT_IDLE) → `/login?reason=idle` with a notice; other tabs follow (`smis-signed-out`). While active it POSTs `/api/session/ping` about once a minute (`touchSession`) so typing marks without saving never counts as idle. Server: `getCurrentUser` deletes a session whose `lastSeenAt` is older than the setting + 1 min grace (`sessionIdle`, `src/lib/idle.ts`, tested); last-seen written each minute while the setting is on. `use-draft` skips its leave-page prompt while signing out (drafts kept).
 - **Menus follow permissions** (`src/lib/nav.ts` + `navFor`); every menu item's perms match its page's `requirePage`; Settings redirects
   to the first tab a user may open. Verified per role by opening every visible menu link.
 - **Headteacher's signature** (Settings → School profile card; `components/signature-field.tsx`: draw on a pad or upload a photo — paper removed + trimmed in the browser by `src/lib/signature.ts`; actions `saveHeadSignature` / `removeHeadSignature`): private `StoredFile` category `SIGNATURE` (only `settings.manage` may open it, no-store), `SchoolSetting.headSignatureFileId`; printed via `loadHeadSignature()` (pdf-kit) on the S1–S4 card, A-Level card, standard card and leaving documents; switch `reportTemplate.printHeadSignature` (default on).

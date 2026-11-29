@@ -1,4 +1,5 @@
 import { z } from "zod";
+import { isIdleChoice } from "@/lib/idle";
 
 /** Schema pieces with callbacks live here: "use server" files may only contain async functions. */
 export const upperOpt = (max = 30) => z.string().trim().max(max).optional().transform((v) => (v ? v.toUpperCase() : undefined));
@@ -73,3 +74,6 @@ export const examSetsField = z.string().transform((s, ctx) => {
     return z.NEVER;
   }
 });
+
+/** Automatic sign-out minutes: one of the offered choices (0 = off). */
+export const idleMinutesField = z.coerce.number().int().refine(isIdleChoice, "Choose one of the listed times.");
