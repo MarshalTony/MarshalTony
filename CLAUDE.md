@@ -4,7 +4,7 @@ Loaded automatically into every Claude Code session (and kept across context com
 **Keep it current:** after each feature, update "Feature inventory", "Live data state" and "Pending"
 in the same commit. No secrets here (no passwords, keys or connection strings).
 
-_Last updated: 2026-11-29 — Exam sets (considered exams per class per term, averaged on report cards)._
+_Last updated: 2026-11-29 — crest watermark on the S1–S4 report card._
 
 ## 1. What this is
 
@@ -87,7 +87,7 @@ Migrations (all additive after init): `init`, `financial_immutability`, `subject
 - **Every S1–S4 report card (BOT, MOT, EOT…) = the school's two-page competency (CBC) card** (`src/server/reports/report-card-cbc.tsx`):
   page 1 Activities of Integration (chapters scored **out of 3**, average, identifier 3/2/1, descriptor, remark, teacher);
   page 2 "Summary of <exam type> Performance": **out of 20** (= avg ÷ 3 × 20) + **the exam out of 80** (column "BOT/80", "EOT/80"…; papers out of 100 are scaled) = total, grade **A 90–100, B 80–89, C 60–79, D 50–59, E 0–49**
-  with the long descriptors, class-teacher & head-teacher comments, term dates, red "invalid without school stamp".
+  with the long descriptors, class-teacher & head-teacher comments, term dates, red "invalid without school stamp"; faint **crest watermark** on both pages (opacity 0.08, switch `reportTemplate.cbcWatermark`, default on).
   Switchable in Settings → School profile (`reportTemplate.cbcOLevel`). A-Level (S5–S6) uses the school's A-Level paper format (below).
 - **S5–S6 subjects: at most 3 principal subjects + 2 subsidiaries = General Paper + EITHER Sub-Maths OR Sub-ICT** (never both).
   Rule `src/lib/alevel.ts` (`aLevelProblems`), enforced in combinations (must be complete: 3P + GP + 1), profile subjects, bulk edit;

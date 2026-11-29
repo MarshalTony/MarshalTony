@@ -60,6 +60,14 @@ export async function buildCbcPages(ctx: Ctx, studentIds: string[]) {
   const idBands: Band[] = actScale ? actScale.bands.map((x) => ({ grade: x.grade, minScore: Number(x.minScore), maxScore: Number(x.maxScore), remark: x.remark, description: x.description })) : DEFAULT_ACTIVITY_BANDS;
   const { b, school } = ctx;
   const headSig = await loadHeadSignature();
+  // Faint crest behind both pages (Settings → Report card template; on unless switched off).
+  const tplRow = await prisma.schoolSetting.findUnique({ where: { id: 1 }, select: { reportTemplate: true } });
+  const watermark = b.logo && (tplRow?.reportTemplate as { cbcWatermark?: boolean } | null)?.cbcWatermark !== false ? b.logo : null;
+  const Watermark = () => watermark ? (
+    <View fixed style={{ position: "absolute", top: 250, left: 117, width: 360, height: 360, opacity: 0.08 }}>
+      <Image src={watermark} style={{ width: 360, height: 360, objectFit: "contain" }} />
+    </View>
+  ) : null;
   // Local format as printed on the school's card: +256 772 314 931 → 0772314931
   const local = (p: string) => p.replace(/\s/g, "").replace(/^\+?256/, "0");
   const phones = [school.phone, school.altPhone].filter(Boolean).map((p) => local(p!)).join("/");
@@ -113,6 +121,7 @@ export async function buildCbcPages(ctx: Ctx, studentIds: string[]) {
     pages.set(st.id, (
       <React.Fragment key={st.id}>
         <Page size="A4" style={t.page}>
+          <Watermark />
           {/* Letterhead */}
           <View style={[t.row, { borderTopWidth: 0.6, borderLeftWidth: 0.6, borderColor: ink, paddingTop: 6 }]}>
             <View style={{ width: 95, alignItems: "center", justifyContent: "flex-start", paddingTop: 10 }}>
@@ -175,6 +184,7 @@ export async function buildCbcPages(ctx: Ctx, studentIds: string[]) {
         </Page>
 
         <Page size="A4" style={t.page}>
+          <Watermark />
           <Text style={[t.b, { fontSize: 14, textAlign: "center", textDecoration: "underline", marginBottom: classSets ? 4 : 14 }]}>Summary of {exam.examType.name} Performance, {exam.term.academicYear.name}</Text>
           {classSets ? <Text style={{ textAlign: "center", marginBottom: 10, fontSize: 9 }}>Exam score = average of {classSets.map((e) => dotted(e.code)).join(" and ")} (each out of 80)</Text> : null}
           <View style={t.table}>

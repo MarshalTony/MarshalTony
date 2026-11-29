@@ -79,6 +79,7 @@ export default async function SchoolSettings() {
               <CheckboxField name="showAttendance" label="Show attendance summary" defaultChecked={t.showAttendance !== false} />
               <CheckboxField name="showGradingKey" label="Show grading key" defaultChecked={t.showGradingKey !== false} />
               <CheckboxField name="cbcOLevel" label="S1–S4 reports use the competency-based format for every exam (activities of integration out of 3 → out of 20, + the exam out of 80)" defaultChecked={t.cbcOLevel !== false} />
+              <CheckboxField name="cbcWatermark" label="Print the school crest faintly in the background of S1–S4 report cards (watermark)" defaultChecked={t.cbcWatermark !== false} />
               <CheckboxField name="printHeadSignature" label="Print the headteacher's signature on report cards and leaving documents (when one is saved above)" defaultChecked={t.printHeadSignature !== false} />
               <CheckboxField name="aLevelPapers" label="S5–S6 reports use the school's A-Level format (each paper P/1, P/2 with BOT, EOT and average, paper grade D1–F9, subject grade A–F and total points)" defaultChecked={t.aLevelPapers !== false} />
               <CheckboxField name="requireMarksApproval" label="Marks need DOS approval before they count (teachers submit, DOS approves). Off: saved marks count straight away; close the exam to stop entry." defaultChecked={t.requireMarksApproval === true} />
