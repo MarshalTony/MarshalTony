@@ -62,3 +62,14 @@ export const nonZeroNumber = z.coerce.number().refine((n) => n !== 0, "Quantity 
 /** A-Level combination category (Arts / Sciences); empty = not set. */
 export const optCombinationCategory = () =>
   z.enum(["ARTS", "SCIENCES"]).or(z.literal("")).optional().transform((v) => (v ? v : null));
+
+/** Exam sets grid (Examinations → Exam sets): JSON { classId: [examTypeId, …switched on] }. */
+export const examSetsField = z.string().transform((s, ctx) => {
+  try {
+    const v = z.record(z.string().min(1), z.array(z.string().min(1)).max(10)).parse(JSON.parse(s));
+    return v;
+  } catch {
+    ctx.addIssue({ code: z.ZodIssueCode.custom, message: "The exam sets could not be read. Reload the page and try again." });
+    return z.NEVER;
+  }
+});

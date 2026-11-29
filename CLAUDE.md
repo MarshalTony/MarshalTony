@@ -4,7 +4,7 @@ Loaded automatically into every Claude Code session (and kept across context com
 **Keep it current:** after each feature, update "Feature inventory", "Live data state" and "Pending"
 in the same commit. No secrets here (no passwords, keys or connection strings).
 
-_Last updated: 2026-11-27 — safe & phone-friendly marks entry, install as app, Search button on student filters._
+_Last updated: 2026-11-29 — Exam sets (considered exams per class per term, averaged on report cards)._
 
 ## 1. What this is
 
@@ -61,7 +61,7 @@ See `docs/ARCHITECTURE.md`, `docs/SECURITY.md`, `docs/DEPLOYMENT.md`, `docs/API.
 - Dev server: `npx next dev -p 3000`. Demo data: `npm run db:demo` (demo users and their password are in `prisma/demo-data.ts`;
   `teacher1` = Okello Peter, class teacher of S1 A, English everywhere; also `bursar`, `librarian`).
   Local admin password can be reset with a bcrypt update in a scratch script (never commit it).
-- Checks before every commit: `npx tsc --noEmit`, `npx next lint`, `npx vitest run` (144 tests at last count:
+- Checks before every commit: `npx tsc --noEmit`, `npx next lint`, `npx vitest run` (148 tests at last count:
   unit in `tests/unit`, DB integration in `tests/integration`). Acceptance suite: `npm run test:acceptance`.
 - Browser verification with Playwright (pre-installed; `require('playwright')`), scripts kept in the scratchpad
   (they are not in the repo). Log in, drive the page, save PDFs and render them with `pdftoppm`/`pdftotext` to check.
@@ -80,7 +80,7 @@ Migrations (all additive after init): `init`, `financial_immutability`, `subject
 `continuous_assessment` (LearningActivity, ActivityScore, CompetencyRemark, SchoolPay code, altEmail, band descriptions),
 `leaving_clearance` (StudentClearance, LeavingRecord), `comment_bank` (CommentTemplate), `subject_report_order` (Subject.reportOrder, default 100),
 `subject_papers` (Subject.paperCount — sets A-Level subjects except GP/S-MTC to 2; Mark.paper + new unique key),
-`clubs_houses_confirmation` (House, Club, ClubMember, StudentConfirmation; Student.houseId), `class_subjects` (ClassSubject + enum ClassSubjectStatus), `combination_category` (enum CombinationCategory; SubjectCombination.category, Stream.combinationCategory, with defaults), `head_signature` (SchoolSetting.headSignatureFileId), `theme_color` (SchoolSetting.themeColor), `support_contact` (SchoolSetting.supportName, supportPhone).
+`clubs_houses_confirmation` (House, Club, ClubMember, StudentConfirmation; Student.houseId), `class_subjects` (ClassSubject + enum ClassSubjectStatus), `combination_category` (enum CombinationCategory; SubjectCombination.category, Stream.combinationCategory, with defaults), `head_signature` (SchoolSetting.headSignatureFileId), `theme_color` (SchoolSetting.themeColor), `support_contact` (SchoolSetting.supportName, supportPhone), `exam_sets` (ExamSet: term × class × exam type → considered).
 
 ## 6. Decisions agreed with the school (do not undo without asking)
 
@@ -109,6 +109,7 @@ Migrations (all additive after init): `init`, `financial_immutability`, `subject
 - **Current year/term switcher** (Settings → Years & terms; header badge from `app/(app)/layout.tsx` → `AppShell period`): `PeriodSwitcher` (year → term) calls `setCurrentTerm`; per-year readiness (terms, enrolled, subjects, allocations, fees, exams + warnings); `createAcademicYearWithTerms` (3 terms, dates from `src/lib/academic-year.ts`, optional allocation copy, fills previous last term's nextTermStart), `copyTeacherAllocations`, `deleteAcademicYear` (only if unused). New-year order: create → promote (old year current) → allocations/fees → switch.
 - **Subjects by class (O-Level)** (Classes & Subjects → Subjects by class, `academics/classes`): `ClassSubject` (class × subject → COMPULSORY | OPTIONAL | NOT_OFFERED; no row = subject category). `defaultSubjectIds` (registration, quick reg, import, promotion, Data-check fix) gives the class's compulsory subjects; Bulk edit columns = optional in the class; profile picker hides not-offered; `setStudentSubjects` refuses adding not-offered. `applyClassSubjectRules` adds missing compulsory + removes not-offered without marks (optional untouched). Helpers `src/lib/class-subjects.ts`, `src/server/class-subjects.ts`.
 - **A-Level stream follows the combination's category:** `SubjectCombination.category` (ARTS | SCIENCES; migration defaulted: Physics/Chemistry/Biology/Agriculture principal = Sciences, else Arts — so MEG = Arts) and `Stream.combinationCategory` (Settings → Classes & streams; else inferred from the name ARTS / SCIEN…; live S5 = ARTS, SCIENCE; S6 = A, B need setting). Placement `pickStream` (`src/lib/combination-stream.ts`), `streamForCombination` / `moveToStream` (`src/server/combination-stream.ts`, keeps enrolment, audits TRANSFER_STREAM) in register, quick reg, import, Bulk edit (client moves the stream select too), profile Change subjects, promotion S5→S6; Classes & Subjects shows misplaced count + *Move them to the right stream* (`placeStudentsByCombination`).
+- **Exam sets ("considered exams", owner 2026-11-29, like schoolmonitorug):** Examinations → *Exam sets* (`exams/sets`, `exams.manage`; grid `components/exam-sets-grid.tsx`, action `saveExamSets`, audited SET_EXAM_SETS): per term × class switch on B.O.T / M.T / E.O.T / Mock. Rule `pickSets` (`src/lib/exam-sets.ts`, tested): printed exam's set on → the switched-on sets up to it; printed set off → that exam alone; nothing on → old behaviour (S1–S4 exam alone, S5–S6 every set up to it). `averageSets`: missing/ABS = 0, EX and not-set left out. S1–S4 card page 2 then shows B.O.T/80 … + **AVG/80** (+ /20 = total, grade) with a line "Exam score = average of …"; `oLevelSetScores` (`src/server/exams/exam-sets.ts`) reads the marks directly; `reportScores` uses the same, so score sheet, comments, analysis and results history match the card. S5–S6 card shows/averages only the switched-on sets. Labels B.O.T, M.T, E.O.T, MOCK.
 - **Exam subjects follow the students:** `syncExamSubjects` (`src/server/exams/exam-subjects.ts`) adds every subject active students of an exam class take (usual max per level; never removes) —
   run on the exam page, marks sheet, readiness and results generation. (Bug 2026-11-20: exam created before S2/S3/S5 were imported had no subjects for them.)
 

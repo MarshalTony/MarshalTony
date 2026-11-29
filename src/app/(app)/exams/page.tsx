@@ -8,6 +8,8 @@ import { Badge, Card, CardContent, CardHeader, CardTitle, PageHeader, StatusBadg
 import { Table, THead, TH, TR, TD, sp, type SP } from "@/components/data-table";
 import { fmtDate } from "@/lib/utils";
 import { ExamEditActions } from "@/components/exams/exam-edit-actions";
+import { Button } from "@/components/ui/button";
+import { Layers } from "lucide-react";
 
 export const metadata = { title: "Examinations" };
 
@@ -41,7 +43,8 @@ export default async function ExamsPage({ searchParams }: { searchParams: Promis
   const singleExams = exams.filter((e) => !e.isComposite);
   return (
     <>
-      <PageHeader title="Examinations" description="BOT, MOT, EOT, mock and combined (weighted) examinations." actions={can(user, "exams.manage") && (
+      <PageHeader title="Examinations" description="BOT, MOT, EOT, mock and combined (weighted) examinations." actions={can(user, "exams.manage") && (<>
+        <Button asChild variant="outline"><Link href="/exams/sets"><Layers />Exam sets</Link></Button>
         <FormDialog trigger="New examination" title="New examination" action={createExam} wide>
           <TextField label="Name" name="name" required placeholder="Term 3 End of Term Examinations 2026" />
           <Grid cols={2}>
@@ -72,7 +75,7 @@ export default async function ExamsPage({ searchParams }: { searchParams: Promis
             </div>
           </details>
         </FormDialog>
-      )} />
+      </>)} />
       {mine.length > 0 && openExams.length > 0 && (
         <Card className="mb-5">
           <CardHeader><CardTitle>My marks entry</CardTitle></CardHeader>

@@ -241,6 +241,7 @@ model Term {
   timetable         TimetableSlot[]
   transport         StudentTransport[]
   confirmations     StudentConfirmation[]
+  examSets          ExamSet[]
 
   @@unique([academicYearId, number])
 }
@@ -262,6 +263,7 @@ model SchoolClass {
   feeStructures FeeStructure[]
   materials     LearningMaterial[]
   activities    LearningActivity[]
+  examSets      ExamSet[]
 }
 
 model Stream {
@@ -737,12 +739,13 @@ model ResultRule {
 }
 
 model ExamType {
-  id       String  @id @default(cuid())
-  code     String  @unique
+  id       String    @id @default(cuid())
+  code     String    @unique
   name     String
-  order    Int     @default(0)
-  isActive Boolean @default(true)
+  order    Int       @default(0)
+  isActive Boolean   @default(true)
   exams    Exam[]
+  examSets ExamSet[]
 }
 
 enum ExamStatus {
@@ -777,6 +780,21 @@ model Exam {
   components     ExamComponent[]      @relation("CompositeExam")
   usedIn         ExamComponent[]      @relation("ComponentExam")
   timetable      ExamTimetableEntry[]
+}
+
+/// "Considered" exam sets: for a term and class, which exam types (B.O.T, M.T, E.O.T…) count on the term report.
+/// When two or more are switched on, the report card averages them (missing/ABS = 0, EX left out). No rows = default.
+model ExamSet {
+  termId      String
+  term        Term        @relation(fields: [termId], references: [id], onDelete: Cascade)
+  classId     String
+  schoolClass SchoolClass @relation(fields: [classId], references: [id], onDelete: Cascade)
+  examTypeId  String
+  examType    ExamType    @relation(fields: [examTypeId], references: [id], onDelete: Cascade)
+  considered  Boolean     @default(false)
+  updatedAt   DateTime    @updatedAt
+
+  @@id([termId, classId, examTypeId])
 }
 
 model ExamComponent {

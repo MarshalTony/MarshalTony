@@ -2,6 +2,7 @@ import "server-only";
 import { prisma } from "@/lib/db";
 import { activityAverage, summaryRow } from "@/lib/cbc";
 import { gradeFor } from "@/lib/exams/engine";
+import { oLevelSetScores } from "./exam-sets";
 
 export type SubjectScore = { subjectId: string; score: number; grade: string | null };
 export type StudentScores = { subjects: SubjectScore[]; average: number | null; grade: string | null };
@@ -37,6 +38,8 @@ export async function reportScores(examId: string, studentIds: string[]): Promis
     prisma.gradingScale.findFirst({ where: { level: "O_LEVEL", appliesTo: "ALL", isDefault: true }, include: { bands: true } }),
     cbcOn ? prisma.learningActivity.findMany({ where: { termId: exam.termId } }) : Promise.resolve([]),
   ]);
+  // Exam sets switched on (Examinations → Exam sets): the S1–S4 exam part is their average, as on the card.
+  const sets = cbcOn ? await oLevelSetScores(examId, exam.termId, students.map((s) => ({ id: s.id, classId: s.enrollments[0]?.classId ?? s.classId }))) : null;
   const bands = (oScale?.bands ?? []).map((x) => ({ grade: x.grade, minScore: Number(x.minScore), maxScore: Number(x.maxScore), points: Number(x.points), remark: x.remark }));
   const byStudent = new Map<string, StudentScores>();
   let anyCbc = false;
@@ -49,11 +52,14 @@ export async function reportScores(examId: string, studentIds: string[]): Promis
       const taken = new Set(st.subjects.map((x) => x.subjectId));
       const acts = activities.filter((a) => a.classId === classId && taken.has(a.subjectId));
       const scoreOf = new Map(((st as any).activityScores as { activityId: string; score: unknown }[]).map((x) => [x.activityId, Number(x.score)]));
-      const ids = [...new Set([...st.subjectResults.map((r) => r.subjectId), ...acts.map((a) => a.subjectId)])].filter((id) => taken.has(id));
+      const multi = sets?.setsByClass.has(classId) ? (sid: string) => sets.partsOf(st.id, classId, sid) : null;
+      const inSets = multi ? [...taken].filter((sid) => multi(sid)?.parts.some((p) => p !== "NA")) : [];
+      const ids = [...new Set([...st.subjectResults.map((r) => r.subjectId), ...acts.map((a) => a.subjectId), ...inSets])].filter((id) => taken.has(id));
       subjects = ids.flatMap((sid) => {
         const sr = st.subjectResults.find((r) => r.subjectId === sid);
         const mine = acts.filter((a) => a.subjectId === sid);
-        const total = summaryRow({ hasActivities: mine.length > 0, activityAvg: activityAverage(mine.map((a) => scoreOf.get(a.id) ?? null)), eotScore: sr?.percentage != null ? Number(sr.percentage) : null, eotMax: 100 }).total;
+        const examPct = multi ? multi(sid)?.avg ?? null : sr?.percentage != null ? Number(sr.percentage) : null;
+        const total = summaryRow({ hasActivities: mine.length > 0, activityAvg: activityAverage(mine.map((a) => scoreOf.get(a.id) ?? null)), eotScore: examPct, eotMax: 100 }).total;
         return total === null ? [] : [{ subjectId: sid, score: total, grade: gradeFor(total, bands)?.grade ?? null }];
       });
     } else {
@@ -64,7 +70,9 @@ export async function reportScores(examId: string, studentIds: string[]): Promis
   }
   return {
     mode: anyCbc ? "cbc" : "exam",
-    label: anyCbc ? `average of all subjects' totals (activities /20 + ${exam.examType.code}/80)` : "average of all subjects (%)",
+    label: anyCbc
+      ? `average of all subjects' totals (activities /20 + ${sets?.setsByClass.size ? "average of the exam sets" : exam.examType.code}/80)`
+      : "average of all subjects (%)",
     byStudent,
   };
 }

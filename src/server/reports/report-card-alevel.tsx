@@ -3,6 +3,8 @@ import React from "react";
 import { prisma } from "@/lib/db";
 import { Page, Text, View, Image, loadHeadSignature, type Branding } from "./pdf-kit";
 import { loadPaperBands } from "../exams/results";
+import { loadSetSwitches } from "../exams/exam-sets";
+import { pickSets } from "@/lib/exam-sets";
 import { gradeSubject, initials, paperLabel, SUBJECT_POINTS, termAverage } from "@/lib/uace";
 
 /**
@@ -27,7 +29,7 @@ type Ctx = {
 };
 
 const dmy = (d: Date | null) => (d ? `${String(d.getUTCDate()).padStart(2, "0")}/${String(d.getUTCMonth() + 1).padStart(2, "0")}/${d.getUTCFullYear()}` : "—");
-const dotted = (code: string) => (code.length <= 4 ? code.split("").join(".") : code); // BOT → B.O.T
+const dotted = (code: string) => (code === "MOT" ? "M.T" : code === "BOT" || code === "EOT" ? code.split("").join(".") : code); // BOT → B.O.T, MOT → M.T
 const classLabel = (code: string, stream: string) => `${code.replace(/^S(\d)$/, "S.$1")} ${stream}`;
 const subAbbrev = (s: { code: string; shortName: string | null }) => s.shortName || (s.code === "S-MTC" ? "SM" : s.code === "S-ICT" ? "ICT" : s.code);
 
@@ -46,10 +48,14 @@ export async function buildALevelPages(ctx: Ctx, studentIds: string[]) {
     },
   });
   // The term's exams up to this one (e.g. printing EOT shows B.O.T and E.O.T), each with its classes and subject maxima.
-  const termExams = (await prisma.exam.findMany({
-    where: { termId: exam.termId, isComposite: false, examType: { order: { lte: exam.examType.order } } },
-    include: { examType: true, classes: true, subjects: true },
-  })).sort((x, y) => x.examType.order - y.examType.order || x.createdAt.getTime() - y.createdAt.getTime());
+  // If exam sets are switched on for a class (Examinations → Exam sets), only those sets show and count.
+  const [termExams, switches] = await Promise.all([
+    prisma.exam.findMany({
+      where: { termId: exam.termId, isComposite: false, examType: { order: { lte: exam.examType.order } } },
+      include: { examType: true, classes: true, subjects: true },
+    }).then((list) => list.sort((x, y) => x.examType.order - y.examType.order || x.createdAt.getTime() - y.createdAt.getTime())),
+    loadSetSwitches(exam.termId),
+  ]);
   const [marks, allocations, paperBands] = await Promise.all([
     prisma.mark.findMany({ where: { examId: { in: termExams.map((e) => e.id) }, studentId: { in: studentIds } } }),
     prisma.teacherAllocation.findMany({ where: { academicYearId: yearId }, include: { staff: true } }),
@@ -69,7 +75,10 @@ export async function buildALevelPages(ctx: Ctx, studentIds: string[]) {
     const cls = enr?.schoolClass ?? st.schoolClass;
     const stream = enr?.stream ?? st.stream;
     // Exams this student's class sat (the current exam always shows).
-    const exams = termExams.filter((e) => e.id === exam.id || e.classes.some((c) => c.classId === classId));
+    const sat = termExams.filter((e) => e.id === exam.id || e.classes.some((c) => c.classId === classId));
+    const asSet = (e: (typeof sat)[number]) => ({ id: e.id, typeId: e.examTypeId, order: e.examType.order, createdAt: e.createdAt });
+    const picked = new Set(pickSets(asSet(sat.find((e) => e.id === exam.id)!), sat.map(asSet), switches.get(classId) ?? null, "upTo").map((e) => e.id));
+    const exams = sat.filter((e) => picked.has(e.id));
     const subjects = st.subjects.map((x) => x.subject)
       .sort((x, y) => x.reportOrder - y.reportOrder || (x.category === y.category ? 0 : x.category === "SUBSIDIARY" ? -1 : 1) || x.name.localeCompare(y.name));
     const teacherInitials = (subjectId: string) =>

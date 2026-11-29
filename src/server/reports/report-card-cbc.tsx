@@ -4,6 +4,8 @@ import { prisma } from "@/lib/db";
 import { Page, Text, View, Image, loadHeadSignature, type Branding } from "./pdf-kit";
 import { activityAverage, bandFor, DEFAULT_ACTIVITY_BANDS, summaryRow, type Band } from "@/lib/cbc";
 import { gradeFor } from "@/lib/exams/engine";
+import { to80 } from "@/lib/exam-sets";
+import { oLevelSetScores } from "../exams/exam-sets";
 
 /**
  * Competency-based (lower secondary) end-of-term report, laid out like the school's
@@ -25,6 +27,8 @@ type Ctx = {
 };
 
 const iso = (d: Date | null) => (d ? d.toISOString().slice(0, 10) : "—");
+/** BOT → B.O.T, MOT → M.T (as the school writes them). */
+const dotted = (code: string) => (code === "MOT" ? "M.T" : code === "BOT" || code === "EOT" ? code.split("").join(".") : code);
 const classLabel = (code: string, stream: string) => `${code.replace(/^S(\d)$/, "S.$1")} ${stream}`;
 
 export async function buildCbcPages(ctx: Ctx, studentIds: string[]) {
@@ -50,6 +54,8 @@ export async function buildCbcPages(ctx: Ctx, studentIds: string[]) {
     prisma.gradingScale.findFirst({ where: { level: "O_LEVEL", appliesTo: "ALL", isDefault: true }, include: { bands: true } }),
     prisma.gradingScale.findFirst({ where: { level: "O_LEVEL", appliesTo: "ACTIVITY", isDefault: true }, include: { bands: true } }),
   ]);
+  // Several exam sets switched on for a class (Examinations → Exam sets) → the exam part is their average.
+  const sets = await oLevelSetScores(exam.id, exam.termId, students.map((s) => ({ id: s.id, classId: s.enrollments[0]?.classId ?? s.classId })));
   const gradeBands = (oScale?.bands ?? []).map((x) => ({ grade: x.grade, minScore: Number(x.minScore), maxScore: Number(x.maxScore), points: Number(x.points), remark: x.remark, description: x.description }));
   const idBands: Band[] = actScale ? actScale.bands.map((x) => ({ grade: x.grade, minScore: Number(x.minScore), maxScore: Number(x.maxScore), remark: x.remark, description: x.description })) : DEFAULT_ACTIVITY_BANDS;
   const { b, school } = ctx;
@@ -70,7 +76,10 @@ export async function buildCbcPages(ctx: Ctx, studentIds: string[]) {
     const taken = new Map(st.subjects.map((x) => [x.subjectId, x.subject]));
     const acts = activities.filter((a) => a.classId === classId && taken.has(a.subjectId));
     const scoreOf = new Map(st.activityScores.map((x) => [x.activityId, Number(x.score)]));
-    const subjectIds = [...new Set([...st.subjectResults.map((r) => r.subjectId), ...acts.map((a) => a.subjectId)])].filter((id) => taken.has(id));
+    const classSets = sets.setsByClass.get(classId) ?? null;
+    const setPart = (subjectId: string) => sets.partsOf(st.id, classId, subjectId);
+    const inSets = classSets ? [...taken.keys()].filter((id) => setPart(id)?.parts.some((p) => p !== "NA")) : [];
+    const subjectIds = [...new Set([...st.subjectResults.map((r) => r.subjectId), ...acts.map((a) => a.subjectId), ...inSets])].filter((id) => taken.has(id));
     const subjects = subjectIds.map((id) => taken.get(id)!).sort((x, y) => x.reportOrder - y.reportOrder || x.name.localeCompare(y.name));
     const teacher = (subjectId: string) => {
       const names = allocations.filter((x) => x.subjectId === subjectId && x.streamId === streamId).map((a) => `${a.staff.lastName} ${a.staff.firstName}`.toUpperCase());
@@ -91,8 +100,10 @@ export async function buildCbcPages(ctx: Ctx, studentIds: string[]) {
       const sr = st.subjectResults.find((r) => r.subjectId === sub.id);
       const hasActivities = acts.some((a) => a.subjectId === sub.id);
       const avg = activityAverage(acts.filter((a) => a.subjectId === sub.id).map((a) => scoreOf.get(a.id) ?? null));
-      const row = summaryRow({ hasActivities, activityAvg: avg, eotScore: sr?.percentage != null ? Number(sr.percentage) : null, eotMax: 100 });
-      return { sub, ...row, grade: row.total === null ? "" : gradeFor(row.total, gradeBands)?.grade ?? "" };
+      const multi = classSets ? setPart(sub.id) : null;
+      const examPct = multi ? multi.avg : sr?.percentage != null ? Number(sr.percentage) : null;
+      const row = summaryRow({ hasActivities, activityAvg: avg, eotScore: examPct, eotMax: 100 });
+      return { sub, ...row, parts: multi?.parts ?? null, grade: row.total === null ? "" : gradeFor(row.total, gradeBands)?.grade ?? "" };
     });
 
     const C = (w: string | number, children: React.ReactNode, extra: Record<string, unknown> = {}) => (
@@ -164,14 +175,34 @@ export async function buildCbcPages(ctx: Ctx, studentIds: string[]) {
         </Page>
 
         <Page size="A4" style={t.page}>
-          <Text style={[t.b, { fontSize: 14, textAlign: "center", textDecoration: "underline", marginBottom: 14 }]}>Summary of {exam.examType.name} Performance, {exam.term.academicYear.name}</Text>
+          <Text style={[t.b, { fontSize: 14, textAlign: "center", textDecoration: "underline", marginBottom: classSets ? 4 : 14 }]}>Summary of {exam.examType.name} Performance, {exam.term.academicYear.name}</Text>
+          {classSets ? <Text style={{ textAlign: "center", marginBottom: 10, fontSize: 9 }}>Exam score = average of {classSets.map((e) => dotted(e.code)).join(" and ")} (each out of 80)</Text> : null}
           <View style={t.table}>
-            <View style={t.row}>{C("52%", "SUBJECT", t.b)}{C("11%", "Out of 20", t.b)}{C("9%", `${exam.examType.code.length <= 4 ? exam.examType.code : "EXAM"}/80`, t.b)}{C("16%", "TOTAL(100%)", t.b)}{C("12%", "GRADE", t.b)}</View>
-            {summary.map((r) => (
-              <View key={r.sub.id} style={t.row} wrap={false}>
-                {C("52%", r.sub.name)}{C("11%", r.out20 ?? "")}{C("9%", r.eot80 ?? "")}{C("16%", r.total ?? "")}{C("12%", r.grade)}
-              </View>
-            ))}
+            {classSets ? (
+              <>
+                <View style={t.row}>
+                  {C(`${52 - 9 * classSets.length}%`, "SUBJECT", t.b)}{C("11%", "Out of 20", t.b)}
+                  {classSets.map((e) => <React.Fragment key={e.id}>{C("9%", `${dotted(e.code)}/80`, t.b)}</React.Fragment>)}
+                  {C("9%", "AVG/80", t.b)}{C("16%", "TOTAL(100%)", t.b)}{C("12%", "GRADE", t.b)}
+                </View>
+                {summary.map((r) => (
+                  <View key={r.sub.id} style={t.row} wrap={false}>
+                    {C(`${52 - 9 * classSets.length}%`, r.sub.name)}{C("11%", r.out20 ?? "")}
+                    {classSets.map((e, i) => <React.Fragment key={e.id}>{C("9%", r.parts && r.parts[i] !== "NA" ? to80(r.parts[i]) : "")}</React.Fragment>)}
+                    {C("9%", r.eot80 ?? "", t.b)}{C("16%", r.total ?? "")}{C("12%", r.grade)}
+                  </View>
+                ))}
+              </>
+            ) : (
+              <>
+                <View style={t.row}>{C("52%", "SUBJECT", t.b)}{C("11%", "Out of 20", t.b)}{C("9%", `${exam.examType.code.length <= 4 ? exam.examType.code : "EXAM"}/80`, t.b)}{C("16%", "TOTAL(100%)", t.b)}{C("12%", "GRADE", t.b)}</View>
+                {summary.map((r) => (
+                  <View key={r.sub.id} style={t.row} wrap={false}>
+                    {C("52%", r.sub.name)}{C("11%", r.out20 ?? "")}{C("9%", r.eot80 ?? "")}{C("16%", r.total ?? "")}{C("12%", r.grade)}
+                  </View>
+                ))}
+              </>
+            )}
           </View>
 
           <Text style={[t.b, { marginTop: 10, marginBottom: 8 }]}>GRADING SCALE</Text>

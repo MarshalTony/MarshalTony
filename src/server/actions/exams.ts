@@ -7,6 +7,7 @@ import { can } from "../auth";
 import { generateResults } from "../exams/results";
 import { parseMarkInput, saveMarks, canEnterMarks, type MarkEntry } from "../exams/marks";
 import { sendMessage, renderTemplate } from "../messaging";
+import { examSetsField } from "../schemas";
 
 export const createExam = action(
   {
@@ -301,5 +302,38 @@ export const notifyResults = action(
     }
     await audit(user.id, "NOTIFY_RESULTS", "Exam", examId, counts);
     return { ok: true, message: `Notifications: ${Object.entries(counts).map(([k, v]) => `${v} ${k.toLowerCase().replace("_", " ")}`).join(", ") || "no guardians found"}.` };
+  },
+);
+
+/**
+ * Exam sets for a term: which exam types (B.O.T, M.T, E.O.T…) count on each class's term report. Every class × type
+ * on the page is saved (on/off); with two or more on, the report card averages them.
+ */
+export const saveExamSets = action(
+  { permission: "exams.manage", revalidate: "/exams/sets", schema: z.object({ termId: zs.id(), sets: examSetsField }) },
+  async ({ termId, sets }, user) => {
+    const [term, classes, types] = await Promise.all([
+      prisma.term.findUnique({ where: { id: termId }, include: { academicYear: true } }),
+      prisma.schoolClass.findMany({ where: { id: { in: Object.keys(sets) } }, select: { id: true } }),
+      prisma.examType.findMany({ where: { isActive: true }, select: { id: true } }),
+    ]);
+    if (!term) throw new UserError("That term no longer exists.");
+    const typeIds = new Set(types.map((t) => t.id));
+    let on = 0;
+    await prisma.$transaction(async (tx) => {
+      for (const c of classes) {
+        const chosen = new Set(sets[c.id].filter((id) => typeIds.has(id)));
+        on += chosen.size;
+        for (const examTypeId of typeIds) {
+          await tx.examSet.upsert({
+            where: { termId_classId_examTypeId: { termId, classId: c.id, examTypeId } },
+            create: { termId, classId: c.id, examTypeId, considered: chosen.has(examTypeId) },
+            update: { considered: chosen.has(examTypeId) },
+          });
+        }
+      }
+      await audit(user.id, "SET_EXAM_SETS", "Term", termId, { sets }, tx);
+    });
+    return { ok: true, message: `Exam sets saved for ${term.academicYear.name} ${term.name} (${on} switched on). Report cards now use them.` };
   },
 );
