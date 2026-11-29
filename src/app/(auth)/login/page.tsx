@@ -13,6 +13,11 @@ export default async function LoginPage({ searchParams }: { searchParams: Promis
   return (
     <>
       <h2 className="mb-4 text-lg font-semibold">Sign in</h2>
+      {reason === "closed" && (
+        <p role="status" className="mb-4 rounded-md border border-amber-200 bg-amber-50 px-3 py-2 text-sm text-amber-900">
+          You were signed out because the system was closed. Please sign in again.
+        </p>
+      )}
       {reason === "idle" && (
         <p role="status" className="mb-4 rounded-md border border-amber-200 bg-amber-50 px-3 py-2 text-sm text-amber-900">
           You were signed out because nothing was done for a while. Sign in again to continue — unsaved marks are still on this device.

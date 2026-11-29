@@ -5,7 +5,7 @@ import { getSchool } from "@/server/school";
 import { AppShell } from "@/components/shell";
 import { SchoolLogo } from "@/components/logo";
 import { ThemeStyle } from "@/components/theme-style";
-import { idleLogoutAction, logoutAction } from "@/server/actions/auth";
+import { closedLogoutAction, idleLogoutAction, logoutAction } from "@/server/actions/auth";
 import { IdleGuard } from "@/components/idle-guard";
 import { visibleAnnouncements } from "@/server/queries/announcements";
 import { prisma } from "@/lib/db";
@@ -22,7 +22,7 @@ export default async function AppLayout({ children }: { children: React.ReactNod
   return (
     <>
     <ThemeStyle />
-    <IdleGuard minutes={school.idleTimeoutMinutes} signOut={idleLogoutAction} />
+    <IdleGuard minutes={school.idleTimeoutMinutes} signOut={idleLogoutAction} signOutClosed={closedLogoutAction} />
     <AppShell
       nav={navFor(user.permissions)}
       user={{ fullName: user.fullName, roles: user.roles }}

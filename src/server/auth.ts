@@ -47,14 +47,17 @@ export class AuthError extends Error {
   }
 }
 
-async function setSessionCookie(token: string, expires: Date) {
+/**
+ * Browser-session cookie (no expiry date): closing the browser forgets it, so the next visit asks to sign in again.
+ * The server-side session still expires after SESSION_HOURS (and after inactivity — see idleTimeoutMinutes).
+ */
+async function setSessionCookie(token: string) {
   const jar = await cookies();
   jar.set(SESSION_COOKIE, token, {
     httpOnly: true,
     secure: process.env.NODE_ENV === "production",
     sameSite: "lax",
     path: "/",
-    expires,
   });
 }
 
@@ -92,7 +95,7 @@ export async function login(usernameRaw: string, password: string): Promise<Logi
     prisma.user.update({ where: { id: user.id }, data: { lastLoginAt: new Date() } }),
     prisma.loginHistory.create({ data: { username, userId: user.id, success: true, ip, userAgent } }),
   ]);
-  await setSessionCookie(token, expiresAt);
+  await setSessionCookie(token);
   const roles = user.roles.map((r) => r.role.code);
   return { ok: true, mustChangePassword: user.mustChangePassword, home: homeFor(roles) };
 }

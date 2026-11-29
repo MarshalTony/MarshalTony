@@ -4,7 +4,7 @@ import { getCurrentUser } from "@/server/auth";
 import { getSchool } from "@/server/school";
 import { SchoolLogo } from "@/components/logo";
 import { ThemeStyle } from "@/components/theme-style";
-import { idleLogoutAction, logoutAction } from "@/server/actions/auth";
+import { closedLogoutAction, idleLogoutAction, logoutAction } from "@/server/actions/auth";
 import { IdleGuard } from "@/components/idle-guard";
 
 export default async function PortalLayout({ children }: { children: React.ReactNode }) {
@@ -13,7 +13,7 @@ export default async function PortalLayout({ children }: { children: React.React
   return (
     <div className="min-h-screen">
       <ThemeStyle />
-      {user && <IdleGuard minutes={school.idleTimeoutMinutes} signOut={idleLogoutAction} />}
+      {user && <IdleGuard minutes={school.idleTimeoutMinutes} signOut={idleLogoutAction} signOutClosed={closedLogoutAction} />}
       <header className="no-print border-b border-brand-800 bg-brand-900 text-white">
         <div className="mx-auto flex max-w-5xl items-center gap-3 px-4 py-3">
           <SchoolLogo fileId={school.logoFileId} size={36} tile />

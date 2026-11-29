@@ -24,6 +24,14 @@ export async function idleLogoutAction() {
   redirect("/login?reason=idle");
 }
 
+/** The browser (every tab) was closed and opened again: end the session and ask to sign in again. */
+export async function closedLogoutAction() {
+  const user = await getCurrentUser();
+  await logout();
+  if (user) await audit(user.id, "LOGOUT_CLOSED", "User", user.id);
+  redirect("/login?reason=closed");
+}
+
 export async function logoutAction() {
   const user = await getCurrentUser();
   await logout();

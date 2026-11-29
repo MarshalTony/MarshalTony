@@ -5,6 +5,10 @@ import { IDLE_WARNING_SECONDS, secondsLeft } from "@/lib/idle";
 
 const KEY = "smis-last-activity";
 const OUT = "smis-signed-out";
+/** Heartbeat of open tabs (localStorage) and "this tab was signed in" mark (sessionStorage, gone when the tab closes). */
+export const ALIVE = "smis-tabs-alive";
+export const TAB = "smis-tab";
+const ALIVE_STALE_MS = 15_000;
 const read = (k: string) => { try { return Number(window.localStorage.getItem(k)) || 0; } catch { return 0; } };
 const write = (k: string, v: number) => { try { window.localStorage.setItem(k, String(v)); } catch { /* private mode */ } };
 
@@ -16,7 +20,7 @@ declare global { interface Window { __smisSigningOut?: boolean } }
  * minute while someone is active (so typing marks without saving never counts as idle), then signs out.
  * Unsaved marks stay on the device (see use-draft) and come back after signing in again.
  */
-export function IdleGuard({ minutes, signOut }: { minutes: number; signOut: () => Promise<void> }) {
+export function IdleGuard({ minutes, signOut, signOutClosed }: { minutes: number; signOut: () => Promise<void>; signOutClosed: () => Promise<void> }) {
   const [left, setLeft] = React.useState<number | null>(null);
   const last = React.useRef(0);
   const lastPing = React.useRef(0);
@@ -37,6 +41,24 @@ export function IdleGuard({ minutes, signOut }: { minutes: number; signOut: () =
       if (r.status === 401) { window.__smisSigningOut = true; window.location.href = "/login?reason=idle"; }
     } catch { /* offline: the server check is generous, try again next minute */ }
   }, []);
+
+  // Closing the browser (every tab) signs out: a fresh tab with no other tab open in the last few seconds,
+  // and not the tab that signed in, means the system was closed — sign out instead of carrying on.
+  React.useEffect(() => {
+    let mine = false;
+    try { mine = window.sessionStorage.getItem(TAB) === "1"; } catch { mine = true; }
+    const others = Date.now() - read(ALIVE) < ALIVE_STALE_MS;
+    if (!mine && !others) {
+      leaving.current = true;
+      window.__smisSigningOut = true;
+      signOutClosed().catch(() => { window.location.href = "/login?reason=closed"; });
+      return;
+    }
+    try { window.sessionStorage.setItem(TAB, "1"); } catch { /* ignore */ }
+    write(ALIVE, Date.now());
+    const beat = setInterval(() => write(ALIVE, Date.now()), 5000);
+    return () => clearInterval(beat);
+  }, [signOutClosed]);
 
   React.useEffect(() => {
     if (!minutes) return;
