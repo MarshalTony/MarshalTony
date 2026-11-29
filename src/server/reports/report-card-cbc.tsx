@@ -21,6 +21,8 @@ const t = {
 };
 
 type Ctx = {
+  /** Student photos (Settings → Report card template → Show photo); null = photos switched off. */
+  photos?: Map<string, Buffer> | null;
   exam: { id: string; termId: string; examType: { code: string; name: string }; term: { number: number; endDate: Date; nextTermStart: Date | null; academicYearId: string; academicYear: { name: string } } };
   b: Branding;
   school: { name: string; poBox: string | null; address: string | null; phone: string | null; altPhone: string | null; website: string | null; email: string | null; altEmail: string | null; motto: string | null; reportFooter: string | null };
@@ -77,6 +79,7 @@ export async function buildCbcPages(ctx: Ctx, studentIds: string[]) {
   const pages = new Map<string, React.ReactElement>();
   for (const st of students) {
     const enr = st.enrollments[0];
+    const photo = st.photoFileId && ctx.photos ? ctx.photos.get(st.photoFileId) : undefined;
     const classId = enr?.classId ?? st.classId;
     const streamId = enr?.streamId ?? st.streamId;
     const cls = enr?.schoolClass ?? st.schoolClass;
@@ -127,7 +130,7 @@ export async function buildCbcPages(ctx: Ctx, studentIds: string[]) {
             <View style={{ width: 95, alignItems: "center", justifyContent: "flex-start", paddingTop: 10 }}>
               {b.logo ? <Image src={b.logo} style={{ width: 85, height: 85, objectFit: "contain" }} /> : null}
             </View>
-            <View style={{ flex: 1, alignItems: "center", paddingRight: 30 }}>
+            <View style={{ flex: 1, alignItems: "center", paddingRight: ctx.photos ? 0 : 30 }}>
               <Text style={[t.b, { fontSize: 15, marginBottom: 6 }]}>{school.name.toUpperCase()}</Text>
               {school.poBox || school.address ? <Text style={[t.b, { fontSize: 11 }]}>Address: {(school.poBox || school.address)!.toUpperCase()}</Text> : null}
               {phones ? <Text style={[t.b, { fontSize: 11 }]}>TEL:{phones}.</Text> : null}
@@ -135,6 +138,11 @@ export async function buildCbcPages(ctx: Ctx, studentIds: string[]) {
               {emails ? <Text style={[t.b, { fontSize: 11 }]}>Email: {emails}</Text> : null}
               {school.motto ? <Text style={{ fontSize: 8, marginTop: 3 }}>&quot;{school.motto.toUpperCase()}&quot;</Text> : null}
             </View>
+            {ctx.photos ? (
+              <View style={{ width: 95, alignItems: "center", justifyContent: "flex-start", paddingTop: 6, paddingRight: 6 }}>
+                {photo ? <Image src={photo} style={{ width: 70, height: 84, objectFit: "cover" }} /> : null}
+              </View>
+            ) : null}
           </View>
           <View style={{ borderLeftWidth: 0.6, borderColor: ink, paddingTop: 8, paddingBottom: 6, alignItems: "center" }}>
             <Text style={[t.b, { fontSize: 12 }]}>STUDENT&apos;S ACADEMIC REPORT TERM {exam.term.number} {exam.term.academicYear.name}</Text>

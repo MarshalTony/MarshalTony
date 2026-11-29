@@ -34,7 +34,7 @@ export async function renderReportCards(examId: string, studentIds: string[], ge
   const cbcIds = tpl.cbcOLevel !== false
     ? results.filter((r) => r.student.schoolClass.level === "O_LEVEL").map((r) => r.studentId)
     : [];
-  const cbcPages = school && cbcIds.length ? await buildCbcPages({ exam, b, school }, cbcIds) : new Map<string, React.ReactElement>();
+  const cbcPages = school && cbcIds.length ? await buildCbcPages({ exam, b, school, photos: tpl.showPhoto ? photos : null }, cbcIds) : new Map<string, React.ReactElement>();
   // S5–S6 reports use the school's A-Level format: papers P/1, P/2 with the term's exams, paper grades and points.
   const aIds = tpl.aLevelPapers !== false && !exam.isComposite
     ? results.filter((r) => r.student.schoolClass.level === "A_LEVEL").map((r) => r.studentId)
