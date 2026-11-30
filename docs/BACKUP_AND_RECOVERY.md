@@ -1,12 +1,18 @@
 # Backup and recovery
 
+> **Current state (2026-11-30):** the database is on Supabase's **free** plan (no restorable daily backups) and the nightly job below
+> **is not configured** (its repository secrets — storage account and GPG key — were never set, so the scheduled run fails).
+> Until one of these is set up, the **downloads on Settings → Backup are the only backup**: *Records* (all tables as gzipped JSON,
+> uploaded files listed without contents) plus *Uploaded files* in parts of about 3 MB (`/api/backup?part=files&n=…`), so every download
+> stays under Vercel's ~4.5 MB response limit. Download all parts weekly and before big imports, bulk deletes or year-end promotion.
+
 ## What is backed up, and how
 
 | Layer | How | Retention | Restores |
 |---|---|---|---|
 | 1. Provider snapshots + point-in-time recovery (Neon / Supabase) | Automatic | 7–30 days (plan dependent) | Any moment in the window; fastest recovery |
 | 2. Nightly logical backup | `.github/workflows/backup.yml` runs `scripts/backup.sh`: `pg_dump` (custom format), integrity check with `pg_restore --list`, SHA-256 checksum, GPG encryption, upload to the R2 backups bucket | Keep 30 daily + 12 monthly (set an R2 lifecycle rule) | Any day; independent of the database provider |
-| 3. Ad-hoc data export | *Settings → Backup → Download data export* (all tables as gzipped JSON, audited) | Kept by the school offline | Reference / migration |
+| 3. Ad-hoc data export | *Settings → Backup*: *Records* + *Uploaded files* parts (gzipped JSON, audited `BACKUP_DOWNLOAD`) | Kept by the school offline | Reference / migration |
 | Files (photos, logo, documents) | R2 bucket with object versioning enabled | 30 days of versions | Restore an object version in the R2 console |
 
 The backup files contain personal data: keep them encrypted, never e-mail them, and restrict the GPG private key to the Headteacher and the system administrator (store it offline, e.g. on an encrypted USB in the school safe).
