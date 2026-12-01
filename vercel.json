@@ -14,5 +14,11 @@
     "src/app/api/backup/route.ts": {
       "maxDuration": 60
     }
-  }
+  },
+  "crons": [
+    {
+      "path": "/api/keepalive",
+      "schedule": "17 3 * * *"
+    }
+  ]
 }

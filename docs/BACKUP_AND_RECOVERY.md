@@ -45,3 +45,8 @@ For recovery to a specific minute, use the provider's point-in-time restore (cre
 | Monthly | system administrator | restore last night's backup into staging and record the result |
 | Termly | Headteacher | review who holds admin, bursar and DOS access; deactivate leavers |
 | Yearly | administrator | rotate database and storage credentials; confirm PAYE/NSSF rates |
+
+
+## Database pausing (free Supabase plan)
+
+A free Supabase project is paused after about a week without activity. A daily Vercel cron job (`vercel.json` → `/api/keepalive`, 06:17 Uganda time) reads the database once a day so this does not happen during holidays. Check it in Vercel → project → Settings → Cron Jobs (last run, logs). If the project is paused anyway: sign in at supabase.com → project **bishop-ogez-smis** → **Restore project** (a few minutes; no data is lost; possible for about 90 days). Upgrading to Supabase Pro removes pausing altogether and adds daily backups.
