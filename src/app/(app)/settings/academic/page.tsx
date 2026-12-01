@@ -1,9 +1,10 @@
 import { prisma } from "@/lib/db";
 import { requirePage } from "@/server/auth";
-import { copyTeacherAllocations, createAcademicYearWithTerms, deleteAcademicYear, saveAcademicYear, saveTerm, setCurrentTerm } from "@/server/actions/settings";
+import { copyTeacherAllocations, createAcademicYearWithTerms, deleteAcademicYear, saveAcademicYear, saveTerm, saveTermDates, setCurrentTerm } from "@/server/actions/settings";
 import { ConfirmAction, FormDialog, Grid, SelectField, TextField } from "@/components/forms";
 import { Alert, Badge, Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { PeriodSwitcher } from "@/components/period-switcher";
+import { TermDatesForm } from "@/components/term-dates-form";
 import { nextYearName, suggestTerms } from "@/lib/academic-year";
 import { Table, THead, TH, TR, TD } from "@/components/data-table";
 import { fmtDate, isoDate } from "@/lib/utils";
@@ -36,8 +37,24 @@ export default async function AcademicSettings() {
   const newYearNo = Number(newName.slice(0, 4)) || new Date().getFullYear() + 1;
   const suggested = suggestTerms(latest ? latest.terms.map((t) => ({ number: t.number, startDate: isoDate(t.startDate)!, endDate: isoDate(t.endDate)! })) : [], newYearNo);
   const dates = (d: Date) => fmtDate(d, { day: "2-digit", month: "short" });
+  // Every term in date order, each with the start of the term after it (suggested "next term begins").
+  const ordered = [...years].reverse().flatMap((y) => y.terms.map((t) => ({ t, y })));
+  const termDates = ordered.map(({ t, y }, i) => {
+    const after = ordered[i + 1];
+    return {
+      id: t.id, label: `${y.name} ${t.name}${t.isCurrent ? " (current)" : ""}`,
+      start: isoDate(t.startDate)!, end: isoDate(t.endDate)!, next: isoDate(t.nextTermStart) ?? "",
+      suggestedNext: after ? isoDate(after.t.startDate)! : null, suggestedLabel: after ? `start of ${after.y.name} ${after.t.name}` : null,
+    };
+  }).reverse();
   return (
     <div className="space-y-5">
+      {termDates.length > 0 && (
+        <Card>
+          <CardHeader><CardTitle>Term closing and next term dates<span className="block text-xs font-normal text-slate-500">Printed at the bottom of every report card. Change them here any time — e.g. if the term closes early or the next term&apos;s opening moves.</span></CardTitle></CardHeader>
+          <CardContent><TermDatesForm action={saveTermDates} terms={termDates} currentId={currentTerm?.id ?? null} /></CardContent>
+        </Card>
+      )}
       <Card>
         <CardHeader>
           <CardTitle>

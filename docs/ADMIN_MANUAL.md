@@ -29,6 +29,8 @@ For the System Administrator, Headteacher and Director of Studies.
 
 **Theme colour (Settings → School profile → Theme colour):** choose the school's colour — one of the colours found in the crest, a suggestion, or *Any colour* — watch the preview, then *Save theme colour*. The menu bar, buttons, links and the sign-in page change for everyone; the system makes lighter and darker shades so text stays readable. Pick *Royal blue (default)* to go back. The sign-in page shows the crest, school name and motto from the school profile, and — under the form — the **support contact** (Settings → School profile → *Support contact name* and *Support phone*: the system administrator who helps people sign in). Leave them empty to show no number.
 
+**Term closing and next term dates (Settings → Years & terms, top card):** choose the term, set *This term closes on* and *Next term begins on* (or click the suggested date = start of the following term), and *Save dates*. These are the dates printed at the bottom of every report card; change them any time.
+
 **Dashboard → Getting the school ready:** a checklist of the set-up still missing (current term, students, subjects, allocations, teacher logins, class teachers, headteacher's name and signature, activity chapters for S1–S4, an exam this term, a backup in the last 14 days). Each line links to the page that fixes it; the card disappears when all are done.
 
 ## Users, roles and permissions

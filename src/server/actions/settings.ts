@@ -82,6 +82,20 @@ export const saveTerm = action(
   },
 );
 
+/** Report-card dates of a term: when it closes and when the next term begins (Settings → Years & terms, top card). */
+export const saveTermDates = action(
+  { permission: "settings.manage", revalidate: "/settings/academic", schema: z.object({ termId: zs.id(), endDate: zs.date(), nextTermStart: zs.optDate() }) },
+  async ({ termId, endDate, nextTermStart }, user) => {
+    const term = await prisma.term.findUnique({ where: { id: termId }, include: { academicYear: true } });
+    if (!term) throw new UserError("That term no longer exists.");
+    if (endDate <= term.startDate) throw new UserError(`The closing date must be after the term opened (${term.startDate.toISOString().slice(0, 10)}).`);
+    if (nextTermStart && nextTermStart <= endDate) throw new UserError("The next term must begin after this term closes.");
+    await prisma.term.update({ where: { id: termId }, data: { endDate, nextTermStart: nextTermStart ?? null } });
+    await audit(user.id, "SET_TERM_DATES", "Term", termId, { endDate, nextTermStart: nextTermStart ?? null });
+    return { ok: true, message: `${term.academicYear.name} ${term.name}: dates saved. Report cards now print them.` };
+  },
+);
+
 /** New academic year with its three terms in one step (Settings → Years & terms → New academic year). */
 export const createAcademicYearWithTerms = action(
   {

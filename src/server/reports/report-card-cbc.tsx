@@ -178,7 +178,7 @@ export async function buildCbcPages(ctx: Ctx, studentIds: string[]) {
           {/* Student details */}
           <View style={[t.table, { marginTop: 6 }]}>
             <View style={t.row}>{C("22%", "Student Name", t.b)}{C("40%", name)}{C("17%", "Reg Number", t.b)}{C("21%", st.admissionNo.replace(/\//g, ""))}</View>
-            <View style={t.row}>{C("22%", "SchoolPay Code", t.b)}{C("40%", st.schoolPayCode ?? "0")}{C("17%", "LIN Number", t.b)}{C("21%", st.linNumber ?? "")}</View>
+            <View style={t.row}>{C("22%", "SchoolPay Code", t.b)}{C("40%", st.schoolPayCode && st.schoolPayCode.trim() !== "0" ? st.schoolPayCode : "")}{C("17%", "LIN Number", t.b)}{C("21%", st.linNumber ?? "")}</View>
           </View>
 
           {/* Activities of Integration */}
