@@ -3,6 +3,9 @@ import React from "react";
 import { prisma } from "@/lib/db";
 import { Document, Page, Text, View, Image, Footer, Letterhead, loadBranding, loadHeadSignature, renderPdf, s, C } from "./pdf-kit";
 import { photoBuffers } from "./photos";
+import { issueTokens, qrPng, recordIssues } from "./verify";
+import { QrBlock } from "./qr-block";
+import type { CardSnapshot } from "@/lib/report-verify";
 import { loadRule, loadScales } from "../exams/results";
 import { buildCbcPages } from "./report-card-cbc";
 import { buildALevelPages } from "./report-card-alevel";
@@ -41,6 +44,11 @@ export async function renderReportCards(examId: string, studentIds: string[], ge
     : [];
   const aPages = school && aIds.length ? await buildALevelPages({ exam, b, school, photos }, aIds) : new Map<string, React.ReactElement>();
 
+  // QR verification for cards in the general layout (the S1–S4 and S5–S6 layouts issue their own).
+  const plainIds = results.map((r) => r.studentId).filter((id) => !cbcPages.has(id) && !aPages.has(id));
+  const tokens = await issueTokens(exam.id, plainIds);
+  const qrs = new Map(await Promise.all([...tokens].map(async ([sid, tok]) => [sid, await qrPng(tok)] as const)));
+  const snapshots = new Map<string, CardSnapshot>();
   const headSig = await loadHeadSignature();
   const headLabelText = tpl.headLabel + (school?.headteacherName ? ` (${school.headteacherName})` : "");
   const cell = (w: string, extra: object = {}) => ({ width: w, padding: 3, fontSize: 8, borderBottomWidth: 0.5, borderBottomColor: C.line, ...extra });
@@ -56,6 +64,18 @@ export async function renderReportCards(examId: string, studentIds: string[], ge
         const a = (k: string) => att.find((x) => x.studentId === r.studentId && x.status === k)?._count ?? 0;
         const photo = st.photoFileId ? photos.get(st.photoFileId) : undefined;
         const usePoints = rule.rankingBasis === "POINTS" || rule.rankingBasis === "AGGREGATE";
+        snapshots.set(r.studentId, {
+          kind: "standard",
+          student: { name: studentName(st), admissionNo: st.admissionNo, className: `${st.schoolClass.name} ${st.stream.name}`, gender: st.gender === "MALE" ? "Male" : "Female" },
+          exam: { name: exam.name, term: exam.term.name, year: exam.term.academicYear.name },
+          columns: ["Subject", "%", "Grade"],
+          rows: subs.map((x) => [x.subject.name, x.percentage !== null ? Number(x.percentage).toFixed(0) : "—", x.grade ?? "—"]),
+          summary: [
+            { label: "Average", value: `${Number(r.average).toFixed(1)}%` },
+            ...(r.division ? [{ label: "Division", value: r.division }] : []),
+            ...(tpl.showClassPosition && r.classPosition ? [{ label: "Class position", value: `${ordinal(r.classPosition)} of ${r.classSize}` }] : []),
+          ],
+        });
         return (
           <Page key={r.id} size="A4" style={s.page}>
             <Letterhead b={b} />
@@ -149,11 +169,14 @@ export async function renderReportCards(examId: string, studentIds: string[], ge
               </View>
             )}
             {b.footer ? <Text style={[s.small, { marginTop: 6, textAlign: "center", fontFamily: "Helvetica-Oblique" }]}>{b.footer}</Text> : null}
+            {tokens.get(r.studentId) ? <View style={{ marginTop: 8 }}><QrBlock png={qrs.get(r.studentId)!} token={tokens.get(r.studentId)!} /></View> : null}
             <Footer by={generatedBy} pages={false} />
           </Page>
         );
       })}
     </Document>
   );
-  return { buffer: await renderPdf(doc), count: results.length };
+  const buffer = await renderPdf(doc);
+  await recordIssues(exam.id, snapshots);
+  return { buffer, count: results.length };
 }

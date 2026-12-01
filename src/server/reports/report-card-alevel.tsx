@@ -5,6 +5,9 @@ import { Page, Text, View, Image, loadHeadSignature, type Branding } from "./pdf
 import { loadPaperBands } from "../exams/results";
 import { loadSetSwitches } from "../exams/exam-sets";
 import { pickSets } from "@/lib/exam-sets";
+import { issueTokens, qrPng, recordIssues } from "./verify";
+import { QrBlock } from "./qr-block";
+import type { CardSnapshot } from "@/lib/report-verify";
 import { gradeSubject, initials, paperLabel, SUBJECT_POINTS, termAverage } from "@/lib/uace";
 
 /**
@@ -68,6 +71,11 @@ export async function buildALevelPages(ctx: Ctx, studentIds: string[]) {
   const emails = [school.email, school.altEmail].filter(Boolean).join("/");
   const title = `${exam.examType.name.toUpperCase()} ${exam.term.number} ${exam.term.academicYear.name}`; // e.g. END OF TERM 3 2026
 
+  // QR verification: one token per student × exam; what is printed is recorded as the official copy.
+  const tokens = await issueTokens(exam.id, students.map((s) => s.id));
+  const qrs = new Map(await Promise.all([...tokens].map(async ([sid, tok]) => [sid, await qrPng(tok)] as const)));
+  const snapshots = new Map<string, CardSnapshot>();
+
   for (const st of students) {
     const enr = st.enrollments[0];
     const classId = enr?.classId ?? st.classId;
@@ -113,6 +121,20 @@ export async function buildALevelPages(ctx: Ctx, studentIds: string[]) {
     const comment = st.reportComments[0];
     const name = [st.lastName, st.firstName, st.otherNames].filter(Boolean).join(" ").toUpperCase();
     const photo = st.photoFileId ? ctx.photos.get(st.photoFileId) : undefined;
+
+    snapshots.set(st.id, {
+      kind: "alevel",
+      student: { name, admissionNo: st.admissionNo, className: `${cls.code} ${stream.name}`, gender: st.gender === "MALE" ? "Male" : "Female" },
+      exam: { name: exam.examType.name, term: `Term ${exam.term.number}`, year: exam.term.academicYear.name },
+      columns: ["Subject", `Papers (average of ${exams.map((e) => dotted(e.examType.code)).join(" + ")})`, "Grade", "Points"],
+      rows: groups.map((g) => [
+        g.sub.name,
+        g.papers.map((p) => `${p.label}: ${p.avg ?? "—"}${p.band ? ` (${p.band.grade})` : ""}`).join(" · "),
+        g.graded?.grade ?? "", g.graded ? String(g.graded.points) : "",
+      ]),
+      summary: [{ label: "Total points", value: String(totalPoints) }, ...(combination ? [{ label: "Combination", value: combination }] : [])],
+    });
+    const token = tokens.get(st.id)!, qr = qrs.get(st.id)!;
 
     // Column widths (points) — A4 inner width ≈ 547
     const W = { subject: 90, paper: 34, exam: 30, avg: 46, pgrade: 66, grade: 38, comment: 92, initial: 0 };
@@ -234,7 +256,8 @@ export async function buildALevelPages(ctx: Ctx, studentIds: string[]) {
           </View>
 
           {/* Comments */}
-          <View style={{ marginTop: 16, gap: 10, fontSize: 9 }} wrap={false}>
+          <View style={{ marginTop: 16, flexDirection: "row", gap: 8, alignItems: "flex-start" }} wrap={false}>
+          <View style={{ flex: 1, gap: 10, fontSize: 9 }}>
             {[["Class Teacher's Comment:", comment?.classTeacherComment], ["Signature:", ""], ["Head Teacher's Comment:", comment?.headteacherComment], ["Signature:", ""]].map(([label, text], i) => (
               <View key={i} style={[t.row, { alignItems: "flex-end" }]}>
                 <Text style={{ width: 118 }}>{label}</Text>
@@ -246,6 +269,8 @@ export async function buildALevelPages(ctx: Ctx, studentIds: string[]) {
               </View>
             ))}
           </View>
+          <QrBlock png={qr} token={token} stacked size={58} />
+          </View>
 
           <Text style={[t.b, { marginTop: 18, textAlign: "center", fontSize: 9 }]}>
             This Term has ended On: <Text style={{ fontFamily: "Helvetica-BoldOblique" }}>{dmy(exam.term.endDate)}</Text> Next Term Begins On: <Text style={{ fontFamily: "Helvetica-BoldOblique" }}>{dmy(exam.term.nextTermStart)}</Text>
@@ -255,5 +280,6 @@ export async function buildALevelPages(ctx: Ctx, studentIds: string[]) {
       </Page>
     ));
   }
+  await recordIssues(exam.id, snapshots);
   return pages;
 }

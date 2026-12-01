@@ -6,6 +6,9 @@ import { activityAverage, bandFor, DEFAULT_ACTIVITY_BANDS, summaryRow, type Band
 import { gradeFor } from "@/lib/exams/engine";
 import { to80 } from "@/lib/exam-sets";
 import { oLevelSetScores } from "../exams/exam-sets";
+import { issueTokens, qrPng, recordIssues } from "./verify";
+import { QrBlock } from "./qr-block";
+import type { CardSnapshot } from "@/lib/report-verify";
 
 /**
  * Competency-based (lower secondary) end-of-term report, laid out like the school's
@@ -76,6 +79,11 @@ export async function buildCbcPages(ctx: Ctx, studentIds: string[]) {
   const range = (n: number) => (Number.isInteger(n) ? n.toFixed(1) : String(n));
   const emails = [school.email, school.altEmail].filter(Boolean).join("/");
 
+  // QR verification: one token per student × exam; what is printed is recorded as the official copy.
+  const tokens = await issueTokens(exam.id, students.map((s) => s.id));
+  const qrs = new Map(await Promise.all([...tokens].map(async ([sid, tok]) => [sid, await qrPng(tok)] as const)));
+  const snapshots = new Map<string, CardSnapshot>();
+
   const pages = new Map<string, React.ReactElement>();
   for (const st of students) {
     const enr = st.enrollments[0];
@@ -116,6 +124,22 @@ export async function buildCbcPages(ctx: Ctx, studentIds: string[]) {
       const row = summaryRow({ hasActivities, activityAvg: avg, eotScore: examPct, eotMax: 100 });
       return { sub, ...row, parts: multi?.parts ?? null, grade: row.total === null ? "" : gradeFor(row.total, gradeBands)?.grade ?? "" };
     });
+
+    snapshots.set(st.id, {
+      kind: "cbc",
+      student: { name, admissionNo: st.admissionNo, className: classLabel(cls.code, stream.name), gender: st.gender === "MALE" ? "Male" : "Female" },
+      exam: { name: exam.examType.name, term: `Term ${exam.term.number}`, year: exam.term.academicYear.name },
+      columns: classSets
+        ? ["Subject", "Out of 20", ...classSets.map((e) => `${dotted(e.code)}/80`), "AVG/80", "Total (100%)", "Grade"]
+        : ["Subject", "Out of 20", `${exam.examType.code.length <= 4 ? exam.examType.code : "EXAM"}/80`, "Total (100%)", "Grade"],
+      rows: summary.map((r) => [
+        r.sub.name, String(r.out20 ?? ""),
+        ...(classSets ? classSets.map((_, i) => (r.parts && r.parts[i] !== "NA" ? String(to80(r.parts[i])) : "")) : []),
+        String(r.eot80 ?? ""), String(r.total ?? ""), r.grade,
+      ]),
+      summary: [],
+    });
+    const token = tokens.get(st.id)!, qr = qrs.get(st.id)!;
 
     const C = (w: string | number, children: React.ReactNode, extra: Record<string, unknown> = {}) => (
       <View style={[t.cell, { width: w }, extra as object] as any}><Text>{children}</Text></View>
@@ -257,9 +281,11 @@ export async function buildCbcPages(ctx: Ctx, studentIds: string[]) {
             <Text style={t.b}> Next Term Begins On </Text><Text style={{ fontFamily: "Helvetica-BoldOblique" }}>{iso(exam.term.nextTermStart)}</Text>
           </Text>
           {school.reportFooter ? <Text style={{ marginTop: 12, textAlign: "center", color: "#d40000", fontFamily: "Helvetica-Oblique" }}>{school.reportFooter}</Text> : null}
+          <View style={{ marginTop: 14 }}><QrBlock png={qr} token={token} /></View>
         </Page>
       </React.Fragment>
     ));
   }
+  await recordIssues(exam.id, snapshots);
   return pages;
 }

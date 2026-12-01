@@ -495,6 +495,7 @@ model Student {
   competencyRemarks CompetencyRemark[]
   clubs             ClubMember[]
   confirmations     StudentConfirmation[]
+  reportIssues      ReportCardIssue[]
 
   @@index([classId, streamId, status])
   @@index([lastName, firstName])
@@ -781,6 +782,7 @@ model Exam {
   comments       ReportComment[]
   components     ExamComponent[]      @relation("CompositeExam")
   usedIn         ExamComponent[]      @relation("ComponentExam")
+  reportIssues   ReportCardIssue[]
   timetable      ExamTimetableEntry[]
 }
 
@@ -797,6 +799,26 @@ model ExamSet {
   updatedAt   DateTime    @updatedAt
 
   @@id([termId, classId, examTypeId])
+}
+
+/// A printed report card: its QR code holds the random token; scanning opens /verify/<token>, which shows the official
+/// copy (snapshot of what was printed last time) so altered or fake cards are easy to spot.
+model ReportCardIssue {
+  id             String    @id @default(cuid())
+  token          String    @unique
+  studentId      String
+  student        Student   @relation(fields: [studentId], references: [id], onDelete: Cascade)
+  examId         String
+  exam           Exam      @relation(fields: [examId], references: [id], onDelete: Cascade)
+  firstIssuedAt  DateTime  @default(now())
+  lastIssuedAt   DateTime  @default(now())
+  timesIssued    Int       @default(1)
+  /// What the card showed: { student, exam, columns, rows, summary } (see src/lib/report-verify.ts)
+  snapshot       Json      @default("{}")
+  verifiedCount  Int       @default(0)
+  lastVerifiedAt DateTime?
+
+  @@unique([studentId, examId])
 }
 
 model ExamComponent {
