@@ -126,7 +126,7 @@ function Back({ st, b, band, school, bare }: { st: IdStudent; b: Branding; band:
 }
 
 /** Thin corner marks around a card position, to guide cutting. */
-function CutMarks({ left, top }: { left: number; top: number }) {
+export function CutMarks({ left, top }: { left: number; top: number }) {
   const m = 6, o = 3, st = { position: "absolute" as const, backgroundColor: "#9ca3af" };
   const corners = [[left, top], [left + CARD_W, top], [left, top + CARD_H], [left + CARD_W, top + CARD_H]];
   return (
@@ -141,40 +141,35 @@ function CutMarks({ left, top }: { left: number; top: number }) {
   );
 }
 
+/** One card: its front and back, each drawn plain (`bare` = card-size page) or with a border (on an A4 sheet). */
+export type CardFaces = { id: string; front: (bare: boolean) => React.ReactElement; back: (bare: boolean) => React.ReactElement };
+
 /**
- * ID cards, 8 per A4 sheet with cut marks. sides = both → each sheet of fronts is followed by its sheet of backs
- * (mirrored for long-edge double-sided printing); front / back → only that side.
+ * Any ID cards (students or staff). layout=card: every page exactly 85.6 × 54 mm — front, then back, then the next card;
+ * layout=sheet: 8 per A4 with cut marks, each page of fronts followed by its backs mirrored for long-edge duplex.
  */
-export function IdCardsDocument({ students, b, band, school, sides, headSig, layout = "card" }: {
-  students: IdStudent[]; b: Branding; band: string; headSig: Buffer | null;
-  school: { poBox: string | null; address: string | null; phone: string | null; email: string | null; website: string | null };
-  sides: "both" | "front" | "back";
-  /** card = one card per page, page exactly 85.6 × 54 mm (front, then back, then the next student); sheet = 8 per A4. */
-  layout?: "card" | "sheet";
-}) {
+export function CardsDocument({ title, cards, sides, layout = "card" }: { title: string; cards: CardFaces[]; sides: "both" | "front" | "back"; layout?: "card" | "sheet" }) {
   if (layout === "card") {
     const pg = (key: string, child: React.ReactElement) => <Page key={key} size={[CARD_W, CARD_H]} style={{ margin: 0, padding: 0 }}>{child}</Page>;
     return (
-      <Document title="Student ID cards">
-        {students.flatMap((st) => [
-          ...(sides !== "back" ? [pg(`f${st.id}`, <Front st={st} b={b} band={band} headSig={headSig} bare />)] : []),
-          ...(sides !== "front" ? [pg(`b${st.id}`, <Back st={st} b={b} band={band} school={school} bare />)] : []),
+      <Document title={title}>
+        {cards.flatMap((c) => [
+          ...(sides !== "back" ? [pg(`f${c.id}`, c.front(true))] : []),
+          ...(sides !== "front" ? [pg(`b${c.id}`, c.back(true))] : []),
         ])}
       </Document>
     );
   }
-  const sheets: IdStudent[][] = [];
-  for (let i = 0; i < students.length; i += PER_SHEET) sheets.push(students.slice(i, i + PER_SHEET));
-  const page = (list: IdStudent[], back: boolean, key: string) => (
+  const sheets: CardFaces[][] = [];
+  for (let i = 0; i < cards.length; i += PER_SHEET) sheets.push(cards.slice(i, i + PER_SHEET));
+  const page = (list: CardFaces[], back: boolean, key: string) => (
     <Page key={key} size="A4" style={{ position: "relative" }}>
-      {list.map((st, i) => {
+      {list.map((c, i) => {
         const s = slot(i, back);
         return (
-          <React.Fragment key={st.id}>
+          <React.Fragment key={c.id}>
             <CutMarks left={s.left} top={s.top} />
-            <View style={{ position: "absolute", left: s.left, top: s.top }}>
-              {back ? <Back st={st} b={b} band={band} school={school} /> : <Front st={st} b={b} band={band} headSig={headSig} />}
-            </View>
+            <View style={{ position: "absolute", left: s.left, top: s.top }}>{back ? c.back(false) : c.front(false)}</View>
           </React.Fragment>
         );
       })}
@@ -184,11 +179,27 @@ export function IdCardsDocument({ students, b, band, school, sides, headSig, lay
     </Page>
   );
   return (
-    <Document title="Student ID cards">
+    <Document title={title}>
       {sheets.flatMap((list, n) => [
         ...(sides !== "back" ? [page(list, false, `f${n}`)] : []),
         ...(sides !== "front" ? [page(list, true, `b${n}`)] : []),
       ])}
     </Document>
+  );
+}
+
+/** Student ID cards. */
+export function IdCardsDocument({ students, b, band, school, sides, headSig, layout = "card" }: {
+  students: IdStudent[]; b: Branding; band: string; headSig: Buffer | null;
+  school: { poBox: string | null; address: string | null; phone: string | null; email: string | null; website: string | null };
+  sides: "both" | "front" | "back";
+  layout?: "card" | "sheet";
+}) {
+  return (
+    <CardsDocument title="Student ID cards" sides={sides} layout={layout} cards={students.map((st) => ({
+      id: st.id,
+      front: (bare) => <Front st={st} b={b} band={band} headSig={headSig} bare={bare} />,
+      back: (bare) => <Back st={st} b={b} band={band} school={school} bare={bare} />,
+    }))} />
   );
 }

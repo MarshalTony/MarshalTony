@@ -1,13 +1,14 @@
 /* eslint-disable @next/next/no-img-element */
 import Link from "next/link";
 import { notFound } from "next/navigation";
-import { Pencil, Trash2 } from "lucide-react";
+import { IdCard, Pencil, Trash2 } from "lucide-react";
 import { prisma } from "@/lib/db";
 import { requirePage, can } from "@/server/auth";
-import { addQualification, createStaffAccount, deleteStaff, removeQualification } from "@/server/actions/staff";
+import { addQualification, createStaffAccount, deleteStaff, removeQualification, reportStaffIdCardProblem } from "@/server/actions/staff";
 import { Button } from "@/components/ui/button";
 import { Badge, Card, CardContent, CardHeader, CardTitle, DL, PageHeader, StatusBadge } from "@/components/ui/card";
-import { CheckboxField, ConfirmAction, FormDialog, Grid, TextField } from "@/components/forms";
+import { CheckboxField, ConfirmAction, FormDialog, Grid, SelectField, TextField } from "@/components/forms";
+import { cardDate } from "@/lib/id-card";
 import { Table, THead, TH, TR, TD } from "@/components/data-table";
 import { fmtDate, ugx } from "@/lib/utils";
 
@@ -21,6 +22,7 @@ export default async function StaffProfile({ params }: { params: Promise<{ id: s
       department: true, user: true, qualifications: true, subjects: { include: { subject: true } }, classTeacherOf: { include: { schoolClass: true } },
       allocations: { where: { academicYearId: year?.id }, include: { subject: true, stream: { include: { schoolClass: true } } } },
       leaves: { orderBy: { startDate: "desc" }, take: 5 },
+      idCards: { orderBy: { firstIssuedAt: "desc" } },
     },
   });
   if (!s) notFound();
@@ -66,6 +68,32 @@ export default async function StaffProfile({ params }: { params: Promise<{ id: s
           </Card>
         </div>
         <div className="space-y-5">
+          {manage && (() => {
+            const card = s.idCards.find((c) => !c.cancelledAt && c.timesIssued > 0);
+            const old = s.idCards.filter((c) => c.cancelledAt);
+            return (
+              <Card>
+                <CardHeader>
+                  <CardTitle>Staff ID card</CardTitle>
+                  {card && (
+                    <FormDialog trigger="Lost / damaged" title="Report the staff ID card lost or damaged" action={reportStaffIdCardProblem} triggerVariant="outline" triggerSize="sm" submitLabel="Cancel old card">
+                      <input type="hidden" name="id" value={s.id} />
+                      <p className="text-sm text-slate-600">The current card (issued {cardDate(card.firstIssuedAt)}) stops working at once: scanning its QR code shows <b>Not valid</b>. Then print the replacement — it gets a new QR code and today&apos;s date of issue.</p>
+                      <SelectField label="What happened?" name="reason" required options={[{ value: "LOST", label: "Lost" }, { value: "DAMAGED", label: "Damaged" }]} />
+                      <TextField label="Note (optional)" name="note" />
+                    </FormDialog>
+                  )}
+                </CardHeader>
+                <CardContent className="space-y-2 text-sm">
+                  {card ? <p>Issued <b>{cardDate(card.firstIssuedAt)}</b> · valid until <b>{cardDate(card.validUntil)}</b>{card.timesIssued > 1 ? ` · printed ${card.timesIssued} times` : ""}</p>
+                    : <p className="text-slate-500">{old.length ? "The last card was cancelled — print the replacement." : "No staff ID card printed yet."}</p>}
+                  {old.length > 0 && <ul className="space-y-0.5 text-xs text-slate-500">{old.map((c) => <li key={c.id}>Card issued {cardDate(c.firstIssuedAt)} — reported {c.cancelReason === "LOST" ? "lost" : "damaged"} on {cardDate(c.cancelledAt)}{c.cancelNote ? ` (${c.cancelNote})` : ""}</li>)}</ul>}
+                  {!s.photoFileId && <p className="text-xs text-amber-700">No photo yet — add one (Edit) before printing.</p>}
+                  <Button asChild size="sm" variant={card ? "outline" : "default"}><a href={`/api/pdf/staff-id-cards?staffId=${s.id}`} target="_blank"><IdCard />{card ? "Print again" : old.length ? "Print replacement" : "Print ID card"}</a></Button>
+                </CardContent>
+              </Card>
+            );
+          })()}
           <Card>
             <CardHeader>
               <CardTitle>Qualifications</CardTitle>

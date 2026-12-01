@@ -4,7 +4,7 @@ Loaded automatically into every Claude Code session (and kept across context com
 **Keep it current:** after each feature, update "Feature inventory", "Live data state" and "Pending"
 in the same commit. No secrets here (no passwords, keys or connection strings).
 
-_Last updated: 2026-12-02 — student status buttons; Delete = restorable Deleted list._
+_Last updated: 2026-12-02 — staff ID cards._
 
 ## 1. What this is
 
@@ -61,7 +61,7 @@ See `docs/ARCHITECTURE.md`, `docs/SECURITY.md`, `docs/DEPLOYMENT.md`, `docs/API.
 - Dev server: `npx next dev -p 3000`. Demo data: `npm run db:demo` (demo users and their password are in `prisma/demo-data.ts`;
   `teacher1` = Okello Peter, class teacher of S1 A, English everywhere; also `bursar`, `librarian`).
   Local admin password can be reset with a bcrypt update in a scratch script (never commit it).
-- Checks before every commit: `npx tsc --noEmit`, `npx next lint`, `npx vitest run` (157 tests at last count:
+- Checks before every commit: `npx tsc --noEmit`, `npx next lint`, `npx vitest run` (158 tests at last count:
   unit in `tests/unit`, DB integration in `tests/integration`). Acceptance suite: `npm run test:acceptance`.
 - Browser verification with Playwright (pre-installed; `require('playwright')`), scripts kept in the scratchpad
   (they are not in the repo). Log in, drive the page, save PDFs and render them with `pdftoppm`/`pdftotext` to check.
@@ -80,7 +80,7 @@ Migrations (all additive after init): `init`, `financial_immutability`, `subject
 `continuous_assessment` (LearningActivity, ActivityScore, CompetencyRemark, SchoolPay code, altEmail, band descriptions),
 `leaving_clearance` (StudentClearance, LeavingRecord), `comment_bank` (CommentTemplate), `subject_report_order` (Subject.reportOrder, default 100),
 `subject_papers` (Subject.paperCount — sets A-Level subjects except GP/S-MTC to 2; Mark.paper + new unique key),
-`clubs_houses_confirmation` (House, Club, ClubMember, StudentConfirmation; Student.houseId), `class_subjects` (ClassSubject + enum ClassSubjectStatus), `combination_category` (enum CombinationCategory; SubjectCombination.category, Stream.combinationCategory, with defaults), `head_signature` (SchoolSetting.headSignatureFileId), `theme_color` (SchoolSetting.themeColor), `support_contact` (SchoolSetting.supportName, supportPhone), `exam_sets` (ExamSet: term × class × exam type → considered), `idle_timeout` (SchoolSetting.idleTimeoutMinutes, default 5), `report_card_qr` (ReportCardIssue), `id_card_qr` (IdCardIssue), `student_signature` (Student.signatureFileId), `id_card_replacement` (IdCardIssue history: validUntil, cancelledAt/Reason/Note; studentId no longer unique), `student_soft_delete` (enum StudentStatus + DELETED; Student.deletedAt, deletedById, statusBeforeDelete).
+`clubs_houses_confirmation` (House, Club, ClubMember, StudentConfirmation; Student.houseId), `class_subjects` (ClassSubject + enum ClassSubjectStatus), `combination_category` (enum CombinationCategory; SubjectCombination.category, Stream.combinationCategory, with defaults), `head_signature` (SchoolSetting.headSignatureFileId), `theme_color` (SchoolSetting.themeColor), `support_contact` (SchoolSetting.supportName, supportPhone), `exam_sets` (ExamSet: term × class × exam type → considered), `idle_timeout` (SchoolSetting.idleTimeoutMinutes, default 5), `report_card_qr` (ReportCardIssue), `id_card_qr` (IdCardIssue), `student_signature` (Student.signatureFileId), `id_card_replacement` (IdCardIssue history: validUntil, cancelledAt/Reason/Note; studentId no longer unique), `student_soft_delete` (enum StudentStatus + DELETED; Student.deletedAt, deletedById, statusBeforeDelete), `staff_id_cards` (StaffIdCard).
 
 ## 6. Decisions agreed with the school (do not undo without asking)
 
@@ -138,6 +138,7 @@ Migrations (all additive after init): `init`, `financial_immutability`, `subject
   progress per class × stream × subject, teachers to follow up; logic `src/server/exams/progress.ts` + `src/lib/exams/progress.ts`; header *Students missing scores* + per-row *who?* → `exams/[id]/missing` (filters class/stream/subject; learners missing exam mark per paper or activity chapters; PDF/Excel `api/reports/missing-scores`; logic `src/server/exams/missing.ts`, `src/lib/missing-scores.ts`)), comments page `exams/[id]/comments` (fill from bank, ↻),
   **Score sheet** (exam → Results, and Report Cards page next to Generate (needs `results.view`) → *Score sheet PDF / Excel / A–Z*; `api/reports/scoresheet`, `src/server/reports/scoresheet.tsx`, helpers `src/lib/scoresheet.ts`): class or stream, subject scores as on the report card (S1–S4 CBC total /100 = act/20 + exam/80; A-Level % + grade A–F, points), No., total, average, grade/points, class & stream positions (O-Level by all-subject average with ties; A-Level from results), foot: candidates, mean, highest, lowest, grade counts, teacher initials; A3 when >13 subjects. Old broadsheet kept as *Exam marks only (Excel)*.
   **Report Cards** (`/report-cards`; S1–S4 CBC card, S5–S6 A-Level paper card `report-card-alevel.tsx`), UNEB, attendance, assignments.
+- **Staff ID cards** (owner 2026-12-02): same design/printing as student cards via shared `CardsDocument` in `src/server/reports/id-cards.tsx` (card-size pages or 8 per A4, `CardFaces`); faces in `src/server/reports/staff-id-cards.tsx` — front: "STAFF IDENTITY CARD", photo, name, staff no., position (designation), department, sex, holder's signature line, *Issuing officer: Headteacher* + saved signature, issued + valid until (**2 years** from issue, `staffCardValidUntil`); back: holder line, terms (first: *valid only while the holder works at the school*), QR, holder's phone, return-to. `StaffIdCard` table (token, history, cancel) with `issueStaffIdTokens`/`recordStaffIdIssues`; route `api/pdf/staff-id-cards` (`staff.manage`; `staffId` or the Staff list filters q/departmentId/status; layout/sides; audited PRINT_STAFF_ID_CARDS); Staff list *ID cards* menu (card size / A4), staff profile *Staff ID card* panel (print, **Lost / damaged** → `reportStaffIdCardProblem`, audited STAFF_ID_CARD_LOST/DAMAGED). `/verify/<token>` also checks staff cards: *Valid staff ID* (ACTIVE or ON_LEAVE), *Not valid — no longer working at the school* (EXITED/SUSPENDED), lost/damaged, expired.
 - **Staff logins** (`staff/logins`, `users.manage`): per-staff create login with admin-chosen username + password and
   "must change at first sign-in" (default on), bulk create for everyone without one (first.last usernames, one starting password),
   set password / disable. Admin-typed passwords also in Settings → Users (create + Set password). Helpers `src/server/users.ts`.

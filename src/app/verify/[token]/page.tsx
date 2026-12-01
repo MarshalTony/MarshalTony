@@ -35,7 +35,25 @@ export default async function VerifyPage({ params }: { params: Promise<{ token: 
         ? { title: "Card expired", text: `This card was valid until ${idCard.validUntil.toISOString().slice(0, 10).split("-").reverse().join("/")}. The holder needs a new card.` }
         : null;
     return <IdCardResult school={school} token={token} active={st.status === "ACTIVE"} status={st.status} issuedAt={idCard.firstIssuedAt} validUntil={idCard.validUntil} problem={problem}
-      student={{ name: studentName(st), admissionNo: st.admissionNo, className: `${st.schoolClass.name} ${st.stream.name}`, residence: st.residence === "DAY" ? "Day scholar" : "Boarder", photo: photo ? `data:image/jpeg;base64,${photo.toString("base64")}` : null }} />;
+      kind="student" name={studentName(st)} photo={photo ? `data:image/jpeg;base64,${photo.toString("base64")}` : null}
+      rows={[["Admission no.", st.admissionNo], ["Class", `${st.schoolClass.name} ${st.stream.name} · ${st.residence === "DAY" ? "Day scholar" : "Boarder"}`]]} />;
+  }
+  // …or a staff ID card.
+  const staffCard = !snap && !idCard && isToken(token)
+    ? await prisma.staffIdCard.findUnique({ where: { token }, include: { staff: { include: { department: true } } } })
+    : null;
+  if (staffCard && staffCard.timesIssued > 0) {
+    await prisma.staffIdCard.update({ where: { id: staffCard.id }, data: { verifiedCount: { increment: 1 }, lastVerifiedAt: new Date() } }).catch(() => {});
+    const sf = staffCard.staff;
+    const photo = sf.photoFileId ? (await photoBuffers([sf.photoFileId], { maxPx: 320 })).get(sf.photoFileId) : undefined;
+    const problem = staffCard.cancelledAt
+      ? { title: `Not valid — this card was reported ${staffCard.cancelReason === "LOST" ? "lost" : "damaged"}`, text: `It was cancelled on ${fmtDateTime(staffCard.cancelledAt)} and replaced by a new card. Ask the holder for the current card.` }
+      : staffCard.validUntil && staffCard.validUntil.getTime() < new Date(new Date().toISOString().slice(0, 10)).getTime()
+        ? { title: "Card expired", text: `This card was valid until ${staffCard.validUntil.toISOString().slice(0, 10).split("-").reverse().join("/")}. The holder needs a new card.` }
+        : null;
+    return <IdCardResult school={school} token={token} active={sf.status === "ACTIVE" || sf.status === "ON_LEAVE"} status={sf.status} issuedAt={staffCard.firstIssuedAt} validUntil={staffCard.validUntil} problem={problem}
+      kind="staff" name={`${sf.lastName} ${sf.firstName}`} photo={photo ? `data:image/jpeg;base64,${photo.toString("base64")}` : null}
+      rows={[["Staff no.", sf.staffNo], ["Position", `${sf.designation}${sf.department ? ` · ${sf.department.name}` : ""}`], ...(sf.status === "ON_LEAVE" ? [["Status", "On leave"] as [string, string]] : [])]} />;
   }
   if (issue && snap) {
     await prisma.reportCardIssue.update({ where: { id: issue.id }, data: { verifiedCount: { increment: 1 }, lastVerifiedAt: new Date() } }).catch(() => {});
@@ -117,9 +135,9 @@ export default async function VerifyPage({ params }: { params: Promise<{ token: 
 type School = Awaited<ReturnType<typeof getSchool>>;
 
 /** Result of scanning the QR code on the back of a student ID card. */
-function IdCardResult({ school, token, active, status, issuedAt, validUntil, problem, student }: {
+function IdCardResult({ school, token, active, status, issuedAt, validUntil, problem, kind, name, photo, rows }: {
   school: School; token: string; active: boolean; status: string; issuedAt: Date; validUntil: Date | null; problem: { title: string; text: string } | null;
-  student: { name: string; admissionNo: string; className: string; residence: string; photo: string | null };
+  kind: "student" | "staff"; name: string; photo: string | null; rows: [string, string][];
 }) {
   const contact = [school.phone, school.email].filter(Boolean).join(" · ");
   return (
@@ -130,7 +148,7 @@ function IdCardResult({ school, token, active, status, issuedAt, validUntil, pro
           <SchoolLogo fileId={school.logoFileId} size={48} tile />
           <div>
             <p className="font-semibold leading-tight">{school.name}</p>
-            <p className="text-xs text-brand-200">Student ID verification</p>
+            <p className="text-xs text-brand-200">{kind === "staff" ? "Staff" : "Student"} ID verification</p>
           </div>
         </div>
       </header>
@@ -147,26 +165,25 @@ function IdCardResult({ school, token, active, status, issuedAt, validUntil, pro
           <div className="flex items-start gap-3 rounded-lg border border-emerald-300 bg-emerald-50 p-4">
             <CheckCircle2 className="mt-0.5 h-7 w-7 shrink-0 text-emerald-600" />
             <div>
-              <p className="text-lg font-semibold text-emerald-900">Valid student ID</p>
-              <p className="text-sm text-emerald-900">This card was issued by {school.name} and the holder is a <b>current student</b>. Check that the face matches the photo below.</p>
+              <p className="text-lg font-semibold text-emerald-900">Valid {kind === "staff" ? "staff" : "student"} ID</p>
+              <p className="text-sm text-emerald-900">This card was issued by {school.name} and the holder is a <b>{kind === "staff" ? "current member of staff" : "current student"}</b>. Check that the face matches the photo below.</p>
             </div>
           </div>
         ) : (
           <div className="flex items-start gap-3 rounded-lg border border-red-300 bg-red-50 p-4">
             <XCircle className="mt-0.5 h-7 w-7 shrink-0 text-red-600" />
             <div>
-              <p className="text-lg font-semibold text-red-900">Not valid — no longer a student</p>
-              <p className="text-sm text-red-900">This card was issued by {school.name}, but the holder is no longer a current student ({({ WITHDRAWN: "left the school", TRANSFERRED: "transferred", GRADUATED: "completed", EXPELLED: "expelled", SUSPENDED: "suspended", DELETED: "record withdrawn by the school" } as Record<string, string>)[status] ?? status.toLowerCase()}). The card should have been returned to the school.</p>
+              <p className="text-lg font-semibold text-red-900">Not valid — no longer {kind === "staff" ? "working at the school" : "a student"}</p>
+              <p className="text-sm text-red-900">This card was issued by {school.name}, but the holder is no longer {kind === "staff" ? "a member of staff" : "a current student"} ({({ WITHDRAWN: "left the school", TRANSFERRED: "transferred", GRADUATED: "completed", EXPELLED: "expelled", SUSPENDED: "suspended", DELETED: "record withdrawn by the school", EXITED: "left the school's service" } as Record<string, string>)[status] ?? status.toLowerCase()}). The card should have been returned to the school.</p>
             </div>
           </div>
         )}
         <section className="flex gap-4 rounded-lg border border-slate-200 bg-white p-4">
           {/* eslint-disable-next-line @next/next/no-img-element */}
-          {student.photo ? <img src={student.photo} alt={`Photo of ${student.name}`} className="h-32 w-28 shrink-0 rounded-md object-cover" /> : <div className="flex h-32 w-28 shrink-0 items-center justify-center rounded-md bg-slate-100 text-xs text-slate-400">No photo</div>}
+          {photo ? <img src={photo} alt={`Photo of ${name}`} className="h-32 w-28 shrink-0 rounded-md object-cover" /> : <div className="flex h-32 w-28 shrink-0 items-center justify-center rounded-md bg-slate-100 text-xs text-slate-400">No photo</div>}
           <dl className="grid flex-1 content-start gap-2 text-sm">
-            <div><dt className="text-xs text-slate-500">Name</dt><dd className="text-base font-semibold">{student.name.toUpperCase()}</dd></div>
-            <div><dt className="text-xs text-slate-500">Admission no.</dt><dd className="font-mono">{student.admissionNo}</dd></div>
-            <div><dt className="text-xs text-slate-500">Class</dt><dd>{student.className} · {student.residence}</dd></div>
+            <div><dt className="text-xs text-slate-500">Name</dt><dd className="text-base font-semibold">{name.toUpperCase()}</dd></div>
+            {rows.map(([k, v]) => <div key={k}><dt className="text-xs text-slate-500">{k}</dt><dd>{v}</dd></div>)}
           </dl>
         </section>
         <p className="text-xs text-slate-500">Card issued {issuedAt.toISOString().slice(0, 10).split("-").reverse().join("/")}{validUntil ? ` · valid until ${validUntil.toISOString().slice(0, 10).split("-").reverse().join("/")}` : ""} · code {shortCode(token)}.</p>

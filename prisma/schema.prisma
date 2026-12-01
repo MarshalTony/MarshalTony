@@ -622,6 +622,7 @@ model Staff {
   patronOfHouses House[]              @relation("HousePatron")
   patronOfClubs  Club[]               @relation("ClubPatron")
   driverProfile  Driver?
+  idCards        StaffIdCard[]
 
   @@index([lastName, firstName])
 }
@@ -852,6 +853,26 @@ model IdCardIssue {
   lastVerifiedAt DateTime?
 
   @@index([studentId])
+}
+
+/// A staff member's ID card (same rules as IdCardIssue for students): random token in the QR code on the back;
+/// scanning shows whether the holder still works at the school. A lost / damaged card is cancelled and replaced.
+model StaffIdCard {
+  id             String    @id @default(cuid())
+  token          String    @unique
+  staffId        String
+  staff          Staff     @relation(fields: [staffId], references: [id], onDelete: Cascade)
+  firstIssuedAt  DateTime  @default(now())
+  lastIssuedAt   DateTime  @default(now())
+  timesIssued    Int       @default(0)
+  validUntil     DateTime? @db.Date
+  cancelledAt    DateTime?
+  cancelReason   String?
+  cancelNote     String?
+  verifiedCount  Int       @default(0)
+  lastVerifiedAt DateTime?
+
+  @@index([staffId])
 }
 
 model ExamComponent {

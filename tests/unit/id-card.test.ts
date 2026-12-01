@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { cardDate, cardValidUntil, levelRange } from "@/lib/id-card";
+import { cardDate, cardValidUntil, levelRange, staffCardValidUntil } from "@/lib/id-card";
 
 describe("ID card validity", () => {
   const d = new Date(Date.UTC(2026, 11, 1));
@@ -13,5 +13,9 @@ describe("ID card validity", () => {
   it("names the level range", () => {
     expect(levelRange("O_LEVEL")).toBe("S1 – S4");
     expect(levelRange("A_LEVEL")).toBe("S5 – S6");
+  });
+
+  it("gives staff cards two years", () => {
+    expect(cardDate(staffCardValidUntil(new Date(Date.UTC(2026, 11, 2))))).toBe("02/12/2028");
   });
 });

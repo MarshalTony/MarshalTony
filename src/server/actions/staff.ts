@@ -137,3 +137,17 @@ export const deleteStaff = action(
     return { ok: true, message, ...(fromProfile ? { serverRedirect: "/staff?deleted=1" } : {}) };
   },
 );
+
+/** Report a staff ID card lost or damaged: the current card stops verifying at once; the next print is a replacement. */
+export const reportStaffIdCardProblem = action(
+  { permission: "staff.manage", schema: z.object({ id: zs.id(), reason: z.enum(["LOST", "DAMAGED"]), note: zs.optStr(200) }) },
+  async ({ id, reason, note }, user) => {
+    const card = await prisma.staffIdCard.findFirst({ where: { staffId: id, cancelledAt: null }, orderBy: { firstIssuedAt: "desc" } });
+    if (!card) throw new UserError("No staff ID card has been printed for this person yet — just print one.");
+    await prisma.$transaction(async (tx) => {
+      await tx.staffIdCard.update({ where: { id: card.id }, data: { cancelledAt: new Date(), cancelReason: reason, cancelNote: note ?? null } });
+      await audit(user.id, "STAFF_ID_CARD_" + reason, "Staff", id, { cardId: card.id, note: note ?? null }, tx);
+    });
+    return { ok: true, message: `The old card is cancelled (${reason === "LOST" ? "lost" : "damaged"}) — its QR code no longer verifies. Print the replacement now.` };
+  },
+);

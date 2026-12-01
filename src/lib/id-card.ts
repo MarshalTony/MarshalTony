@@ -21,3 +21,8 @@ export type CardProblem = keyof typeof CARD_PROBLEMS;
 /** dd/mm/yyyy as printed on the card. */
 export const cardDate = (d: Date | null | undefined) =>
   d ? `${String(d.getUTCDate()).padStart(2, "0")}/${String(d.getUTCMonth() + 1).padStart(2, "0")}/${d.getUTCFullYear()}` : "—";
+
+/** Staff ID cards are valid for two years from the date of issue (reprinting does not change this; a replacement starts again). */
+export function staffCardValidUntil(issuedOn: Date): Date {
+  return new Date(Date.UTC(issuedOn.getUTCFullYear() + 2, issuedOn.getUTCMonth(), issuedOn.getUTCDate()));
+}

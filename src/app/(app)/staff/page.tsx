@@ -1,5 +1,6 @@
 import Link from "next/link";
-import { Download, Upload, UserPlus, KeyRound } from "lucide-react";
+import { Download, Upload, UserPlus, KeyRound, IdCard } from "lucide-react";
+import { MenuButton } from "@/components/menu-button";
 import { prisma } from "@/lib/db";
 import { requirePage, can } from "@/server/auth";
 import { Button } from "@/components/ui/button";
@@ -35,6 +36,13 @@ export default async function StaffList({ searchParams }: { searchParams: Promis
         <>
           <Button asChild variant="outline"><a href={`/api/export/staff?status=${sp(params, "status") ?? "ACTIVE"}`}><Download />Export</a></Button>
           {can(user, "users.manage") && <Button asChild variant="outline"><Link href="/staff/logins"><KeyRound />Staff logins</Link></Button>}
+          {can(user, "staff.manage") && (() => {
+            const q = new URLSearchParams(Object.entries({ q: sp(params, "q"), departmentId: sp(params, "departmentId"), status: sp(params, "status") }).filter(([, v]) => v) as [string, string][]);
+            return <MenuButton label="ID cards" icon={<IdCard />} items={[
+              { href: `/api/pdf/staff-id-cards?${q.toString() ? `${q}&` : ""}layout=card`, label: "Card size (85.6 × 54 mm)", hint: "One card per page — front then back; for card printers", icon: <IdCard />, external: true },
+              { href: `/api/pdf/staff-id-cards?${q.toString() ? `${q}&` : ""}layout=sheet`, label: "8 per A4 sheet", hint: "With cut marks; print double-sided, flip on long edge", icon: <IdCard />, external: true },
+            ]} />;
+          })()}
           {can(user, "staff.manage") && <Button asChild variant="outline"><Link href="/imports?kind=staff"><Upload />Import</Link></Button>}
           {can(user, "staff.manage") && <Button asChild><Link href="/staff/new"><UserPlus />Register staff</Link></Button>}
         </>

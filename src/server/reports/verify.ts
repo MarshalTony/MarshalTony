@@ -62,3 +62,22 @@ export async function recordIdIssues(studentIds: string[]) {
   if (!studentIds.length) return;
   await prisma.idCardIssue.updateMany({ where: { studentId: { in: studentIds }, cancelledAt: null }, data: { lastIssuedAt: new Date(), timesIssued: { increment: 1 } } });
 }
+
+/** Current (not cancelled) staff ID card of each staff member — created at first print or after a lost/damaged report. */
+export async function issueStaffIdTokens(staff: { id: string; validUntil: Date }[]): Promise<Map<string, { token: string; issuedAt: Date; validUntil: Date }>> {
+  if (!staff.length) return new Map();
+  const ids = staff.map((s) => s.id);
+  const active = await prisma.staffIdCard.findMany({ where: { staffId: { in: ids }, cancelledAt: null } });
+  const have = new Set(active.map((a) => a.staffId));
+  const missing = staff.filter((s) => !have.has(s.id));
+  if (missing.length) await prisma.staffIdCard.createMany({ data: missing.map((s) => ({ staffId: s.id, token: newToken(), validUntil: s.validUntil })) });
+  const all = await prisma.staffIdCard.findMany({ where: { staffId: { in: ids }, cancelledAt: null }, orderBy: { firstIssuedAt: "desc" } });
+  const out = new Map<string, { token: string; issuedAt: Date; validUntil: Date }>();
+  for (const a of all) if (!out.has(a.staffId)) out.set(a.staffId, { token: a.token, issuedAt: a.firstIssuedAt, validUntil: a.validUntil ?? staff.find((s) => s.id === a.staffId)!.validUntil });
+  return out;
+}
+
+export async function recordStaffIdIssues(staffIds: string[]) {
+  if (!staffIds.length) return;
+  await prisma.staffIdCard.updateMany({ where: { staffId: { in: staffIds }, cancelledAt: null }, data: { lastIssuedAt: new Date(), timesIssued: { increment: 1 } } });
+}
