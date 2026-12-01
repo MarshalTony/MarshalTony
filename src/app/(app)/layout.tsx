@@ -9,6 +9,7 @@ import { closedLogoutAction, idleLogoutAction, logoutAction } from "@/server/act
 import { IdleGuard } from "@/components/idle-guard";
 import { visibleAnnouncements } from "@/server/queries/announcements";
 import { prisma } from "@/lib/db";
+import { guidesForRoles } from "@/lib/guides";
 
 export default async function AppLayout({ children }: { children: React.ReactNode }) {
   const user = await requirePage();
@@ -31,6 +32,7 @@ export default async function AppLayout({ children }: { children: React.ReactNod
       canSearchStudents={user.permissions.has("students.view")}
       period={{ label: term ? `${term.academicYear.name} · ${term.name}` : "No current term", href: user.permissions.has("settings.manage") ? "/settings/academic" : null }}
       logout={logoutAction}
+      help={{ guides: guidesForRoles(user.roles).map((g) => ({ key: g.key, title: g.title })), support: school.supportPhone ? { name: school.supportName, phone: school.supportPhone } : null }}
     >
       {children}
     </AppShell>

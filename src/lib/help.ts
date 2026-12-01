@@ -1,0 +1,190 @@
+/** Page help shown by the "Help" button in the top bar: a few plain steps for the page you are on. */
+export type HelpTopic = { title: string; steps: string[]; tips?: string[] };
+
+/** Ordered: the first pattern that matches the current path wins (most specific first). */
+export const HELP: [RegExp, HelpTopic][] = [
+  [/^\/dashboard/, {
+    title: "Your dashboard",
+    steps: [
+      "The big buttons at the top (Quick tasks) are the jobs you do most — tap one to go straight there.",
+      "Teachers: “My mark sheets” shows how many marks you have entered for each class and subject; “My class” shows today's register and your report comments.",
+      "Office and DOS: “Today's register” and “Examinations this term” show what is done and what is still missing.",
+      "Use the menu on the left (☰ on a phone) for everything else.",
+    ],
+  }],
+  [/^\/attendance/, {
+    title: "Daily register",
+    steps: [
+      "Take register opens on your class and today's date. Change the stream or date at the top and press Apply if needed.",
+      "Everyone starts as P (present). Tap A for absent, L for late, E for excused (sick bay, permission).",
+      "Type a remark if useful (e.g. “sick at home”).",
+      "Press Save register at the bottom. You can correct it and save again the same day.",
+    ],
+    tips: ["Office: the Today tab shows which streams have not taken the register, and who is absent with the parent's phone number.", "Learners absent 3 days in a row are flagged — call the parent."],
+  }],
+  [/^\/scores/, {
+    title: "Enter scores",
+    steps: [
+      "Choose Activity scores (S1–S4 chapters, out of 3) or Exam scores (the term's exams).",
+      "Pick the class, subject and term (the office/DOS first picks the teacher).",
+      "Type the marks. Use ABS for a learner who missed the exam. Changed boxes turn amber.",
+      "Press Save. Your typing is kept on this device even if the internet goes off — save again when it is back.",
+    ],
+    tips: ["You only see the classes and subjects you are allocated. Ask the DOS if one is missing.", "Prefer Excel? Download the template, fill it and upload it on the same page."],
+  }],
+  [/^\/exams\/sets/, {
+    title: "Exam sets",
+    steps: [
+      "For each class, switch on the exams that count this term (B.O.T, M.T, E.O.T, Mock).",
+      "When several are switched on, the report card shows each one and their average.",
+      "Press Save. Report cards and score sheets follow these switches straight away.",
+    ],
+  }],
+  [/^\/exams\/[^/]+\/readiness/, {
+    title: "Readiness — is everything in before printing?",
+    steps: [
+      "Each row is a class × stream × subject with how many marks, activity scores and comments are in.",
+      "Red/amber rows still have gaps; the teacher's name tells you whom to follow up.",
+      "Click “who?” to see exactly which learners are missing a score, then print or export that list.",
+    ],
+  }],
+  [/^\/exams\/[^/]+\/comments/, {
+    title: "Report card comments",
+    steps: [
+      "Pick the class and stream. Each learner's average is shown next to the comment box.",
+      "Type a comment, or use “Fill empty comments from the comment bank” to give everyone without a comment a suitable one.",
+      "Change any comment you like, then Save.",
+    ],
+  }],
+  [/^\/exams\/[^/]+\/marks/, {
+    title: "Marks sheet",
+    steps: ["Type the marks for each learner; ABS for absent.", "A-Level subjects have a tab per paper (P/1, P/2).", "Press Save. Saved marks go straight onto the report card."],
+  }],
+  [/^\/exams\/[^/]+/, {
+    title: "An examination",
+    steps: [
+      "Marks: open a class and subject to enter or check marks.",
+      "Readiness shows what is still missing; Results and Analysis appear once marks are in.",
+      "Publish makes results visible to parents and students in their portal.",
+    ],
+  }],
+  [/^\/exams/, {
+    title: "Examinations",
+    steps: [
+      "Create an exam once per term per type (e.g. End of Term): choose the term, type and classes.",
+      "Teachers then enter marks under Enter Scores — the exam is always open for marks.",
+      "Open an exam for Readiness, Results, Analysis and Comments. Exam sets decides which exams count on the report card.",
+    ],
+  }],
+  [/^\/report-cards/, {
+    title: "Print report cards",
+    steps: [
+      "Choose 1. Year → 2. Term → 3. Report (the exam) → 4. Class → 5. Stream (or All streams).",
+      "Press Generate report cards — one PDF opens with every learner's card. Print it double-sided for S1–S4 (2 pages each).",
+      "For one learner, search their name under One student.",
+    ],
+    tips: ["Check Readiness first so no marks or comments are missing.", "Every card carries a QR code — anyone can scan it to confirm the card is genuine."],
+  }],
+  [/^\/comment-bank/, {
+    title: "Comment Bank",
+    steps: ["Write ready-made comments for each grade or average range.", "Teachers fill empty comments from the bank on the comments page, then adjust them."],
+  }],
+  [/^\/students\/new/, {
+    title: "Register a student",
+    steps: [
+      "Fill in Personal details (surname, first name, sex, date of birth), then the class and stream.",
+      "Leave Admission number blank — it is given automatically.",
+      "Add the parent/guardian's name and phone (start with 07…).",
+      "Press Register student. Subjects for the class are added automatically.",
+    ],
+    tips: ["Many new students? Use Add students → Quick registration (a grid, paste from Excel) or Import."],
+  }],
+  [/^\/students\/quick/, {
+    title: "Quick registration",
+    steps: ["Choose the class and stream.", "Type one student per row (surname, first name, sex are enough) or paste columns from Excel into the first Surname box.", "Press Register — nothing is saved if a row has a problem; the problem rows are listed."],
+  }],
+  [/^\/students\/photos/, {
+    title: "Student photos",
+    steps: ["Choose a class (tick Missing photos only to see who still needs one).", "Tap a student's card and choose or take a photo — it is saved at once.", "Photo day: name each file with the admission number and use Upload many."],
+  }],
+  [/^\/students\/signatures/, {
+    title: "Student signatures (for ID cards)",
+    steps: ["Choose the class and stream.", "The learner signs on the pad (or take a photo of a signature on white paper).", "Press Save & next — the next learner without a signature comes up."],
+  }],
+  [/^\/students\/bulk/, {
+    title: "Bulk edit",
+    steps: ["Filter the class, change cells directly in the table (subjects, house, day/boarding…).", "Press Save changes — only the changed rows are saved."],
+  }],
+  [/^\/students\/[^/]+/, {
+    title: "Student profile",
+    steps: [
+      "Everything about one learner: details, parents, subjects, results history, attendance this term, fees (office), ID card.",
+      "Edit changes details; Change subjects changes this year's subjects.",
+      "Print full profile gives a PDF; the ID card panel prints or replaces the ID card.",
+    ],
+  }],
+  [/^\/students/, {
+    title: "Students",
+    steps: [
+      "Type in the search box to find anyone by name, admission number or parent's phone.",
+      "Use Class, Stream, Sex and More filters, then press Search.",
+      "The buttons Active / Left school / Deleted … show learners by status.",
+      "Print list prints class lists and Student ID cards for the filtered list; Add students registers new ones.",
+    ],
+  }],
+  [/^\/staff\/logins/, {
+    title: "Staff logins",
+    steps: ["Create login gives one staff member a username and starting password.", "Tell each person their password in person; they must change it at first sign-in."],
+  }],
+  [/^\/staff\/[^/]+/, {
+    title: "Staff profile",
+    steps: ["Details, teaching load, qualifications and leave.", "Staff ID card panel: print the card, or report it lost/damaged and print a replacement."],
+  }],
+  [/^\/staff/, {
+    title: "Staff",
+    steps: ["Search by name, staff number or position; filter by department or status.", "Register staff adds a person (leave Staff number blank for an automatic one).", "ID cards prints staff ID cards for the list."],
+  }],
+  [/^\/academics/, {
+    title: "Classes & Subjects",
+    steps: [
+      "Subjects by class: which subjects are compulsory or optional in each O-Level class.",
+      "Allocation grid: tick which teacher teaches which subject in which stream — teachers only see what is allocated to them.",
+      "Report order: the order subjects are printed on report cards.",
+    ],
+  }],
+  [/^\/fees\/students\/[^/]+/, {
+    title: "A student's fees",
+    steps: ["Receive payment: type the amount, method and reference, then Record payment & issue receipt.", "The receipt opens as a PDF to print.", "Mistakes are corrected with Reverse or Adjustment — payments are never deleted."],
+  }],
+  [/^\/fees/, {
+    title: "School Fees",
+    steps: ["Find student: type a name or admission number to open their account and receive a payment.", "Issue term invoices bills a whole class for the term from the fee structure.", "Outstanding balances lists who owes, for reminders."],
+  }],
+  [/^\/imports/, {
+    title: "Excel imports",
+    steps: ["Choose what to import and download the template — keep the column headings.", "Fill it in Excel and upload it. Every row is checked first; problems are listed with the row number.", "Nothing is saved until you confirm."],
+  }],
+  [/^\/settings/, {
+    title: "Settings",
+    steps: ["School profile: name, crest, contacts, headteacher's signature, theme colour, report card options.", "Years & terms: current term, term closing and next-term dates.", "Users: logins, passwords, automatic sign-out. Backup: download a copy of all data."],
+  }],
+  [/^\/timetable/, { title: "Timetables", steps: ["Choose a stream or teacher to see the week.", "The office adds periods: day, time, subject and teacher."] }],
+  [/^\/guardians/, { title: "Parents & guardians", steps: ["Search parents by name or phone.", "Open one to see all their children at the school and their contacts."] }],
+  [/^\/announcements/, { title: "Announcements & calendar", steps: ["Read school notices and upcoming dates.", "Staff with permission can post a notice for staff, parents or students."] }],
+  [/^\/messages/, { title: "SMS / Email / WhatsApp", steps: ["Choose who receives it (a class, all parents…), type the message and send.", "Until the SMS provider keys are set, messages are only logged as NOT CONFIGURED."] }],
+  [/^\/change-password/, { title: "Change your password", steps: ["Type your current password, then the new one twice (at least 8 characters with letters and numbers).", "Never share your password — everything you do is recorded under your name."] }],
+];
+
+export const GENERAL_HELP: HelpTopic = {
+  title: "Getting around",
+  steps: [
+    "The menu on the left (☰ on a phone) lists only what you are allowed to use.",
+    "The search box at the top finds any student quickly.",
+    "You are signed out automatically after a few minutes without activity, and when you close the browser — just sign in again.",
+    "The key icon changes your password; the door icon signs you out.",
+  ],
+};
+
+export function helpFor(pathname: string): HelpTopic | null {
+  return HELP.find(([re]) => re.test(pathname))?.[1] ?? null;
+}

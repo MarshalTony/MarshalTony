@@ -14,6 +14,9 @@ import { loadProgress } from "@/server/exams/progress";
 import { progressOf } from "@/lib/exams/progress";
 import { fmtDateTime, ugx } from "@/lib/utils";
 import { kampalaTime, kampalaToday, weekdayOf } from "@/lib/register";
+import { audiencesOf, quickTasksFor } from "@/lib/quick-tasks";
+import { QuickTasks } from "@/components/quick-tasks";
+import type { CurrentUser } from "@/server/auth";
 import { absentees, registerForDate } from "@/server/register";
 
 export const metadata = { title: "Dashboard" };
@@ -31,6 +34,7 @@ export default async function Dashboard() {
     <>
       <PageHeader title={`Welcome, ${user.fullName}`} description={term ? `${term.academicYear.name} · ${term.name} (${term.startDate.toISOString().slice(0, 10)} to ${term.endDate.toISOString().slice(0, 10)})` : "No current term set"} />
       <div className="space-y-6">
+        <Tasks user={user} termId={term?.id} />
         {can(user, "settings.manage") && <SetupChecklist />}
         {showTeacher && <TeacherSection staffId={user.staffId!} termId={term?.id} />}
         {can(user, "attendance.view") && <RegisterSection />}
@@ -47,6 +51,24 @@ export default async function Dashboard() {
       </div>
     </>
   );
+}
+
+/** Quick tasks for this person, with links that go straight to the right exam / class where we can tell. */
+async function Tasks({ user, termId }: { user: CurrentUser; termId?: string }) {
+  const myStreams = user.staffId ? await prisma.stream.findMany({ where: { classTeacherId: user.staffId, isActive: true }, select: { id: true } }) : [];
+  const audiences = audiencesOf(user.permissions, { classTeacher: myStreams.length > 0, hasStaff: !!user.staffId });
+  const tasks = quickTasksFor(user.permissions, audiences);
+  if (!tasks.length) return null;
+  const latest = termId ? await prisma.exam.findFirst({ where: { termId, isComposite: false }, orderBy: { createdAt: "desc" }, select: { id: true } }) : null;
+  const registerTaken = myStreams.length ? (await registerForDate(kampalaToday(), myStreams.map((s) => s.id))).every((r) => r.taken) : true;
+  const out = tasks.map((t) => {
+    if (latest && t.key === "comments") return { ...t, href: `/exams/${latest.id}/comments${myStreams[0] ? `?streamId=${myStreams[0].id}` : ""}` };
+    if (latest && t.key === "headComments") return { ...t, href: `/exams/${latest.id}/comments` };
+    if (latest && t.key === "readiness") return { ...t, href: `/exams/${latest.id}/readiness` };
+    if (t.key === "register") return { ...t, badge: registerTaken ? undefined : "Not taken yet" };
+    return t;
+  });
+  return <QuickTasks tasks={out} />;
 }
 
 /** Today's class registers: how many streams have taken it, present %, absentees and long absences. */
