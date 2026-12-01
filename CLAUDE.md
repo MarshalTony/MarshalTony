@@ -4,7 +4,7 @@ Loaded automatically into every Claude Code session (and kept across context com
 **Keep it current:** after each feature, update "Feature inventory", "Live data state" and "Pending"
 in the same commit. No secrets here (no passwords, keys or connection strings).
 
-_Last updated: 2026-12-01 — term closing / next term dates card; SchoolPay blank on the card._
+_Last updated: 2026-12-01 — student ID cards: signatures, back side, double-sided printing._
 
 ## 1. What this is
 
@@ -121,7 +121,7 @@ Migrations (all additive after init): `init`, `financial_immutability`, `subject
   **Bulk edit** (`students/bulk`), **Photos** (`students/photos`, upload many by admission number), **Print list** PDFs (nominal roll,
   attendance, mark sheet, parents' contacts, photo register — `api/pdf/class-list`), **Leaving & clearance** (`students/[id]/leaving`,
   class board `students/clearance`, PDFs `api/pdf/leaving/[id]`: clearance form, leaving certificate/testimonial, transfer, recommendation),
-  promotion, transfer stream, ID cards, admission form, imports, **Statistics** (`students/statistics` + `api/reports/enrolment`:
+  promotion, transfer stream, **ID cards** (owner 2026-12-01; `src/server/reports/id-cards.tsx` + `api/pdf/id-cards`: CR80 85.6×54 mm, 8 per A4 with corner cut marks; front = crest band in the theme colour, photo, name, adm. no., class, sex, status, DOB, LIN, *Holder's signature* + *Issuing officer* lines, *Valid until* = current year's end; back = holder line, terms of use, emergency contact (primary guardian), *If found, return to* school address/phone/email, faint crest; `sides=both` prints each fronts page then its backs page mirrored left↔right for long-edge duplex (`slot`), or `front` / `back`; one student (`studentId`, profile button) or any Students-list filter via **Print list → Student ID cards**; needs `students.manage` (back shows a parent's phone), max 600, audited PRINT_ID_CARDS), admission form, imports, **Statistics** (`students/statistics` + `api/reports/enrolment`:
   by class/stream, age × class × sex (EMIS, age on 1 Jan), day/boarding, admissions, leavers; logic `src/server/enrolment.ts`), **Data check** (`students/data-check`: no subjects / no enrolment
   with one-click fixes, A-Level without combination, likely duplicates, no parent, non-Ugandan phones, missing LIN/photo/DOB/SchoolPay; helpers `src/lib/data-check.ts`),
   **Clubs & Houses** (`students/groups`, detail `students/groups/[kind]/[id]`, actions `server/actions/groups.ts`, balanced share-out `src/lib/houses.ts`, member list `api/reports/group`; house on forms/Bulk edit/profile/export; filters `house`, `club` incl. `none`),

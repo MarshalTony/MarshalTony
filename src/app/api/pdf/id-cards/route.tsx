@@ -1,57 +1,55 @@
 import React from "react";
 import { prisma } from "@/lib/db";
 import { getCurrentUser, can } from "@/server/auth";
-import { Document, Page, Text, View, Image, loadBranding, renderPdf, C } from "@/server/reports/pdf-kit";
+import { loadBranding, renderPdf } from "@/server/reports/pdf-kit";
 import { photoBuffers } from "@/server/reports/photos";
+import { IdCardsDocument, type IdStudent } from "@/server/reports/id-cards";
 import { pdfResponse } from "@/server/http";
-import { studentName } from "@/lib/utils";
+import { getSchool } from "@/server/school";
+import { brandScale } from "@/lib/theme";
+import { studentWhere } from "@/server/queries/students";
+import { audit } from "@/server/audit";
 
-/** CR80-size ID cards, 8 per A4 sheet. ?studentId=… or ?streamId=… */
+/**
+ * Student ID cards (CR80, 8 per A4 sheet, cut marks). ?studentId=… for one student, otherwise the same filters as the
+ * Students list (classId, streamId, gender, residence…); ?sides=both (default: fronts then mirrored backs for double-sided
+ * printing) | front | back. Issued by the office (students.manage): the back shows a parent's phone number.
+ */
 export async function GET(req: Request) {
   const user = await getCurrentUser();
-  if (!user || !can(user, "students.view")) return new Response("Forbidden", { status: 403 });
+  if (!user || !can(user, "students.manage")) return new Response("ID cards are issued by the school office (needs permission to manage students).", { status: 403 });
   const url = new URL(req.url);
-  const studentId = url.searchParams.get("studentId");
-  const streamId = url.searchParams.get("streamId");
-  if (!studentId && !streamId) return new Response("Specify studentId or streamId", { status: 400 });
+  const params = Object.fromEntries(url.searchParams);
+  const sides = (["front", "back"] as const).find((s) => s === params.sides) ?? "both";
+  const where = params.studentId ? { id: params.studentId } : studentWhere(params);
+  const total = await prisma.student.count({ where });
+  if (total === 0) return new Response("No students match these filters.", { status: 404 });
+  if (total > 600) return new Response(`Too many students (${total}) for one PDF — choose a class or stream first (maximum 600).`, { status: 400 });
   const students = await prisma.student.findMany({
-    where: studentId ? { id: studentId } : { streamId: streamId!, status: "ACTIVE" },
-    include: { schoolClass: true, stream: true }, orderBy: { lastName: "asc" },
+    where,
+    include: {
+      schoolClass: true, stream: true,
+      guardians: { include: { guardian: true }, orderBy: { isPrimary: "desc" } },
+    },
+    orderBy: [{ schoolClass: { order: "asc" } }, { stream: { name: "asc" } }, { lastName: "asc" }, { firstName: "asc" }],
   });
-  const [b, photos, year] = await Promise.all([loadBranding(), photoBuffers(students.map((s) => s.photoFileId), { maxPx: 400 }), prisma.academicYear.findFirst({ where: { isCurrent: true } })]);
-  const W = 242.6, H = 153; // 85.6 × 54 mm
-  const doc = (
-    <Document title="Student ID cards">
-      <Page size="A4" style={{ padding: 24, flexDirection: "row", flexWrap: "wrap", gap: 12 }}>
-        {students.map((st) => {
-          const p = st.photoFileId ? photos.get(st.photoFileId) : undefined;
-          return (
-            <View key={st.id} wrap={false} style={{ width: W, height: H, borderWidth: 1, borderColor: C.blue, borderRadius: 6, overflow: "hidden" }}>
-              <View style={{ backgroundColor: C.blue, padding: 5, flexDirection: "row", alignItems: "center" }}>
-                {b.logo && <Image src={b.logo} style={{ width: 20, height: 20, marginRight: 5 }} />}
-                <View>
-                  <Text style={{ color: "white", fontSize: 8.5, fontFamily: "Helvetica-Bold" }}>{b.name.toUpperCase()}</Text>
-                  <Text style={{ color: "#bfdbfe", fontSize: 6 }}>STUDENT IDENTITY CARD {year ? `· ${year.name}` : ""}</Text>
-                </View>
-              </View>
-              <View style={{ flexDirection: "row", padding: 6, gap: 8 }}>
-                <View style={{ width: 62, height: 76, borderWidth: 0.5, borderColor: C.line, alignItems: "center", justifyContent: "center" }}>
-                  {p ? <Image src={p} style={{ width: 61, height: 75, objectFit: "cover" }} /> : <Text style={{ fontSize: 6, color: C.grey }}>PHOTO</Text>}
-                </View>
-                <View style={{ flex: 1, fontSize: 7.5, gap: 2 }}>
-                  <Text style={{ fontFamily: "Helvetica-Bold", fontSize: 9 }}>{studentName(st)}</Text>
-                  <Text>Adm. No: {st.admissionNo}</Text>
-                  <Text>Class: {st.schoolClass.name} {st.stream.name}</Text>
-                  <Text>Status: {st.residence === "DAY" ? "Day scholar" : "Boarder"}</Text>
-                  <Text>Sex: {st.gender === "MALE" ? "Male" : "Female"}</Text>
-                </View>
-              </View>
-              <Text style={{ fontSize: 6, color: C.grey, paddingHorizontal: 6 }}>If found, please return to the school. {b.contacts}</Text>
-            </View>
-          );
-        })}
-      </Page>
-    </Document>
+  const [b, photos, year, school] = await Promise.all([
+    loadBranding(), photoBuffers(students.map((s) => s.photoFileId), { maxPx: 400 }),
+    prisma.academicYear.findFirst({ where: { isCurrent: true } }), getSchool(),
+  ]);
+  const list: IdStudent[] = students.map((st) => {
+    const g = st.guardians[0];
+    return {
+      ...st, photo: st.photoFileId ? photos.get(st.photoFileId) : undefined,
+      className: st.schoolClass.name, streamName: st.stream.name,
+      guardian: g ? { name: g.guardian.fullName, relationship: g.relationship, phone: g.guardian.phone } : null,
+    };
+  });
+  const validUntil = year ? `${String(year.endDate.getUTCDate()).padStart(2, "0")}/${String(year.endDate.getUTCMonth() + 1).padStart(2, "0")}/${year.endDate.getUTCFullYear()}` : "—";
+  const band = brandScale(school.themeColor)[800];
+  const buf = await renderPdf(
+    <IdCardsDocument students={list} b={b} band={band} yearName={year?.name ?? null} validUntil={validUntil} school={school} sides={sides} />,
   );
-  return pdfResponse(await renderPdf(doc), "id-cards.pdf");
+  await audit(user.id, "PRINT_ID_CARDS", "Student", params.studentId ?? null, { count: list.length, sides });
+  return pdfResponse(buf, "id-cards.pdf");
 }

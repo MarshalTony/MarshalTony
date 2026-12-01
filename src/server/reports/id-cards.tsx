@@ -1,0 +1,158 @@
+import "server-only";
+import React from "react";
+import { Document, Page, Text, View, Image, C, type Branding } from "./pdf-kit";
+import { studentName } from "@/lib/utils";
+
+/** CR80 card: 85.6 × 54 mm. */
+export const CARD_W = 242.6, CARD_H = 153;
+const PAGE_W = 595.28, PAGE_H = 841.89, COLS = 2, ROWS = 4, GAP_X = 18, GAP_Y = 18;
+const LEFT = (PAGE_W - (COLS * CARD_W + (COLS - 1) * GAP_X)) / 2;
+const TOP = (PAGE_H - (ROWS * CARD_H + (ROWS - 1) * GAP_Y)) / 2;
+export const PER_SHEET = COLS * ROWS;
+
+/** Where card `i` of a sheet sits; the back of a sheet is mirrored left↔right so double-sided printing (flip on long edge) lines up. */
+export function slot(i: number, back: boolean) {
+  const row = Math.floor(i / COLS), col = i % COLS;
+  const c = back ? COLS - 1 - col : col;
+  return { left: LEFT + c * (CARD_W + GAP_X), top: TOP + row * (CARD_H + GAP_Y) };
+}
+
+export type IdStudent = {
+  id: string; firstName: string; lastName: string; otherNames: string | null; admissionNo: string; gender: string; residence: string;
+  dateOfBirth: Date | null; linNumber: string | null; photo?: Buffer;
+  className: string; streamName: string;
+  guardian: { name: string; relationship: string; phone: string } | null;
+};
+
+const dmy = (d: Date | null) => (d ? `${String(d.getUTCDate()).padStart(2, "0")}/${String(d.getUTCMonth() + 1).padStart(2, "0")}/${d.getUTCFullYear()}` : "—");
+
+function Front({ st, b, band, yearName, validUntil }: { st: IdStudent; b: Branding; band: string; yearName: string | null; validUntil: string }) {
+  const row = (k: string, v: string) => (
+    <View style={{ flexDirection: "row" }}><Text style={{ width: 44, color: C.grey }}>{k}</Text><Text style={{ flex: 1, fontFamily: "Helvetica-Bold" }}>{v}</Text></View>
+  );
+  return (
+    <View style={{ width: CARD_W, height: CARD_H, borderRadius: 7, borderWidth: 0.8, borderColor: band, overflow: "hidden", backgroundColor: "#ffffff" }}>
+      <View style={{ backgroundColor: band, height: 30, paddingHorizontal: 6, flexDirection: "row", alignItems: "center" }}>
+        {b.logo ? <View style={{ width: 24, height: 24, backgroundColor: "#ffffff", borderRadius: 3, alignItems: "center", justifyContent: "center", marginRight: 5 }}><Image src={b.logo} style={{ width: 21, height: 21, objectFit: "contain" }} /></View> : null}
+        <View style={{ flex: 1 }}>
+          <Text style={{ color: "#ffffff", fontSize: 8.6, fontFamily: "Helvetica-Bold" }}>{b.name.toUpperCase()}</Text>
+          <Text style={{ color: "#ffffff", fontSize: 6, opacity: 0.85 }}>STUDENT IDENTITY CARD{yearName ? ` · ${yearName}` : ""}</Text>
+        </View>
+      </View>
+      <View style={{ flexDirection: "row", paddingHorizontal: 7, paddingTop: 5, gap: 7 }}>
+        <View style={{ width: 58, height: 70, borderWidth: 0.6, borderColor: C.line, alignItems: "center", justifyContent: "center", backgroundColor: "#f8fafc" }}>
+          {st.photo ? <Image src={st.photo} style={{ width: 57, height: 69, objectFit: "cover" }} /> : <Text style={{ fontSize: 6, color: C.grey }}>PHOTO</Text>}
+        </View>
+        <View style={{ flex: 1, fontSize: 6.8, gap: 1.6 }}>
+          <Text style={{ fontFamily: "Helvetica-Bold", fontSize: 8.6, marginBottom: 1 }}>{studentName(st).toUpperCase()}</Text>
+          {row("Adm. No.", st.admissionNo)}
+          {row("Class", `${st.className} ${st.streamName}`)}
+          {row("Sex", st.gender === "MALE" ? "Male" : "Female")}
+          {row("Status", st.residence === "DAY" ? "Day scholar" : "Boarder")}
+          {row("Born", dmy(st.dateOfBirth))}
+          {st.linNumber ? row("LIN", st.linNumber) : null}
+        </View>
+      </View>
+      <View style={{ position: "absolute", left: 7, right: 7, bottom: 6, flexDirection: "row", gap: 10 }}>
+        {["Holder's signature", "Issuing officer"].map((label) => (
+          <View key={label} style={{ flex: 1 }}>
+            <View style={{ borderBottomWidth: 0.5, borderBottomColor: "#475569", height: 12 }} />
+            <Text style={{ fontSize: 5.6, color: C.grey, marginTop: 1.5 }}>{label}</Text>
+          </View>
+        ))}
+        <View style={{ width: 52, alignItems: "flex-end", justifyContent: "flex-end" }}>
+          <Text style={{ fontSize: 5.4, color: C.grey }}>Valid until</Text>
+          <Text style={{ fontSize: 6.4, fontFamily: "Helvetica-Bold" }}>{validUntil}</Text>
+        </View>
+      </View>
+    </View>
+  );
+}
+
+function Back({ st, b, band, school }: { st: IdStudent; b: Branding; band: string; school: { poBox: string | null; address: string | null; phone: string | null; email: string | null; website: string | null } }) {
+  const rules = [
+    "This card is the property of the school and must be carried at all times while at school.",
+    "It is not transferable. Lending it to anyone else is a serious offence.",
+    "Loss of the card must be reported to the school office immediately.",
+    "The card must be returned to the school when the holder leaves.",
+  ];
+  return (
+    <View style={{ width: CARD_W, height: CARD_H, borderRadius: 7, borderWidth: 0.8, borderColor: band, overflow: "hidden", backgroundColor: "#ffffff" }}>
+      {b.logo ? <View style={{ position: "absolute", top: 22, left: (CARD_W - 110) / 2, width: 110, height: 110, opacity: 0.07 }}><Image src={b.logo} style={{ width: 110, height: 110, objectFit: "contain" }} /></View> : null}
+      <View style={{ backgroundColor: band, height: 5 }} />
+      <View style={{ paddingHorizontal: 9, paddingTop: 6, gap: 4 }}>
+        <Text style={{ fontSize: 6, textAlign: "center", color: C.grey }}>Holder: <Text style={{ fontFamily: "Helvetica-Bold", color: "#0f172a" }}>{studentName(st).toUpperCase()}</Text> · {st.admissionNo}</Text>
+        <Text style={{ fontSize: 7, fontFamily: "Helvetica-Bold", textAlign: "center" }}>TERMS OF USE</Text>
+        <View style={{ gap: 1.6 }}>
+          {rules.map((r, i) => (
+            <View key={i} style={{ flexDirection: "row" }}><Text style={{ width: 8, fontSize: 6 }}>{i + 1}.</Text><Text style={{ flex: 1, fontSize: 6 }}>{r}</Text></View>
+          ))}
+        </View>
+        <View style={{ borderTopWidth: 0.4, borderTopColor: C.line, paddingTop: 3, flexDirection: "row" }}>
+          <Text style={{ fontSize: 6, color: C.grey, width: 62 }}>Emergency contact</Text>
+          <Text style={{ fontSize: 6.4, flex: 1, fontFamily: "Helvetica-Bold" }}>{st.guardian ? `${st.guardian.name} (${st.guardian.relationship}) · ${st.guardian.phone}` : "________________________________"}</Text>
+        </View>
+      </View>
+      <View style={{ position: "absolute", left: 0, right: 0, bottom: 0, backgroundColor: band, paddingVertical: 4, paddingHorizontal: 8 }}>
+        <Text style={{ color: "#ffffff", fontSize: 6.2, fontFamily: "Helvetica-Bold", textAlign: "center" }}>IF FOUND, PLEASE RETURN TO {b.name.toUpperCase()}</Text>
+        <Text style={{ color: "#ffffff", fontSize: 5.8, textAlign: "center" }}>{[school.poBox, school.address].filter(Boolean).join(", ")}</Text>
+        <Text style={{ color: "#ffffff", fontSize: 5.8, textAlign: "center" }}>{[school.phone, school.email, school.website].filter(Boolean).join(" · ")}</Text>
+      </View>
+    </View>
+  );
+}
+
+/** Thin corner marks around a card position, to guide cutting. */
+function CutMarks({ left, top }: { left: number; top: number }) {
+  const m = 6, o = 3, st = { position: "absolute" as const, backgroundColor: "#9ca3af" };
+  const corners = [[left, top], [left + CARD_W, top], [left, top + CARD_H], [left + CARD_W, top + CARD_H]];
+  return (
+    <>
+      {corners.map(([x, y], i) => (
+        <React.Fragment key={i}>
+          <View style={{ ...st, left: x + (x === left ? -o - m : o), top: y - 0.2, width: m, height: 0.4 }} />
+          <View style={{ ...st, left: x - 0.2, top: y + (y === top ? -o - m : o), width: 0.4, height: m }} />
+        </React.Fragment>
+      ))}
+    </>
+  );
+}
+
+/**
+ * ID cards, 8 per A4 sheet with cut marks. sides = both → each sheet of fronts is followed by its sheet of backs
+ * (mirrored for long-edge double-sided printing); front / back → only that side.
+ */
+export function IdCardsDocument({ students, b, band, yearName, validUntil, school, sides }: {
+  students: IdStudent[]; b: Branding; band: string; yearName: string | null; validUntil: string;
+  school: { poBox: string | null; address: string | null; phone: string | null; email: string | null; website: string | null };
+  sides: "both" | "front" | "back";
+}) {
+  const sheets: IdStudent[][] = [];
+  for (let i = 0; i < students.length; i += PER_SHEET) sheets.push(students.slice(i, i + PER_SHEET));
+  const page = (list: IdStudent[], back: boolean, key: string) => (
+    <Page key={key} size="A4" style={{ position: "relative" }}>
+      {list.map((st, i) => {
+        const s = slot(i, back);
+        return (
+          <React.Fragment key={st.id}>
+            <CutMarks left={s.left} top={s.top} />
+            <View style={{ position: "absolute", left: s.left, top: s.top }}>
+              {back ? <Back st={st} b={b} band={band} school={school} /> : <Front st={st} b={b} band={band} yearName={yearName} validUntil={validUntil} />}
+            </View>
+          </React.Fragment>
+        );
+      })}
+      <Text style={{ position: "absolute", bottom: 18, left: 0, right: 0, textAlign: "center", fontSize: 7, color: "#9ca3af" }}>
+        {back ? "BACK — print on the reverse of the front sheet (double-sided: flip on long edge)" : sides === "both" ? "FRONT — the next page is the back of these cards" : "FRONT"}
+      </Text>
+    </Page>
+  );
+  return (
+    <Document title="Student ID cards">
+      {sheets.flatMap((list, n) => [
+        ...(sides !== "back" ? [page(list, false, `f${n}`)] : []),
+        ...(sides !== "front" ? [page(list, true, `b${n}`)] : []),
+      ])}
+    </Document>
+  );
+}

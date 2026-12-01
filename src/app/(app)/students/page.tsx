@@ -51,7 +51,7 @@ export default async function StudentsPage({ searchParams }: { searchParams: Pro
         description="Search and filter the student register. The Excel export uses the same filters."
         actions={
           <>
-            <PrintListDialog total={total} canContacts={can(user, "students.manage", "guardians.manage") || can(user, "attendance.take")} />
+            <PrintListDialog total={total} canContacts={can(user, "students.manage", "guardians.manage") || can(user, "attendance.take")} canIdCards={can(user, "students.manage")} />
             <MenuButton label="Reports" icon={<BarChart3 />} items={[
               { href: "/students/statistics", label: "Statistics", hint: "Enrolment by class, age and sex (EMIS)", icon: <BarChart3 /> },
               { href: "/students/data-check", label: "Data check", hint: "Missing or wrong records, with fixes", icon: <ShieldCheck /> },
