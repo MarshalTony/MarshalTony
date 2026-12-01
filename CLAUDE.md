@@ -89,6 +89,7 @@ Migrations (all additive after init): `init`, `financial_immutability`, `subject
   page 2 "Summary of <exam type> Performance": **out of 20** (= avg ÷ 3 × 20) + **the exam out of 80** (column "BOT/80", "EOT/80"…; papers out of 100 are scaled) = total, grade **A 90–100, B 80–89, C 60–79, D 50–59, E 0–49**
   with the long descriptors, class-teacher & head-teacher comments, term dates, red "invalid without school stamp"; faint **crest watermark** on both pages (opacity 0.08, switch `reportTemplate.cbcWatermark`, default on); **student photo** top right of the letterhead opposite the crest (70×84, `ctx.photos` from `report-card.tsx`, follows `reportTemplate.showPhoto` like the A-Level card).
   Switchable in Settings → School profile (`reportTemplate.cbcOLevel`). A-Level (S5–S6) uses the school's A-Level paper format (below).
+- **Missing scores stay as they are (owner 2026-12-01, "leave that the way it is"):** S1–S4 subject with no activity chapters → total = exam /80 only; chapters but no score → Out of 20 = 0; missing exam mark → total = activities only, graded as printed; S5–S6 missing paper = F9. Do not change to scaling/"Incomplete" without asking. (Readiness / Who is missing are the tools to catch gaps before printing.)
 - **S5–S6 subjects: at most 3 principal subjects + 2 subsidiaries = General Paper + EITHER Sub-Maths OR Sub-ICT** (never both).
   Rule `src/lib/alevel.ts` (`aLevelProblems`), enforced in combinations (must be complete: 3P + GP + 1), profile subjects, bulk edit;
   violations listed on Students → Data check.
