@@ -1,7 +1,8 @@
 import React from "react";
 import { prisma } from "@/lib/db";
 import { getCurrentUser, can } from "@/server/auth";
-import { loadBranding, renderPdf } from "@/server/reports/pdf-kit";
+import { loadBranding, loadHeadSignature, renderPdf } from "@/server/reports/pdf-kit";
+import { issueIdTokens, qrPng, recordIdIssues } from "@/server/reports/verify";
 import { photoBuffers } from "@/server/reports/photos";
 import { IdCardsDocument, type IdStudent } from "@/server/reports/id-cards";
 import { pdfResponse } from "@/server/http";
@@ -33,23 +34,27 @@ export async function GET(req: Request) {
     },
     orderBy: [{ schoolClass: { order: "asc" } }, { stream: { name: "asc" } }, { lastName: "asc" }, { firstName: "asc" }],
   });
-  const [b, photos, year, school] = await Promise.all([
+  const [b, photos, year, school, headSig, tokens] = await Promise.all([
     loadBranding(), photoBuffers(students.map((s) => s.photoFileId), { maxPx: 400 }),
-    prisma.academicYear.findFirst({ where: { isCurrent: true } }), getSchool(),
+    prisma.academicYear.findFirst({ where: { isCurrent: true } }), getSchool(), loadHeadSignature(),
+    issueIdTokens(students.map((s) => s.id)),
   ]);
+  const qrs = new Map(await Promise.all([...tokens].map(async ([sid, tok]) => [sid, await qrPng(tok)] as const)));
   const list: IdStudent[] = students.map((st) => {
     const g = st.guardians[0];
     return {
       ...st, photo: st.photoFileId ? photos.get(st.photoFileId) : undefined,
       className: st.schoolClass.name, streamName: st.stream.name,
       guardian: g ? { name: g.guardian.fullName, relationship: g.relationship, phone: g.guardian.phone } : null,
+      qr: qrs.get(st.id), token: tokens.get(st.id),
     };
   });
   const validUntil = year ? `${String(year.endDate.getUTCDate()).padStart(2, "0")}/${String(year.endDate.getUTCMonth() + 1).padStart(2, "0")}/${year.endDate.getUTCFullYear()}` : "—";
   const band = brandScale(school.themeColor)[800];
   const buf = await renderPdf(
-    <IdCardsDocument students={list} b={b} band={band} yearName={year?.name ?? null} validUntil={validUntil} school={school} sides={sides} />,
+    <IdCardsDocument students={list} b={b} band={band} yearName={year?.name ?? null} validUntil={validUntil} school={school} sides={sides} headSig={headSig} />,
   );
+  if (sides !== "front") await recordIdIssues(list.map((s) => s.id));
   await audit(user.id, "PRINT_ID_CARDS", "Student", params.studentId ?? null, { count: list.length, sides });
   return pdfResponse(buf, "id-cards.pdf");
 }

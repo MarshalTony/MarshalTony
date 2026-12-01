@@ -4,7 +4,8 @@ import { getSchool } from "@/server/school";
 import { SchoolLogo } from "@/components/logo";
 import { ThemeStyle } from "@/components/theme-style";
 import { isToken, shortCode, type CardSnapshot } from "@/lib/report-verify";
-import { fmtDateTime } from "@/lib/utils";
+import { fmtDateTime, studentName } from "@/lib/utils";
+import { photoBuffers } from "@/server/reports/photos";
 
 export const dynamic = "force-dynamic";
 export const metadata = { title: "Verify a report card", robots: { index: false, follow: false } };
@@ -20,6 +21,17 @@ export default async function VerifyPage({ params }: { params: Promise<{ token: 
     isToken(token) ? prisma.reportCardIssue.findUnique({ where: { token } }) : Promise.resolve(null),
   ]);
   const snap = issue && issue.timesIssued > 0 ? (issue.snapshot as unknown as CardSnapshot) : null;
+  // Not a report card? It may be a student ID card.
+  const idCard = !snap && isToken(token)
+    ? await prisma.idCardIssue.findUnique({ where: { token }, include: { student: { include: { schoolClass: true, stream: true } } } })
+    : null;
+  if (idCard && idCard.timesIssued > 0) {
+    await prisma.idCardIssue.update({ where: { id: idCard.id }, data: { verifiedCount: { increment: 1 }, lastVerifiedAt: new Date() } }).catch(() => {});
+    const st = idCard.student;
+    const photo = st.photoFileId ? (await photoBuffers([st.photoFileId], { maxPx: 320 })).get(st.photoFileId) : undefined;
+    return <IdCardResult school={school} token={token} active={st.status === "ACTIVE"} status={st.status} issuedAt={idCard.lastIssuedAt}
+      student={{ name: studentName(st), admissionNo: st.admissionNo, className: `${st.schoolClass.name} ${st.stream.name}`, residence: st.residence === "DAY" ? "Day scholar" : "Boarder", photo: photo ? `data:image/jpeg;base64,${photo.toString("base64")}` : null }} />;
+  }
   if (issue && snap) {
     await prisma.reportCardIssue.update({ where: { id: issue.id }, data: { verifiedCount: { increment: 1 }, lastVerifiedAt: new Date() } }).catch(() => {});
   }
@@ -86,11 +98,65 @@ export default async function VerifyPage({ params }: { params: Promise<{ token: 
           <div className="flex items-start gap-3 rounded-lg border border-red-300 bg-red-50 p-4">
             <XCircle className="mt-0.5 h-7 w-7 shrink-0 text-red-600" />
             <div>
-              <p className="text-lg font-semibold text-red-900">Not a genuine report card</p>
-              <p className="text-sm text-red-900">This code is not in {school.name}&apos;s records. The report card may be fake or copied. Please contact the school to check.</p>
+              <p className="text-lg font-semibold text-red-900">Not a genuine document</p>
+              <p className="text-sm text-red-900">This code is not in {school.name}&apos;s records: the report card or ID card may be fake or copied. Please contact the school to check.</p>
             </div>
           </div>
         )}
+        {contact && <p className="text-center text-xs text-slate-500">{school.name}{school.poBox ? ` · ${school.poBox}` : ""} · {contact}</p>}
+      </main>
+    </div>
+  );
+}
+
+type School = Awaited<ReturnType<typeof getSchool>>;
+
+/** Result of scanning the QR code on the back of a student ID card. */
+function IdCardResult({ school, token, active, status, issuedAt, student }: {
+  school: School; token: string; active: boolean; status: string; issuedAt: Date;
+  student: { name: string; admissionNo: string; className: string; residence: string; photo: string | null };
+}) {
+  const contact = [school.phone, school.email].filter(Boolean).join(" · ");
+  return (
+    <div className="min-h-screen bg-slate-50">
+      <ThemeStyle />
+      <header className="bg-brand-900 text-white">
+        <div className="mx-auto flex max-w-3xl items-center gap-3 px-4 py-4">
+          <SchoolLogo fileId={school.logoFileId} size={48} tile />
+          <div>
+            <p className="font-semibold leading-tight">{school.name}</p>
+            <p className="text-xs text-brand-200">Student ID verification</p>
+          </div>
+        </div>
+      </header>
+      <main className="mx-auto max-w-3xl space-y-4 p-4">
+        {active ? (
+          <div className="flex items-start gap-3 rounded-lg border border-emerald-300 bg-emerald-50 p-4">
+            <CheckCircle2 className="mt-0.5 h-7 w-7 shrink-0 text-emerald-600" />
+            <div>
+              <p className="text-lg font-semibold text-emerald-900">Valid student ID</p>
+              <p className="text-sm text-emerald-900">This card was issued by {school.name} and the holder is a <b>current student</b>. Check that the face matches the photo below.</p>
+            </div>
+          </div>
+        ) : (
+          <div className="flex items-start gap-3 rounded-lg border border-red-300 bg-red-50 p-4">
+            <XCircle className="mt-0.5 h-7 w-7 shrink-0 text-red-600" />
+            <div>
+              <p className="text-lg font-semibold text-red-900">Not valid — no longer a student</p>
+              <p className="text-sm text-red-900">This card was issued by {school.name}, but the holder is no longer a current student ({status.toLowerCase().replace(/_/g, " ")}). The card should have been returned to the school.</p>
+            </div>
+          </div>
+        )}
+        <section className="flex gap-4 rounded-lg border border-slate-200 bg-white p-4">
+          {/* eslint-disable-next-line @next/next/no-img-element */}
+          {student.photo ? <img src={student.photo} alt={`Photo of ${student.name}`} className="h-32 w-28 shrink-0 rounded-md object-cover" /> : <div className="flex h-32 w-28 shrink-0 items-center justify-center rounded-md bg-slate-100 text-xs text-slate-400">No photo</div>}
+          <dl className="grid flex-1 content-start gap-2 text-sm">
+            <div><dt className="text-xs text-slate-500">Name</dt><dd className="text-base font-semibold">{student.name.toUpperCase()}</dd></div>
+            <div><dt className="text-xs text-slate-500">Admission no.</dt><dd className="font-mono">{student.admissionNo}</dd></div>
+            <div><dt className="text-xs text-slate-500">Class</dt><dd>{student.className} · {student.residence}</dd></div>
+          </dl>
+        </section>
+        <p className="text-xs text-slate-500">Card last printed by the school on {fmtDateTime(issuedAt)} · code {shortCode(token)}.</p>
         {contact && <p className="text-center text-xs text-slate-500">{school.name}{school.poBox ? ` · ${school.poBox}` : ""} · {contact}</p>}
       </main>
     </div>

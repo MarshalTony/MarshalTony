@@ -22,11 +22,13 @@ export type IdStudent = {
   dateOfBirth: Date | null; linNumber: string | null; photo?: Buffer;
   className: string; streamName: string;
   guardian: { name: string; relationship: string; phone: string } | null;
+  /** QR code (PNG) and its token, printed on the back for verification. */
+  qr?: Buffer; token?: string;
 };
 
 const dmy = (d: Date | null) => (d ? `${String(d.getUTCDate()).padStart(2, "0")}/${String(d.getUTCMonth() + 1).padStart(2, "0")}/${d.getUTCFullYear()}` : "—");
 
-function Front({ st, b, band, yearName, validUntil }: { st: IdStudent; b: Branding; band: string; yearName: string | null; validUntil: string }) {
+function Front({ st, b, band, yearName, validUntil, headSig }: { st: IdStudent; b: Branding; band: string; yearName: string | null; validUntil: string; headSig: Buffer | null }) {
   const row = (k: string, v: string) => (
     <View style={{ flexDirection: "row" }}><Text style={{ width: 44, color: C.grey }}>{k}</Text><Text style={{ flex: 1, fontFamily: "Helvetica-Bold" }}>{v}</Text></View>
   );
@@ -54,12 +56,16 @@ function Front({ st, b, band, yearName, validUntil }: { st: IdStudent; b: Brandi
         </View>
       </View>
       <View style={{ position: "absolute", left: 7, right: 7, bottom: 6, flexDirection: "row", gap: 10 }}>
-        {["Holder's signature", "Issuing officer"].map((label) => (
-          <View key={label} style={{ flex: 1 }}>
-            <View style={{ borderBottomWidth: 0.5, borderBottomColor: "#475569", height: 12 }} />
-            <Text style={{ fontSize: 5.6, color: C.grey, marginTop: 1.5 }}>{label}</Text>
+        <View style={{ flex: 1 }}>
+          <View style={{ borderBottomWidth: 0.5, borderBottomColor: "#475569", height: 14 }} />
+          <Text style={{ fontSize: 5.6, color: C.grey, marginTop: 1.5 }}>Holder&apos;s signature</Text>
+        </View>
+        <View style={{ flex: 1 }}>
+          <View style={{ borderBottomWidth: 0.5, borderBottomColor: "#475569", height: 14, justifyContent: "flex-end", alignItems: "center" }}>
+            {headSig ? <Image src={headSig} style={{ height: 16, maxWidth: 70, objectFit: "contain", marginBottom: -3 }} /> : null}
           </View>
-        ))}
+          <Text style={{ fontSize: 5.6, color: C.grey, marginTop: 1.5 }}>Issuing officer: Headteacher</Text>
+        </View>
         <View style={{ width: 52, alignItems: "flex-end", justifyContent: "flex-end" }}>
           <Text style={{ fontSize: 5.4, color: C.grey }}>Valid until</Text>
           <Text style={{ fontSize: 6.4, fontFamily: "Helvetica-Bold" }}>{validUntil}</Text>
@@ -83,10 +89,18 @@ function Back({ st, b, band, school }: { st: IdStudent; b: Branding; band: strin
       <View style={{ paddingHorizontal: 9, paddingTop: 6, gap: 4 }}>
         <Text style={{ fontSize: 6, textAlign: "center", color: C.grey }}>Holder: <Text style={{ fontFamily: "Helvetica-Bold", color: "#0f172a" }}>{studentName(st).toUpperCase()}</Text> · {st.admissionNo}</Text>
         <Text style={{ fontSize: 7, fontFamily: "Helvetica-Bold", textAlign: "center" }}>TERMS OF USE</Text>
-        <View style={{ gap: 1.6 }}>
-          {rules.map((r, i) => (
-            <View key={i} style={{ flexDirection: "row" }}><Text style={{ width: 8, fontSize: 6 }}>{i + 1}.</Text><Text style={{ flex: 1, fontSize: 6 }}>{r}</Text></View>
-          ))}
+        <View style={{ flexDirection: "row", gap: 6 }}>
+          <View style={{ flex: 1, gap: 1.6 }}>
+            {rules.map((r, i) => (
+              <View key={i} style={{ flexDirection: "row" }}><Text style={{ width: 8, fontSize: 6 }}>{i + 1}.</Text><Text style={{ flex: 1, fontSize: 6 }}>{r}</Text></View>
+            ))}
+          </View>
+          {st.qr ? (
+            <View style={{ width: 52, alignItems: "center" }}>
+              <Image src={st.qr} style={{ width: 48, height: 48 }} />
+              <Text style={{ fontSize: 5, fontFamily: "Helvetica-Bold", marginTop: 1 }}>Scan to verify</Text>
+            </View>
+          ) : null}
         </View>
         <View style={{ borderTopWidth: 0.4, borderTopColor: C.line, paddingTop: 3, flexDirection: "row" }}>
           <Text style={{ fontSize: 6, color: C.grey, width: 62 }}>Emergency contact</Text>
@@ -122,8 +136,8 @@ function CutMarks({ left, top }: { left: number; top: number }) {
  * ID cards, 8 per A4 sheet with cut marks. sides = both → each sheet of fronts is followed by its sheet of backs
  * (mirrored for long-edge double-sided printing); front / back → only that side.
  */
-export function IdCardsDocument({ students, b, band, yearName, validUntil, school, sides }: {
-  students: IdStudent[]; b: Branding; band: string; yearName: string | null; validUntil: string;
+export function IdCardsDocument({ students, b, band, yearName, validUntil, school, sides, headSig }: {
+  students: IdStudent[]; b: Branding; band: string; yearName: string | null; validUntil: string; headSig: Buffer | null;
   school: { poBox: string | null; address: string | null; phone: string | null; email: string | null; website: string | null };
   sides: "both" | "front" | "back";
 }) {
@@ -137,7 +151,7 @@ export function IdCardsDocument({ students, b, band, yearName, validUntil, schoo
           <React.Fragment key={st.id}>
             <CutMarks left={s.left} top={s.top} />
             <View style={{ position: "absolute", left: s.left, top: s.top }}>
-              {back ? <Back st={st} b={b} band={band} school={school} /> : <Front st={st} b={b} band={band} yearName={yearName} validUntil={validUntil} />}
+              {back ? <Back st={st} b={b} band={band} school={school} /> : <Front st={st} b={b} band={band} yearName={yearName} validUntil={validUntil} headSig={headSig} />}
             </View>
           </React.Fragment>
         );

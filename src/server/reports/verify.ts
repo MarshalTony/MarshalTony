@@ -36,3 +36,17 @@ export async function recordIssues(examId: string, snapshots: Map<string, CardSn
       data: { snapshot: snapshot as object, lastIssuedAt: now, timesIssued: { increment: 1 } },
     })));
 }
+
+/** ID card tokens, one per student (created the first time the card is printed; stable afterwards). */
+export async function issueIdTokens(studentIds: string[]): Promise<Map<string, string>> {
+  if (!studentIds.length) return new Map();
+  await prisma.idCardIssue.createMany({ data: studentIds.map((studentId) => ({ studentId, token: newToken() })), skipDuplicates: true });
+  const all = await prisma.idCardIssue.findMany({ where: { studentId: { in: studentIds } }, select: { studentId: true, token: true } });
+  return new Map(all.map((e) => [e.studentId, e.token]));
+}
+
+/** Marks these students' ID cards as printed now. */
+export async function recordIdIssues(studentIds: string[]) {
+  if (!studentIds.length) return;
+  await prisma.idCardIssue.updateMany({ where: { studentId: { in: studentIds } }, data: { lastIssuedAt: new Date(), timesIssued: { increment: 1 } } });
+}

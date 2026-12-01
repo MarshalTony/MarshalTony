@@ -496,6 +496,7 @@ model Student {
   clubs             ClubMember[]
   confirmations     StudentConfirmation[]
   reportIssues      ReportCardIssue[]
+  idCardIssue       IdCardIssue?
 
   @@index([classId, streamId, status])
   @@index([lastName, firstName])
@@ -819,6 +820,20 @@ model ReportCardIssue {
   lastVerifiedAt DateTime?
 
   @@unique([studentId, examId])
+}
+
+/// A student's ID card: the QR code on the back holds this random token; scanning opens /verify/<token>, which says
+/// whether the holder is a current student (photo, name, class) — so fake cards or cards of students who left are spotted.
+model IdCardIssue {
+  id             String    @id @default(cuid())
+  token          String    @unique
+  studentId      String    @unique
+  student        Student   @relation(fields: [studentId], references: [id], onDelete: Cascade)
+  firstIssuedAt  DateTime  @default(now())
+  lastIssuedAt   DateTime  @default(now())
+  timesIssued    Int       @default(0)
+  verifiedCount  Int       @default(0)
+  lastVerifiedAt DateTime?
 }
 
 model ExamComponent {
