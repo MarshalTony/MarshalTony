@@ -4,7 +4,7 @@ Loaded automatically into every Claude Code session (and kept across context com
 **Keep it current:** after each feature, update "Feature inventory", "Live data state" and "Pending"
 in the same commit. No secrets here (no passwords, keys or connection strings).
 
-_Last updated: 2026-12-02 — ease of use: quick tasks, page help, printable guides._
+_Last updated: 2026-12-02 — set-up checklist removed from the dashboard (owner)._
 
 ## 1. What this is
 
@@ -61,7 +61,7 @@ See `docs/ARCHITECTURE.md`, `docs/SECURITY.md`, `docs/DEPLOYMENT.md`, `docs/API.
 - Dev server: `npx next dev -p 3000`. Demo data: `npm run db:demo` (demo users and their password are in `prisma/demo-data.ts`;
   `teacher1` = Okello Peter, class teacher of S1 A, English everywhere; also `bursar`, `librarian`).
   Local admin password can be reset with a bcrypt update in a scratch script (never commit it).
-- Checks before every commit: `npx tsc --noEmit`, `npx next lint`, `npx vitest run` (173 tests at last count:
+- Checks before every commit: `npx tsc --noEmit`, `npx next lint`, `npx vitest run` (171 tests at last count:
   unit in `tests/unit`, DB integration in `tests/integration`). Acceptance suite: `npm run test:acceptance`.
 - Browser verification with Playwright (pre-installed; `require('playwright')`), scripts kept in the scratchpad
   (they are not in the repo). Log in, drive the page, save PDFs and render them with `pdftoppm`/`pdftotext` to check.
@@ -146,7 +146,7 @@ Migrations (all additive after init): `init`, `financial_immutability`, `subject
   "must change at first sign-in" (default on), bulk create for everyone without one (first.last usernames, one starting password),
   set password / disable. Admin-typed passwords also in Settings → Users (create + Set password). Helpers `src/server/users.ts`.
 - **Students page actions grouped** into `MenuButton` dropdowns (`components/menu-button.tsx`; opens towards the side with room): Print list · Reports (Statistics, Data check, Export) · Manage (Bulk edit, Photos, Clubs & Houses, Confirm, Clearance, Promote) · Add students (Register, Quick registration, Import); items follow permissions. `Tabs` wrap onto a second line instead of hidden scrolling.
-- **Dashboard by role** (`app/(app)/dashboard/page.tsx`, data `src/server/dashboard.ts`, checklist rules `src/lib/dashboard.ts`, bar `components/progress-meter.tsx`): `settings.manage` → *Getting the school ready* checklist (hidden when all done); `exams.manage`/`marks.approve` → *Examinations this term* (loadProgress totals: marks, activities, CT/HT comments → Readiness / Who is missing) + latest-results charts; teachers → *My mark sheets* (subject × stream × exam progress, papers counted; activity chapters; links to the marks sheet) and *My class* (reported this term, comments for the latest exam) + timetable; school stats/finance kept below.
+- **Dashboard by role** (`app/(app)/dashboard/page.tsx`, data `src/server/dashboard.ts`, bar `components/progress-meter.tsx`): *Getting the school ready* checklist **removed 2026-12-02 (owner: "lets remove this")**; `exams.manage`/`marks.approve` → *Examinations this term* (loadProgress totals: marks, activities, CT/HT comments → Readiness / Who is missing) + latest-results charts; teachers → *My mark sheets* (subject × stream × exam progress, papers counted; activity chapters; links to the marks sheet) and *My class* (reported this term, comments for the latest exam) + timetable; school stats/finance kept below.
 - **Performance colours on % charts:** `SimpleBarChart bands={{ passMark }}` colours bars green 70 %+ / amber pass–69 % / red below (`src/lib/performance-band.ts`, status palette), dashed pass-mark line, legend, band in tooltip — dashboard class & subject averages, exam results subject chart, analysis stream chart (follows the chosen pass mark).
 - **Theme colour** (Settings → School profile → *Theme colour*; `components/theme-color-field.tsx`: crest colours found by `logoSwatches`, suggestions `PRESETS`, any colour, live preview; action `saveThemeColor`, empty = default blue, audited SET_THEME_COLOR): `SchoolSetting.themeColor` → `brandScale()` (`src/lib/theme.ts`, OKLCH with fixed lightness steps so contrast holds for any hue — tested) → `<ThemeStyle />` writes `--brand-50…950` (RGB triples) in the app, auth and portal layouts; `tailwind.config.ts` `brand-*` = `rgb(var(--brand-N) / <alpha-value>)`, defaults (blue) in `globals.css`. PDFs keep their own colours.
 - **Sign-in page** (`app/(auth)/layout.tsx`): school colour panel with crest on a white tile, name, motto, P.O. Box + address and email (mailto) from the school profile (on phones under the form); form on the right (stacked on phones); under the form *Need help signing in? Contact <supportName>: <supportPhone>* (tap-to-call; Settings → School profile → Support contact; owner asked for the system admin's number instead of the school/headteacher lines — hidden when empty). `SchoolLogo tile` = crest on a white tile (menu bar, portal header).

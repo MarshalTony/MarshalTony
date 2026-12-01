@@ -31,7 +31,6 @@ For the System Administrator, Headteacher and Director of Studies.
 
 **Term closing and next term dates (Settings → Years & terms, top card):** choose the term, set *This term closes on* and *Next term begins on* (or click the suggested date = start of the following term), and *Save dates*. These are the dates printed at the bottom of every report card; change them any time.
 
-**Dashboard → Getting the school ready:** a checklist of the set-up still missing (current term, students, subjects, allocations, teacher logins, class teachers, headteacher's name and signature, activity chapters for S1–S4, an exam this term, a backup in the last 14 days). Each line links to the page that fixes it; the card disappears when all are done.
 
 ## Users, roles and permissions
 

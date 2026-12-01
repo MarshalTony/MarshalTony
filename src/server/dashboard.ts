@@ -2,37 +2,7 @@ import "server-only";
 import { registerForDate } from "./register";
 import { kampalaToday } from "@/lib/register";
 import { prisma } from "@/lib/db";
-import { setupItems } from "@/lib/dashboard";
 import { progressOf, type Progress } from "@/lib/exams/progress";
-
-/** Administrator's set-up checklist (counts from the live data). */
-export async function loadSetupChecklist() {
-  const [year, term, school] = await Promise.all([
-    prisma.academicYear.findFirst({ where: { isCurrent: true } }),
-    prisma.term.findFirst({ where: { isCurrent: true } }),
-    prisma.schoolSetting.findUnique({ where: { id: 1 }, select: { headteacherName: true, headSignatureFileId: true } }),
-  ]);
-  const yearId = year?.id ?? "-";
-  const [students, allocations, teachersWithoutLogin, streamsWithoutClassTeacher, oLevelClasses, chapterClasses, examsThisTerm, studentsWithoutSubjects, lastBackup] = await Promise.all([
-    prisma.student.count({ where: { status: "ACTIVE" } }),
-    prisma.teacherAllocation.count({ where: { academicYearId: yearId } }),
-    prisma.staff.count({ where: { userId: null, status: { not: "EXITED" }, allocations: { some: { academicYearId: yearId } } } }),
-    prisma.stream.count({ where: { isActive: true, classTeacherId: null, students: { some: { status: "ACTIVE" } } } }),
-    prisma.schoolClass.findMany({ where: { level: "O_LEVEL", isActive: true, students: { some: { status: "ACTIVE" } } }, select: { id: true } }),
-    term ? prisma.learningActivity.findMany({ where: { termId: term.id }, distinct: ["classId"], select: { classId: true } }) : Promise.resolve([]),
-    term ? prisma.exam.count({ where: { termId: term.id } }) : Promise.resolve(0),
-    prisma.student.count({ where: { status: "ACTIVE", subjects: { none: { academicYearId: yearId } } } }),
-    prisma.auditLog.findFirst({ where: { action: "BACKUP_DOWNLOAD" }, orderBy: { createdAt: "desc" }, select: { createdAt: true } }),
-  ]);
-  const withChapters = new Set(chapterClasses.map((c) => c.classId));
-  return setupItems({
-    currentTerm: !!term, students, allocations, teachersWithoutLogin, streamsWithoutClassTeacher,
-    headName: !!school?.headteacherName, headSignature: !!school?.headSignatureFileId,
-    oLevelClassesWithoutChapters: oLevelClasses.filter((c) => !withChapters.has(c.id)).length,
-    examsThisTerm, studentsWithoutSubjects,
-    daysSinceBackup: lastBackup ? Math.floor((Date.now() - lastBackup.createdAt.getTime()) / 86400_000) : null,
-  });
-}
 
 export type SheetRow = {
   subjectId: string; subject: string; streamId: string; stream: string; oLevel: boolean; learners: number;

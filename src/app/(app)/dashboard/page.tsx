@@ -1,5 +1,5 @@
 import Link from "next/link";
-import { Users, Briefcase, Wallet, AlertTriangle, CheckCircle2, Circle, Receipt, ClipboardList, CalendarCheck, ListChecks } from "lucide-react";
+import { Users, Briefcase, Wallet, AlertTriangle, CheckCircle2, Receipt, ClipboardList, CalendarCheck } from "lucide-react";
 import { prisma } from "@/lib/db";
 import { requirePage, can } from "@/server/auth";
 import { collections, dailyCollections, kampalaDayRange, totalOutstanding } from "@/server/queries/fees";
@@ -9,7 +9,7 @@ import { Table, THead, TH, TR, TD } from "@/components/data-table";
 import { PairedBarChart, SimpleBarChart, TrendLineChart } from "@/components/charts";
 import { TimetableGrid } from "@/components/timetable-grid";
 import { ProgressMeter } from "@/components/progress-meter";
-import { loadClassTeacher, loadSetupChecklist, loadTeacherSheets } from "@/server/dashboard";
+import { loadClassTeacher, loadTeacherSheets } from "@/server/dashboard";
 import { loadProgress } from "@/server/exams/progress";
 import { progressOf } from "@/lib/exams/progress";
 import { fmtDateTime, ugx } from "@/lib/utils";
@@ -35,7 +35,6 @@ export default async function Dashboard() {
       <PageHeader title={`Welcome, ${user.fullName}`} description={term ? `${term.academicYear.name} · ${term.name} (${term.startDate.toISOString().slice(0, 10)} to ${term.endDate.toISOString().slice(0, 10)})` : "No current term set"} />
       <div className="space-y-6">
         <Tasks user={user} termId={term?.id} />
-        {can(user, "settings.manage") && <SetupChecklist />}
         {showTeacher && <TeacherSection staffId={user.staffId!} termId={term?.id} />}
         {can(user, "attendance.view") && <RegisterSection />}
         {showAcademic && <AcademicSection termId={term?.id} />}
@@ -156,33 +155,6 @@ async function FinanceSection({ termStart, canExpenses }: { termStart?: Date; ca
       </div>
       <Card><CardContent><TrendLineChart title="Daily fees collections — last 14 days (UGX)" data={trend} x="day" y="amount" money /></CardContent></Card>
     </>
-  );
-}
-
-/** Administrator: what is still missing to run the school in the system. Hidden once everything is done. */
-async function SetupChecklist() {
-  const items = await loadSetupChecklist();
-  const todo = items.filter((i) => !i.done);
-  if (!todo.length) return null;
-  return (
-    <Card>
-      <CardHeader>
-        <CardTitle className="flex items-center gap-2"><ListChecks className="h-5 w-5 text-brand-700" />Getting the school ready <span className="text-sm font-normal text-slate-500">{items.length - todo.length} of {items.length} done</span></CardTitle>
-      </CardHeader>
-      <CardContent>
-        <div className="mb-3 h-2 w-full rounded-full bg-slate-100"><div className="h-2 rounded-full bg-emerald-500" style={{ width: `${Math.round(((items.length - todo.length) / items.length) * 100)}%` }} /></div>
-        <ul className="grid gap-2 md:grid-cols-2">
-          {items.map((i) => (
-            <li key={i.key}>
-              <Link href={i.href} className={`flex items-start gap-2 rounded-md border p-2.5 text-sm hover:border-brand-400 ${i.done ? "border-slate-100 bg-slate-50 text-slate-500" : "border-amber-200 bg-amber-50/50"}`}>
-                {i.done ? <CheckCircle2 className="mt-0.5 h-4 w-4 shrink-0 text-emerald-600" /> : <Circle className="mt-0.5 h-4 w-4 shrink-0 text-amber-600" />}
-                <span><span className={`block font-medium ${i.done ? "" : "text-slate-900"}`}>{i.title}</span><span className="block text-xs">{i.detail}</span></span>
-              </Link>
-            </li>
-          ))}
-        </ul>
-      </CardContent>
-    </Card>
   );
 }
 
