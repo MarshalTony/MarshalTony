@@ -19,7 +19,7 @@ describe("student search", () => {
     const w = JSON.stringify(studentWhere({ subjectId: "s1", missing: "photo", status: "ALL" }));
     expect(w).toContain('"subjectId":"s1"');
     expect(w).toContain('"photoFileId":null');
-    expect(w).not.toContain('"status"');
+    expect(w).toContain('"status":{"not":"DELETED"}'); // "any status" never shows deleted students
     expect(JSON.stringify(studentWhere({}))).toContain('"status":"ACTIVE"');
   });
 });

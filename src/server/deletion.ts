@@ -30,14 +30,45 @@ export async function studentHistory(studentId: string) {
   ]);
 }
 
+/**
+ * "Delete" from the Students pages: the record moves to the Deleted list (status DELETED) — hidden from every list,
+ * report and count, but nothing is erased, so it can be restored if it was a mistake. Portal login is switched off.
+ */
+export async function softDeleteStudent(studentId: string, userId: string) {
+  const s = await prisma.student.findUnique({ where: { id: studentId } });
+  if (!s) throw new UserError("Student not found.");
+  if (s.status === "DELETED") throw new UserError("This student is already in the Deleted list.");
+  await prisma.$transaction(async (tx) => {
+    await tx.student.update({ where: { id: studentId }, data: { status: "DELETED", statusBeforeDelete: s.status, deletedAt: new Date(), deletedById: userId } });
+    if (s.userId) {
+      await tx.user.update({ where: { id: s.userId }, data: { isActive: false } });
+      await tx.session.deleteMany({ where: { userId: s.userId } });
+    }
+    await audit(userId, "DELETE", "Student", studentId, { admissionNo: s.admissionNo, name: `${s.lastName} ${s.firstName}`, soft: true, statusBefore: s.status }, tx);
+  });
+  return s;
+}
+
+/** Brings a deleted student back with the status they had before (normally Active). */
+export async function restoreStudent(studentId: string, userId: string) {
+  const s = await prisma.student.findUnique({ where: { id: studentId } });
+  if (!s || s.status !== "DELETED") throw new UserError("This student is not in the Deleted list.");
+  const status = s.statusBeforeDelete ?? "ACTIVE";
+  await prisma.student.update({ where: { id: studentId }, data: { status, statusBeforeDelete: null, deletedAt: null, deletedById: null } });
+  await audit(userId, "RESTORE", "Student", studentId, { admissionNo: s.admissionNo, status });
+  return { ...s, status };
+}
+
+/** Erases a record for good — only from the Deleted list, and only a record with no school history (entered by mistake). */
 export async function deleteStudentRecord(studentId: string, userId: string) {
   const s = await prisma.student.findUnique({ where: { id: studentId } });
   if (!s) throw new UserError("Student not found.");
+  if (s.status !== "DELETED") throw new UserError("Delete the student first; permanent deletion is done from the Deleted list.");
   const history = await studentHistory(studentId);
   if (history) {
     throw new UserError(
       `${s.firstName} ${s.lastName} cannot be deleted because the record has history (${history}). ` +
-        "Use Change status (Withdrawn, Transferred or Graduated) instead — the record is kept but leaves the active lists.",
+        "It stays in the Deleted list (hidden everywhere) — that is enough; nothing more needs to be done.",
     );
   }
   await prisma.$transaction(async (tx) => {
@@ -47,7 +78,7 @@ export async function deleteStudentRecord(studentId: string, userId: string) {
     await tx.session.deleteMany({ where: { userId: s.userId ?? "-" } });
     await tx.student.delete({ where: { id: studentId } });
     if (s.photoFileId) await tx.storedFile.deleteMany({ where: { id: s.photoFileId } });
-    await audit(userId, "DELETE", "Student", studentId, { admissionNo: s.admissionNo, name: `${s.lastName} ${s.firstName}` }, tx);
+    await audit(userId, "DELETE_PERMANENTLY", "Student", studentId, { admissionNo: s.admissionNo, name: `${s.lastName} ${s.firstName}` }, tx);
   });
   return s;
 }

@@ -69,7 +69,7 @@ export async function enrolmentTable(view: View): Promise<StatTable> {
   }
 
   if (view === "admissions") {
-    const students = await prisma.student.findMany({ where: { admissionDate: { gte: yearStart, lt: yearEnd } }, select: { classId: true, gender: true } });
+    const students = await prisma.student.findMany({ where: { admissionDate: { gte: yearStart, lt: yearEnd }, status: { not: "DELETED" } }, select: { classId: true, gender: true } });
     const rows = classes.map((c) => {
       const list = students.filter((s) => s.classId === c.id);
       return { cls: c.name, new_M: list.filter((s) => s.gender === "MALE").length, new_F: list.filter((s) => s.gender === "FEMALE").length, new_T: list.length };

@@ -62,7 +62,7 @@ export function studentWhere(params: SP): Prisma.StudentWhereInput {
       sp(params, "club") ? (sp(params, "club") === "none" ? { clubs: { none: {} } } : { clubs: { some: { clubId: sp(params, "club") } } }) : {},
       subjectId ? { subjects: { some: { subjectId, academicYear: { isCurrent: true } } } } : {},
       missingWhere(sp(params, "missing")),
-      status === "ALL" ? {} : { status: status as Prisma.EnumStudentStatusFilter["equals"] },
+      status === "ALL" ? { status: { not: "DELETED" } } : { status: status as Prisma.EnumStudentStatusFilter["equals"] },
     ],
   };
 }

@@ -21,6 +21,12 @@ Sign in at **https://smis.bishopogez.com** with the username and temporary passw
 * **Assignments & materials:** publish assignments (with due date and attachment) and learning materials for your classes; students see them in their portal.
 * **Leave:** HR, Leave & Payroll → *Apply for leave*.
 
+## Student status, leavers and deleted students
+
+At the top of **Students** are buttons with counts: **Active · Suspended · Left school · Transferred · Completed · Expelled · Deleted**. Click one to see those students (the class, stream and search filters still apply). For students who are not active the list shows when they left and why, with a **Re-activate** button (for a student who returns).
+
+**Delete** (on a profile or the list) no longer erases a student: they move to **Deleted** — hidden from every list, mark sheet, report and count, with nothing lost. If it was a mistake, open **Deleted** → **Restore**. **Delete permanently** is only possible for a record with no marks, fees or other history (e.g. a duplicate). For a student who left the school use *Change status* (Left school / Transferred) instead of Delete.
+
 ## Finding students
 
 **Students → filters:** type a name or number and/or choose Class, Stream, Sex, Day/boarding (and *More filters*), then press **Search** (or Enter). Filters you changed but have not searched yet are outlined in yellow. Click a filter under *Showing:* to remove it, or *Clear all*.

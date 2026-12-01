@@ -432,6 +432,8 @@ enum StudentStatus {
   TRANSFERRED
   GRADUATED
   EXPELLED
+  /// Deleted by the office: hidden from every list, restorable (Students → Deleted)
+  DELETED
 }
 
 model Student {
@@ -471,34 +473,39 @@ model Student {
   createdAt             DateTime            @default(now())
   updatedAt             DateTime            @updatedAt
 
-  guardians         StudentGuardian[]
-  clearances        StudentClearance[]
-  leavingRecord     LeavingRecord?
-  enrollments       Enrollment[]
-  subjects          StudentSubject[]
-  marks             Mark[]
-  examResults       ExamResult[]
-  subjectResults    SubjectResult[]
-  reportComments    ReportComment[]
-  invoices          Invoice[]
-  payments          Payment[]
-  ledger            LedgerEntry[]
-  adjustments       FeeAdjustment[]
-  attendance        StudentAttendance[]
-  loans             LibraryLoan[]
-  incidents         DisciplineIncident[]
-  counselling       CounsellingRecord[]
-  medical           MedicalIncident[]
-  transport         StudentTransport[]
-  unebCandidates    UnebCandidate[]
-  activityScores    ActivityScore[]
-  competencyRemarks CompetencyRemark[]
-  clubs             ClubMember[]
-  confirmations     StudentConfirmation[]
-  reportIssues      ReportCardIssue[]
-  idCardIssues      IdCardIssue[]
+  guardians          StudentGuardian[]
+  clearances         StudentClearance[]
+  leavingRecord      LeavingRecord?
+  enrollments        Enrollment[]
+  subjects           StudentSubject[]
+  marks              Mark[]
+  examResults        ExamResult[]
+  subjectResults     SubjectResult[]
+  reportComments     ReportComment[]
+  invoices           Invoice[]
+  payments           Payment[]
+  ledger             LedgerEntry[]
+  adjustments        FeeAdjustment[]
+  attendance         StudentAttendance[]
+  loans              LibraryLoan[]
+  incidents          DisciplineIncident[]
+  counselling        CounsellingRecord[]
+  medical            MedicalIncident[]
+  transport          StudentTransport[]
+  unebCandidates     UnebCandidate[]
+  activityScores     ActivityScore[]
+  competencyRemarks  CompetencyRemark[]
+  clubs              ClubMember[]
+  confirmations      StudentConfirmation[]
+  reportIssues       ReportCardIssue[]
+  idCardIssues       IdCardIssue[]
   /// The student's own signature (private file, category STUDENT_SIGNATURE), printed on the ID card
-  signatureFileId   String?
+  signatureFileId    String?
+  /// Soft delete: when and by whom (status DELETED); cleared on restore
+  deletedAt          DateTime?
+  deletedById        String?
+  /// Status before deletion, restored with the record
+  statusBeforeDelete StudentStatus?
 
   @@index([classId, streamId, status])
   @@index([lastName, firstName])

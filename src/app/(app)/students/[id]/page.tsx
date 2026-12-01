@@ -7,7 +7,7 @@ import { classSubjectStatus } from "@/server/class-subjects";
 import { STATUS_LABEL } from "@/lib/class-subjects";
 import { requirePage, can } from "@/server/auth";
 import {
-  changeStudentStatus, createStudentAccount, reportIdCardProblem, deleteStudent, linkGuardian, saveGuardian, setStudentSubjects, transferStream, unlinkGuardian, createGuardianAccount,
+  changeStudentStatus, createStudentAccount, reportIdCardProblem, restoreStudent, deleteStudent, linkGuardian, saveGuardian, setStudentSubjects, transferStream, unlinkGuardian, createGuardianAccount,
 } from "@/server/actions/students";
 import { Button } from "@/components/ui/button";
 import { Alert, Badge, Card, CardContent, CardHeader, CardTitle, DL, PageHeader, StatusBadge } from "@/components/ui/card";
@@ -17,6 +17,7 @@ import { ResultsHistory } from "@/components/results-history";
 import { balanceOf } from "@/lib/fees";
 import { fmtDate, studentName, ugx } from "@/lib/utils";
 import { cardDate } from "@/lib/id-card";
+import { statusLabel } from "@/lib/student-status";
 
 export default async function StudentProfile({ params }: { params: Promise<{ id: string }> }) {
   const user = await requirePage("students.view");
@@ -64,12 +65,19 @@ export default async function StudentProfile({ params }: { params: Promise<{ id:
             {can(user, "fees.view") && <Button asChild variant="outline"><Link href={`/fees/students/${s.id}`}><FileText />Fees account</Link></Button>}
             <Button asChild variant="outline"><Link href={`/students/${s.id}/leaving`}><LogOut />Leaving & clearance</Link></Button>
             {manage && <Button asChild><Link href={`/students/${s.id}/edit`}><Pencil />Edit</Link></Button>}
-            {manage && <ConfirmAction action={deleteStudent} fields={{ id: s.id, fromProfile: "true" }} label="Delete" variant="destructive" size="default" icon={<Trash2 />}
-              confirm={`Permanently delete ${studentName(s)} (${s.admissionNo})? Only use this for a record entered by mistake. Students with marks, fees, attendance or other history cannot be deleted — use Change status instead.`} />}
+            {manage && s.status !== "DELETED" && <ConfirmAction action={deleteStudent} fields={{ id: s.id, fromProfile: "true" }} label="Delete" variant="destructive" size="default" icon={<Trash2 />}
+              confirm={`Delete ${studentName(s)} (${s.admissionNo})? They are removed from every list, but can be restored from Students → Deleted if it was a mistake. For a student who left the school, use Change status (Left school / Transferred) instead.`} />}
           </>
         }
       />
-      {s.status !== "ACTIVE" && <Alert tone="warn" className="mb-4">Status: {s.status}{s.exitDate ? ` since ${fmtDate(s.exitDate)}` : ""}{s.exitReason ? ` — ${s.exitReason}` : ""}</Alert>}
+      {s.status === "DELETED" ? (
+        <Alert tone="warn" className="mb-4">
+          <span className="flex flex-wrap items-center gap-3">
+            <span className="flex-1">This student was <b>deleted</b>{s.deletedAt ? ` on ${fmtDate(s.deletedAt)}` : ""}: hidden from every list, mark sheet and report. Nothing has been erased.</span>
+            {manage && <ConfirmAction action={restoreStudent} fields={{ id: s.id }} label="Restore" size="sm" confirm={`Restore ${studentName(s)}? They come back as ${statusLabel(s.statusBeforeDelete ?? "ACTIVE").toLowerCase()} with all their records.`} />}
+          </span>
+        </Alert>
+      ) : s.status !== "ACTIVE" && <Alert tone="warn" className="mb-4">Status: {statusLabel(s.status)}{s.exitDate ? ` since ${fmtDate(s.exitDate)}` : ""}{s.exitReason ? ` — ${s.exitReason}` : ""}</Alert>}
       <div className="grid gap-5 lg:grid-cols-3">
         <div className="space-y-5 lg:col-span-2">
           <Card>

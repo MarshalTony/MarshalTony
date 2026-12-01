@@ -7,7 +7,7 @@ import { upperOpt } from "../schemas";
 import { fileFrom, saveUpload } from "../storage";
 import { generateAdmissionNo, defaultSubjectIds, assertStreamInClass, currentYearOrThrow } from "../students";
 import { generateTempPassword, hashPassword } from "../passwords";
-import { deleteStudentRecord } from "../deletion";
+import { deleteStudentRecord, restoreStudent as restoreStudentRecord, softDeleteStudent } from "../deletion";
 import { aLevelProblems } from "@/lib/alevel";
 import { classSubjectStatus } from "../class-subjects";
 import { moveToStream, streamForCombination } from "../combination-stream";
@@ -101,6 +101,8 @@ export const changeStudentStatus = action(
   async ({ id, status, exitDate, exitReason }, user) => {
     const leaving = ["WITHDRAWN", "TRANSFERRED", "GRADUATED", "EXPELLED"].includes(status);
     if (leaving && !exitDate) throw new UserError("Enter the date the student left.");
+    const current = await prisma.student.findUnique({ where: { id }, select: { status: true } });
+    if (current?.status === "DELETED") throw new UserError("This student is in the Deleted list — use Restore first.");
     await prisma.$transaction(async (tx) => {
       const s = await tx.student.update({ where: { id }, data: { status, exitDate: leaving ? exitDate : null, exitReason: leaving ? exitReason : null } });
       const year = await tx.academicYear.findFirst({ where: { isCurrent: true } });
@@ -317,12 +319,31 @@ export const createStudentAccount = action(
   },
 );
 
+/** Delete = move to the Deleted list (restorable). */
 export const deleteStudent = action(
   { permission: "students.manage", revalidate: "/students", schema: z.object({ id: zs.id(), fromProfile: zs.bool() }) },
   async ({ id, fromProfile }, user) => {
-    const s = await deleteStudentRecord(id, user.id);
-    const message = `${s.firstName} ${s.lastName} (${s.admissionNo}) was deleted.`;
+    const s = await softDeleteStudent(id, user.id);
+    const message = `${s.firstName} ${s.lastName} (${s.admissionNo}) was moved to Deleted. You can restore them from Students → Deleted.`;
     return { ok: true, message, ...(fromProfile ? { serverRedirect: "/students?deleted=1" } : {}) };
+  },
+);
+
+/** Restore a deleted student (back to the status they had, normally Active). */
+export const restoreStudent = action(
+  { permission: "students.manage", revalidate: "/students", schema: z.object({ id: zs.id() }) },
+  async ({ id }, user) => {
+    const s = await restoreStudentRecord(id, user.id);
+    return { ok: true, message: `${s.firstName} ${s.lastName} (${s.admissionNo}) is restored (${s.status.toLowerCase()}).` };
+  },
+);
+
+/** Erase a deleted record for good (only records with no history — entered by mistake). */
+export const deleteStudentPermanently = action(
+  { permission: "students.manage", revalidate: "/students", schema: z.object({ id: zs.id() }) },
+  async ({ id }, user) => {
+    const s = await deleteStudentRecord(id, user.id);
+    return { ok: true, message: `${s.firstName} ${s.lastName} (${s.admissionNo}) was deleted permanently.` };
   },
 );
 

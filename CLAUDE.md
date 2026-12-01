@@ -4,7 +4,7 @@ Loaded automatically into every Claude Code session (and kept across context com
 **Keep it current:** after each feature, update "Feature inventory", "Live data state" and "Pending"
 in the same commit. No secrets here (no passwords, keys or connection strings).
 
-_Last updated: 2026-12-02 — ID cards: S1–S4 / S5–S6, date of issue, validity to end of level; lost/damaged replacement._
+_Last updated: 2026-12-02 — student status buttons; Delete = restorable Deleted list._
 
 ## 1. What this is
 
@@ -61,7 +61,7 @@ See `docs/ARCHITECTURE.md`, `docs/SECURITY.md`, `docs/DEPLOYMENT.md`, `docs/API.
 - Dev server: `npx next dev -p 3000`. Demo data: `npm run db:demo` (demo users and their password are in `prisma/demo-data.ts`;
   `teacher1` = Okello Peter, class teacher of S1 A, English everywhere; also `bursar`, `librarian`).
   Local admin password can be reset with a bcrypt update in a scratch script (never commit it).
-- Checks before every commit: `npx tsc --noEmit`, `npx next lint`, `npx vitest run` (154 tests at last count:
+- Checks before every commit: `npx tsc --noEmit`, `npx next lint`, `npx vitest run` (157 tests at last count:
   unit in `tests/unit`, DB integration in `tests/integration`). Acceptance suite: `npm run test:acceptance`.
 - Browser verification with Playwright (pre-installed; `require('playwright')`), scripts kept in the scratchpad
   (they are not in the repo). Log in, drive the page, save PDFs and render them with `pdftoppm`/`pdftotext` to check.
@@ -80,7 +80,7 @@ Migrations (all additive after init): `init`, `financial_immutability`, `subject
 `continuous_assessment` (LearningActivity, ActivityScore, CompetencyRemark, SchoolPay code, altEmail, band descriptions),
 `leaving_clearance` (StudentClearance, LeavingRecord), `comment_bank` (CommentTemplate), `subject_report_order` (Subject.reportOrder, default 100),
 `subject_papers` (Subject.paperCount — sets A-Level subjects except GP/S-MTC to 2; Mark.paper + new unique key),
-`clubs_houses_confirmation` (House, Club, ClubMember, StudentConfirmation; Student.houseId), `class_subjects` (ClassSubject + enum ClassSubjectStatus), `combination_category` (enum CombinationCategory; SubjectCombination.category, Stream.combinationCategory, with defaults), `head_signature` (SchoolSetting.headSignatureFileId), `theme_color` (SchoolSetting.themeColor), `support_contact` (SchoolSetting.supportName, supportPhone), `exam_sets` (ExamSet: term × class × exam type → considered), `idle_timeout` (SchoolSetting.idleTimeoutMinutes, default 5), `report_card_qr` (ReportCardIssue), `id_card_qr` (IdCardIssue), `student_signature` (Student.signatureFileId), `id_card_replacement` (IdCardIssue history: validUntil, cancelledAt/Reason/Note; studentId no longer unique).
+`clubs_houses_confirmation` (House, Club, ClubMember, StudentConfirmation; Student.houseId), `class_subjects` (ClassSubject + enum ClassSubjectStatus), `combination_category` (enum CombinationCategory; SubjectCombination.category, Stream.combinationCategory, with defaults), `head_signature` (SchoolSetting.headSignatureFileId), `theme_color` (SchoolSetting.themeColor), `support_contact` (SchoolSetting.supportName, supportPhone), `exam_sets` (ExamSet: term × class × exam type → considered), `idle_timeout` (SchoolSetting.idleTimeoutMinutes, default 5), `report_card_qr` (ReportCardIssue), `id_card_qr` (IdCardIssue), `student_signature` (Student.signatureFileId), `id_card_replacement` (IdCardIssue history: validUntil, cancelledAt/Reason/Note; studentId no longer unique), `student_soft_delete` (enum StudentStatus + DELETED; Student.deletedAt, deletedById, statusBeforeDelete).
 
 ## 6. Decisions agreed with the school (do not undo without asking)
 
@@ -117,6 +117,7 @@ Migrations (all additive after init): `init`, `financial_immutability`, `subject
 
 ## 7. Feature inventory (where things live)
 
+- **Student status & Deleted list** (owner 2026-12-02): Students page has **status buttons with counts** (Active · Suspended · Left school [WITHDRAWN] · Transferred · Completed [GRADUATED] · Expelled · Deleted [office only]; labels in `src/lib/student-status.ts`; counts follow the other filters). Non-active lists show *Left on / reason* + **Re-activate** (`changeStudentStatus` → ACTIVE). **Delete is now a soft delete** (`softDeleteStudent` in `src/server/deletion.ts`: status DELETED, `statusBeforeDelete`, `deletedAt/ById`, portal login off; nothing erased) → **Restore** (`restoreStudent`, back to the previous status, audited RESTORE) or **Delete permanently** (`deleteStudentPermanently` → `deleteStudentRecord`, only from the Deleted list and only without history, audited DELETE_PERMANENTLY). `studentWhere` status ALL = not DELETED; admissions statistics skip DELETED; `changeStudentStatus` refuses DELETED students ("Restore first"); profile shows a Deleted banner with Restore; ID-card scan of a deleted student → "no longer a student (record withdrawn by the school)". Tests: `tests/integration/deletion.test.ts`.
 - **Students:** list with smart search/filters (`src/server/queries/students.ts`, `components/student-filters.tsx`: main row Class/Stream/Sex/Day-boarding, *More filters* panel with count badge that auto-opens; choices are a draft until **Search** (or Enter) — changed ones outlined amber with a hint; removable chips under *Showing:* apply at once), profile (with **Results history**: chart, card averages/grades/change/positions, subject-by-subject — `components/results-history.tsx`), register/edit/delete,
   **Bulk edit** (`students/bulk`), **Photos** (`students/photos`, upload many by admission number), **Print list** PDFs (nominal roll,
   attendance, mark sheet, parents' contacts, photo register — `api/pdf/class-list`), **Leaving & clearance** (`students/[id]/leaving`,

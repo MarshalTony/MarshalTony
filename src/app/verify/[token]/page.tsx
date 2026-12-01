@@ -156,7 +156,7 @@ function IdCardResult({ school, token, active, status, issuedAt, validUntil, pro
             <XCircle className="mt-0.5 h-7 w-7 shrink-0 text-red-600" />
             <div>
               <p className="text-lg font-semibold text-red-900">Not valid — no longer a student</p>
-              <p className="text-sm text-red-900">This card was issued by {school.name}, but the holder is no longer a current student ({status.toLowerCase().replace(/_/g, " ")}). The card should have been returned to the school.</p>
+              <p className="text-sm text-red-900">This card was issued by {school.name}, but the holder is no longer a current student ({({ WITHDRAWN: "left the school", TRANSFERRED: "transferred", GRADUATED: "completed", EXPELLED: "expelled", SUSPENDED: "suspended", DELETED: "record withdrawn by the school" } as Record<string, string>)[status] ?? status.toLowerCase()}). The card should have been returned to the school.</p>
             </div>
           </div>
         )}
