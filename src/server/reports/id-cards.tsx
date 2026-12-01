@@ -85,6 +85,7 @@ function Front({ st, b, band, headSig, bare }: { st: IdStudent; b: Branding; ban
 
 function Back({ st, b, band, school, bare }: { st: IdStudent; b: Branding; band: string; school: { poBox: string | null; address: string | null; phone: string | null; email: string | null; website: string | null }; bare?: boolean }) {
   const rules = [
+    "Valid only while the holder is a current student of the school — scan the QR code to confirm.",
     "This card is the property of the school and must be carried at all times while at school.",
     "It is not transferable. Lending it to anyone else is a serious offence.",
     "Loss of the card must be reported to the school office immediately.",
