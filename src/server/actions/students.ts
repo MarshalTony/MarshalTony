@@ -487,6 +487,23 @@ export const removeStudentSignature = action(
   },
 );
 
+/**
+ * Report a student's ID card lost or damaged: the current card is cancelled at once (its QR code then scans "not valid"),
+ * and the next print is a replacement with a new code and today's date of issue.
+ */
+export const reportIdCardProblem = action(
+  { permission: "students.manage", schema: z.object({ id: zs.id(), reason: z.enum(["LOST", "DAMAGED"]), note: zs.optStr(200) }) },
+  async ({ id, reason, note }, user) => {
+    const card = await prisma.idCardIssue.findFirst({ where: { studentId: id, cancelledAt: null }, orderBy: { firstIssuedAt: "desc" } });
+    if (!card) throw new UserError("This student has no ID card printed yet — just print one.");
+    await prisma.$transaction(async (tx) => {
+      await tx.idCardIssue.update({ where: { id: card.id }, data: { cancelledAt: new Date(), cancelReason: reason, cancelNote: note ?? null } });
+      await audit(user.id, "ID_CARD_" + reason, "Student", id, { cardId: card.id, note: note ?? null }, tx);
+    });
+    return { ok: true, message: `The old card is cancelled (${reason === "LOST" ? "lost" : "damaged"}) — its QR code no longer verifies. Print the replacement now with "ID card".` };
+  },
+);
+
 /** Data check: give every active student with no subjects this year their class's default subjects (O-Level compulsory; A-Level from the combination). */
 export const fixMissingSubjects = action(
   { permission: "students.manage", revalidate: "/students", schema: z.object({}) },

@@ -37,16 +37,28 @@ export async function recordIssues(examId: string, snapshots: Map<string, CardSn
     })));
 }
 
-/** ID card tokens, one per student (created the first time the card is printed; stable afterwards). */
-export async function issueIdTokens(studentIds: string[]): Promise<Map<string, string>> {
-  if (!studentIds.length) return new Map();
-  await prisma.idCardIssue.createMany({ data: studentIds.map((studentId) => ({ studentId, token: newToken() })), skipDuplicates: true });
-  const all = await prisma.idCardIssue.findMany({ where: { studentId: { in: studentIds } }, select: { studentId: true, token: true } });
-  return new Map(all.map((e) => [e.studentId, e.token]));
+/**
+ * The current (not cancelled) ID card of each student — created the first time it is printed, or after the previous card
+ * was reported lost / damaged (replacement: new token, new date of issue). Validity is fixed when the card is created.
+ */
+export async function issueIdTokens(students: { id: string; validUntil: Date }[]): Promise<Map<string, { token: string; issuedAt: Date; validUntil: Date }>> {
+  if (!students.length) return new Map();
+  const ids = students.map((s) => s.id);
+  const active = await prisma.idCardIssue.findMany({ where: { studentId: { in: ids }, cancelledAt: null }, orderBy: { firstIssuedAt: "desc" } });
+  const have = new Set(active.map((a) => a.studentId));
+  const missing = students.filter((s) => !have.has(s.id));
+  if (missing.length) await prisma.idCardIssue.createMany({ data: missing.map((s) => ({ studentId: s.id, token: newToken(), validUntil: s.validUntil })) });
+  // Cards printed before validity was recorded: fix it now.
+  const noValidity = active.filter((a) => !a.validUntil);
+  for (const a of noValidity) await prisma.idCardIssue.update({ where: { id: a.id }, data: { validUntil: students.find((s) => s.id === a.studentId)!.validUntil } });
+  const all = await prisma.idCardIssue.findMany({ where: { studentId: { in: ids }, cancelledAt: null }, orderBy: { firstIssuedAt: "desc" } });
+  const out = new Map<string, { token: string; issuedAt: Date; validUntil: Date }>();
+  for (const a of all) if (!out.has(a.studentId)) out.set(a.studentId, { token: a.token, issuedAt: a.firstIssuedAt, validUntil: a.validUntil! });
+  return out;
 }
 
-/** Marks these students' ID cards as printed now. */
+/** Marks these students' current ID cards as printed now. */
 export async function recordIdIssues(studentIds: string[]) {
   if (!studentIds.length) return;
-  await prisma.idCardIssue.updateMany({ where: { studentId: { in: studentIds } }, data: { lastIssuedAt: new Date(), timesIssued: { increment: 1 } } });
+  await prisma.idCardIssue.updateMany({ where: { studentId: { in: studentIds }, cancelledAt: null }, data: { lastIssuedAt: new Date(), timesIssued: { increment: 1 } } });
 }

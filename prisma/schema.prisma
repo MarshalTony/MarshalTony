@@ -496,7 +496,7 @@ model Student {
   clubs             ClubMember[]
   confirmations     StudentConfirmation[]
   reportIssues      ReportCardIssue[]
-  idCardIssue       IdCardIssue?
+  idCardIssues      IdCardIssue[]
   /// The student's own signature (private file, category STUDENT_SIGNATURE), printed on the ID card
   signatureFileId   String?
 
@@ -829,13 +829,22 @@ model ReportCardIssue {
 model IdCardIssue {
   id             String    @id @default(cuid())
   token          String    @unique
-  studentId      String    @unique
+  studentId      String
   student        Student   @relation(fields: [studentId], references: [id], onDelete: Cascade)
+  /// Date of issue printed on the card (this card; a replacement gets a new row)
   firstIssuedAt  DateTime  @default(now())
   lastIssuedAt   DateTime  @default(now())
   timesIssued    Int       @default(0)
+  /// End of the year the student is expected to finish O-Level (S4) or A-Level (S6); set at first print
+  validUntil     DateTime? @db.Date
+  /// Set when the card is reported LOST or DAMAGED: its QR code no longer verifies; the next print is a replacement
+  cancelledAt    DateTime?
+  cancelReason   String?
+  cancelNote     String?
   verifiedCount  Int       @default(0)
   lastVerifiedAt DateTime?
+
+  @@index([studentId])
 }
 
 model ExamComponent {

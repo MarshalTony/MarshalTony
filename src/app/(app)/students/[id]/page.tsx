@@ -7,7 +7,7 @@ import { classSubjectStatus } from "@/server/class-subjects";
 import { STATUS_LABEL } from "@/lib/class-subjects";
 import { requirePage, can } from "@/server/auth";
 import {
-  changeStudentStatus, createStudentAccount, deleteStudent, linkGuardian, saveGuardian, setStudentSubjects, transferStream, unlinkGuardian, createGuardianAccount,
+  changeStudentStatus, createStudentAccount, reportIdCardProblem, deleteStudent, linkGuardian, saveGuardian, setStudentSubjects, transferStream, unlinkGuardian, createGuardianAccount,
 } from "@/server/actions/students";
 import { Button } from "@/components/ui/button";
 import { Alert, Badge, Card, CardContent, CardHeader, CardTitle, DL, PageHeader, StatusBadge } from "@/components/ui/card";
@@ -16,6 +16,7 @@ import { Table, THead, TH, TR, TD } from "@/components/data-table";
 import { ResultsHistory } from "@/components/results-history";
 import { balanceOf } from "@/lib/fees";
 import { fmtDate, studentName, ugx } from "@/lib/utils";
+import { cardDate } from "@/lib/id-card";
 
 export default async function StudentProfile({ params }: { params: Promise<{ id: string }> }) {
   const user = await requirePage("students.view");
@@ -26,6 +27,7 @@ export default async function StudentProfile({ params }: { params: Promise<{ id:
       schoolClass: { include: { streams: { where: { isActive: true }, orderBy: { name: "asc" } } } }, stream: true, combination: true, user: true, house: true,
       clubs: { include: { club: true }, orderBy: { club: { name: "asc" } } },
       confirmations: { where: { term: { isCurrent: true } }, include: { term: true } },
+      idCardIssues: { orderBy: { firstIssuedAt: "desc" } },
       guardians: { include: { guardian: { include: { user: true } } } },
       enrollments: { include: { academicYear: true, schoolClass: true, stream: true }, orderBy: { academicYear: { startDate: "desc" } } },
     },
@@ -131,6 +133,36 @@ export default async function StudentProfile({ params }: { params: Promise<{ id:
         </div>
 
         <div className="space-y-5">
+          {can(user, "students.manage") && (() => {
+            const card = s.idCardIssues.find((c) => !c.cancelledAt && c.timesIssued > 0);
+            const old = s.idCardIssues.filter((c) => c.cancelledAt);
+            return (
+              <Card>
+                <CardHeader>
+                  <CardTitle>ID card</CardTitle>
+                  {card && (
+                    <FormDialog trigger="Lost / damaged" title="Report the ID card lost or damaged" action={reportIdCardProblem} triggerVariant="outline" triggerSize="sm" submitLabel="Cancel old card">
+                      <input type="hidden" name="id" value={s.id} />
+                      <p className="text-sm text-slate-600">The current card (issued {cardDate(card.firstIssuedAt)}) will stop working at once: scanning its QR code shows <b>Not valid</b>. Then print the replacement — it gets a new QR code and today&apos;s date of issue.</p>
+                      <SelectField label="What happened?" name="reason" required options={[{ value: "LOST", label: "Lost" }, { value: "DAMAGED", label: "Damaged" }]} />
+                      <TextField label="Note (optional)" name="note" placeholder="e.g. lost on the way home; fee paid for replacement" />
+                    </FormDialog>
+                  )}
+                </CardHeader>
+                <CardContent className="space-y-2 text-sm">
+                  {card ? (
+                    <p>Issued <b>{cardDate(card.firstIssuedAt)}</b> · valid until <b>{cardDate(card.validUntil)}</b>{card.timesIssued > 1 ? ` · printed ${card.timesIssued} times` : ""}</p>
+                  ) : <p className="text-slate-500">{old.length ? "The last card was cancelled — print the replacement." : "No ID card printed yet."}</p>}
+                  {old.length > 0 && (
+                    <ul className="space-y-0.5 text-xs text-slate-500">
+                      {old.map((c) => <li key={c.id}>Card issued {cardDate(c.firstIssuedAt)} — reported {c.cancelReason === "LOST" ? "lost" : "damaged"} on {cardDate(c.cancelledAt)}{c.cancelNote ? ` (${c.cancelNote})` : ""}</li>)}
+                    </ul>
+                  )}
+                  <Button asChild size="sm" variant={card ? "outline" : "default"}><a href={`/api/pdf/id-cards?studentId=${s.id}`} target="_blank"><IdCard />{card ? "Print again" : old.length ? "Print replacement" : "Print ID card"}</a></Button>
+                </CardContent>
+              </Card>
+            );
+          })()}
           {ledger && (
             <Card>
               <CardHeader><CardTitle>Fees balance</CardTitle></CardHeader>

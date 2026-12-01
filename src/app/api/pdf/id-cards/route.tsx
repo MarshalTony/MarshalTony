@@ -9,6 +9,7 @@ import { pdfResponse } from "@/server/http";
 import { getSchool } from "@/server/school";
 import { readStoredFile } from "@/server/storage";
 import { brandScale } from "@/lib/theme";
+import { cardValidUntil, levelRange } from "@/lib/id-card";
 import { studentWhere } from "@/server/queries/students";
 import { audit } from "@/server/audit";
 
@@ -37,29 +38,29 @@ export async function GET(req: Request) {
     },
     orderBy: [{ schoolClass: { order: "asc" } }, { stream: { name: "asc" } }, { lastName: "asc" }, { firstName: "asc" }],
   });
-  const [b, photos, year, school, headSig, tokens] = await Promise.all([
+  const [b, photos, school, headSig, tokens] = await Promise.all([
     loadBranding(), photoBuffers(students.map((s) => s.photoFileId), { maxPx: 400 }),
-    prisma.academicYear.findFirst({ where: { isCurrent: true } }), getSchool(), loadHeadSignature(),
-    issueIdTokens(students.map((s) => s.id)),
+    getSchool(), loadHeadSignature(),
+    issueIdTokens(students.map((s) => ({ id: s.id, validUntil: cardValidUntil(s.schoolClass.code, s.schoolClass.level, new Date()) }))),
   ]);
   // Students' own signatures are stored as transparent PNGs; keep them as they are (no shrinking to JPEG).
   const sigFiles = await prisma.storedFile.findMany({ where: { id: { in: students.map((s) => s.signatureFileId).filter((x): x is string => !!x) } } });
   const sigs = new Map(await Promise.all(sigFiles.map(async (f) => [f.id, await readStoredFile(f.key, f.data)] as const)));
-  const qrs = new Map(await Promise.all([...tokens].map(async ([sid, tok]) => [sid, await qrPng(tok)] as const)));
+  const qrs = new Map(await Promise.all([...tokens].map(async ([sid, c]) => [sid, await qrPng(c.token)] as const)));
   const list: IdStudent[] = students.map((st) => {
     const g = st.guardians[0];
     return {
       ...st, photo: st.photoFileId ? photos.get(st.photoFileId) : undefined,
-      className: st.schoolClass.name, streamName: st.stream.name,
+      className: st.schoolClass.name, streamName: st.stream.name, levelRange: levelRange(st.schoolClass.level),
+      issuedAt: tokens.get(st.id)!.issuedAt, validUntil: tokens.get(st.id)!.validUntil,
       guardian: g ? { name: g.guardian.fullName, relationship: g.relationship, phone: g.guardian.phone } : null,
-      qr: qrs.get(st.id), token: tokens.get(st.id),
+      qr: qrs.get(st.id), token: tokens.get(st.id)!.token,
       signature: st.signatureFileId ? sigs.get(st.signatureFileId) : undefined,
     };
   });
-  const validUntil = year ? `${String(year.endDate.getUTCDate()).padStart(2, "0")}/${String(year.endDate.getUTCMonth() + 1).padStart(2, "0")}/${year.endDate.getUTCFullYear()}` : "—";
   const band = brandScale(school.themeColor)[800];
   const buf = await renderPdf(
-    <IdCardsDocument students={list} b={b} band={band} yearName={year?.name ?? null} validUntil={validUntil} school={school} sides={sides} headSig={headSig} layout={layout} />,
+    <IdCardsDocument students={list} b={b} band={band} school={school} sides={sides} headSig={headSig} layout={layout} />,
   );
   if (sides !== "front") await recordIdIssues(list.map((s) => s.id));
   await audit(user.id, "PRINT_ID_CARDS", "Student", params.studentId ?? null, { count: list.length, sides, layout });

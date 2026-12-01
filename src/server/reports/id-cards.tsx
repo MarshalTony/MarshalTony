@@ -2,6 +2,7 @@ import "server-only";
 import React from "react";
 import { Document, Page, Text, View, Image, C, type Branding } from "./pdf-kit";
 import { studentName } from "@/lib/utils";
+import { cardDate } from "@/lib/id-card";
 
 /** CR80 card: 85.6 × 54 mm. */
 export const CARD_W = 242.6, CARD_H = 153;
@@ -21,6 +22,8 @@ export type IdStudent = {
   id: string; firstName: string; lastName: string; otherNames: string | null; admissionNo: string; gender: string; residence: string;
   dateOfBirth: Date | null; linNumber: string | null; photo?: Buffer;
   className: string; streamName: string;
+  /** "S1 – S4" / "S5 – S6": the card covers the whole level, so promotion needs no reprint. */
+  levelRange: string; issuedAt: Date; validUntil: Date;
   guardian: { name: string; relationship: string; phone: string } | null;
   /** QR code (PNG) and its token, printed on the back for verification. */
   qr?: Buffer; token?: string;
@@ -30,7 +33,7 @@ export type IdStudent = {
 
 const dmy = (d: Date | null) => (d ? `${String(d.getUTCDate()).padStart(2, "0")}/${String(d.getUTCMonth() + 1).padStart(2, "0")}/${d.getUTCFullYear()}` : "—");
 
-function Front({ st, b, band, yearName, validUntil, headSig, bare }: { st: IdStudent; b: Branding; band: string; yearName: string | null; validUntil: string; headSig: Buffer | null; bare?: boolean }) {
+function Front({ st, b, band, headSig, bare }: { st: IdStudent; b: Branding; band: string; headSig: Buffer | null; bare?: boolean }) {
   const row = (k: string, v: string) => (
     <View style={{ flexDirection: "row" }}><Text style={{ width: 44, color: C.grey }}>{k}</Text><Text style={{ flex: 1, fontFamily: "Helvetica-Bold" }}>{v}</Text></View>
   );
@@ -40,7 +43,7 @@ function Front({ st, b, band, yearName, validUntil, headSig, bare }: { st: IdStu
         {b.logo ? <View style={{ width: 24, height: 24, backgroundColor: "#ffffff", borderRadius: 3, alignItems: "center", justifyContent: "center", marginRight: 5 }}><Image src={b.logo} style={{ width: 21, height: 21, objectFit: "contain" }} /></View> : null}
         <View style={{ flex: 1 }}>
           <Text style={{ color: "#ffffff", fontSize: 8.6, fontFamily: "Helvetica-Bold" }}>{b.name.toUpperCase()}</Text>
-          <Text style={{ color: "#ffffff", fontSize: 6, opacity: 0.85 }}>STUDENT IDENTITY CARD{yearName ? ` · ${yearName}` : ""}</Text>
+          <Text style={{ color: "#ffffff", fontSize: 6, opacity: 0.85 }}>STUDENT IDENTITY CARD</Text>
         </View>
       </View>
       <View style={{ flexDirection: "row", paddingHorizontal: 7, paddingTop: 5, gap: 7 }}>
@@ -50,7 +53,7 @@ function Front({ st, b, band, yearName, validUntil, headSig, bare }: { st: IdStu
         <View style={{ flex: 1, fontSize: 6.8, gap: 1.6 }}>
           <Text style={{ fontFamily: "Helvetica-Bold", fontSize: 8.6, marginBottom: 1 }}>{studentName(st).toUpperCase()}</Text>
           {row("Adm. No.", st.admissionNo)}
-          {row("Class", `${st.className} ${st.streamName}`)}
+          {row("Class", st.levelRange)}
           {row("Sex", st.gender === "MALE" ? "Male" : "Female")}
           {row("Status", st.residence === "DAY" ? "Day scholar" : "Boarder")}
           {row("Born", dmy(st.dateOfBirth))}
@@ -70,9 +73,10 @@ function Front({ st, b, band, yearName, validUntil, headSig, bare }: { st: IdStu
           </View>
           <Text style={{ fontSize: 5.6, color: C.grey, marginTop: 1.5 }}>Issuing officer: Headteacher</Text>
         </View>
-        <View style={{ width: 52, alignItems: "flex-end", justifyContent: "flex-end" }}>
-          <Text style={{ fontSize: 5.4, color: C.grey }}>Valid until</Text>
-          <Text style={{ fontSize: 6.4, fontFamily: "Helvetica-Bold" }}>{validUntil}</Text>
+        <View style={{ width: 56, alignItems: "flex-end", justifyContent: "flex-end" }}>
+          <Text style={{ fontSize: 5.2, color: C.grey }}>Issued <Text style={{ fontFamily: "Helvetica-Bold", color: "#0f172a" }}>{cardDate(st.issuedAt)}</Text></Text>
+          <Text style={{ fontSize: 5.4, color: C.grey, marginTop: 1 }}>Valid until</Text>
+          <Text style={{ fontSize: 6.4, fontFamily: "Helvetica-Bold" }}>{cardDate(st.validUntil)}</Text>
         </View>
       </View>
     </View>
@@ -140,8 +144,8 @@ function CutMarks({ left, top }: { left: number; top: number }) {
  * ID cards, 8 per A4 sheet with cut marks. sides = both → each sheet of fronts is followed by its sheet of backs
  * (mirrored for long-edge double-sided printing); front / back → only that side.
  */
-export function IdCardsDocument({ students, b, band, yearName, validUntil, school, sides, headSig, layout = "card" }: {
-  students: IdStudent[]; b: Branding; band: string; yearName: string | null; validUntil: string; headSig: Buffer | null;
+export function IdCardsDocument({ students, b, band, school, sides, headSig, layout = "card" }: {
+  students: IdStudent[]; b: Branding; band: string; headSig: Buffer | null;
   school: { poBox: string | null; address: string | null; phone: string | null; email: string | null; website: string | null };
   sides: "both" | "front" | "back";
   /** card = one card per page, page exactly 85.6 × 54 mm (front, then back, then the next student); sheet = 8 per A4. */
@@ -152,7 +156,7 @@ export function IdCardsDocument({ students, b, band, yearName, validUntil, schoo
     return (
       <Document title="Student ID cards">
         {students.flatMap((st) => [
-          ...(sides !== "back" ? [pg(`f${st.id}`, <Front st={st} b={b} band={band} yearName={yearName} validUntil={validUntil} headSig={headSig} bare />)] : []),
+          ...(sides !== "back" ? [pg(`f${st.id}`, <Front st={st} b={b} band={band} headSig={headSig} bare />)] : []),
           ...(sides !== "front" ? [pg(`b${st.id}`, <Back st={st} b={b} band={band} school={school} bare />)] : []),
         ])}
       </Document>
@@ -168,7 +172,7 @@ export function IdCardsDocument({ students, b, band, yearName, validUntil, schoo
           <React.Fragment key={st.id}>
             <CutMarks left={s.left} top={s.top} />
             <View style={{ position: "absolute", left: s.left, top: s.top }}>
-              {back ? <Back st={st} b={b} band={band} school={school} /> : <Front st={st} b={b} band={band} yearName={yearName} validUntil={validUntil} headSig={headSig} />}
+              {back ? <Back st={st} b={b} band={band} school={school} /> : <Front st={st} b={b} band={band} headSig={headSig} />}
             </View>
           </React.Fragment>
         );

@@ -29,7 +29,12 @@ export default async function VerifyPage({ params }: { params: Promise<{ token: 
     await prisma.idCardIssue.update({ where: { id: idCard.id }, data: { verifiedCount: { increment: 1 }, lastVerifiedAt: new Date() } }).catch(() => {});
     const st = idCard.student;
     const photo = st.photoFileId ? (await photoBuffers([st.photoFileId], { maxPx: 320 })).get(st.photoFileId) : undefined;
-    return <IdCardResult school={school} token={token} active={st.status === "ACTIVE"} status={st.status} issuedAt={idCard.lastIssuedAt}
+    const problem = idCard.cancelledAt
+      ? { title: `Not valid — this card was reported ${idCard.cancelReason === "LOST" ? "lost" : "damaged"}`, text: `It was cancelled on ${fmtDateTime(idCard.cancelledAt)} and replaced by a new card. Whoever holds it may not be the student: ask for the current card.` }
+      : idCard.validUntil && idCard.validUntil.getTime() < new Date(new Date().toISOString().slice(0, 10)).getTime()
+        ? { title: "Card expired", text: `This card was valid until ${idCard.validUntil.toISOString().slice(0, 10).split("-").reverse().join("/")}. The holder needs a new card.` }
+        : null;
+    return <IdCardResult school={school} token={token} active={st.status === "ACTIVE"} status={st.status} issuedAt={idCard.firstIssuedAt} validUntil={idCard.validUntil} problem={problem}
       student={{ name: studentName(st), admissionNo: st.admissionNo, className: `${st.schoolClass.name} ${st.stream.name}`, residence: st.residence === "DAY" ? "Day scholar" : "Boarder", photo: photo ? `data:image/jpeg;base64,${photo.toString("base64")}` : null }} />;
   }
   if (issue && snap) {
@@ -112,8 +117,8 @@ export default async function VerifyPage({ params }: { params: Promise<{ token: 
 type School = Awaited<ReturnType<typeof getSchool>>;
 
 /** Result of scanning the QR code on the back of a student ID card. */
-function IdCardResult({ school, token, active, status, issuedAt, student }: {
-  school: School; token: string; active: boolean; status: string; issuedAt: Date;
+function IdCardResult({ school, token, active, status, issuedAt, validUntil, problem, student }: {
+  school: School; token: string; active: boolean; status: string; issuedAt: Date; validUntil: Date | null; problem: { title: string; text: string } | null;
   student: { name: string; admissionNo: string; className: string; residence: string; photo: string | null };
 }) {
   const contact = [school.phone, school.email].filter(Boolean).join(" · ");
@@ -130,7 +135,15 @@ function IdCardResult({ school, token, active, status, issuedAt, student }: {
         </div>
       </header>
       <main className="mx-auto max-w-3xl space-y-4 p-4">
-        {active ? (
+        {problem ? (
+          <div className="flex items-start gap-3 rounded-lg border border-red-300 bg-red-50 p-4">
+            <XCircle className="mt-0.5 h-7 w-7 shrink-0 text-red-600" />
+            <div>
+              <p className="text-lg font-semibold text-red-900">{problem.title}</p>
+              <p className="text-sm text-red-900">{problem.text}</p>
+            </div>
+          </div>
+        ) : active ? (
           <div className="flex items-start gap-3 rounded-lg border border-emerald-300 bg-emerald-50 p-4">
             <CheckCircle2 className="mt-0.5 h-7 w-7 shrink-0 text-emerald-600" />
             <div>
@@ -156,7 +169,7 @@ function IdCardResult({ school, token, active, status, issuedAt, student }: {
             <div><dt className="text-xs text-slate-500">Class</dt><dd>{student.className} · {student.residence}</dd></div>
           </dl>
         </section>
-        <p className="text-xs text-slate-500">Card last printed by the school on {fmtDateTime(issuedAt)} · code {shortCode(token)}.</p>
+        <p className="text-xs text-slate-500">Card issued {issuedAt.toISOString().slice(0, 10).split("-").reverse().join("/")}{validUntil ? ` · valid until ${validUntil.toISOString().slice(0, 10).split("-").reverse().join("/")}` : ""} · code {shortCode(token)}.</p>
         {contact && <p className="text-center text-xs text-slate-500">{school.name}{school.poBox ? ` · ${school.poBox}` : ""} · {contact}</p>}
       </main>
     </div>
