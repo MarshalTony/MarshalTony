@@ -25,6 +25,8 @@ Sign in at **https://smis.bishopogez.com** with the username and temporary passw
 
 **Students → filters:** type a name or number and/or choose Class, Stream, Sex, Day/boarding (and *More filters*), then press **Search** (or Enter). Filters you changed but have not searched yet are outlined in yellow. Click a filter under *Showing:* to remove it, or *Clear all*.
 
+**Student signatures (office, e.g. on photo day):** Students → *Manage* → **Signatures** → choose the class (and stream). The first student who has not signed is shown with their photo: they sign in the box with a finger (phone/tablet) or mouse — or sign on white paper and use *Upload a photo of it* — then *Use this signature* → **Save & next**, which moves to the next student. The list on the right shows who has signed (✓). From a profile: *Add signature*. The signature prints on the ID card above *Holder's signature*; only the office can see it.
+
 **Student ID cards (office):** Students → filter the class or stream → *Print list* → **Student ID cards** → choose *Front and back* (or fronts / backs only) → *Open PDF*. Cards are bank-card size, 8 per A4 page with corner marks for cutting. Front: crest, photo, name, admission number, class, sex, status, date of birth, LIN, a line for the **holder's signature**, the **headteacher's signature as issuing officer**, and *valid until*. Back: terms of use, a **QR code** (scanning it shows *Valid student ID* with the photo for a current student, or *Not valid* if the student has left), emergency contact (parent/guardian), and where to return a found card. Print double-sided with **Flip on long edge** at **100% / actual size** — each page of fronts is followed by its backs, already lined up. For one student: profile → *ID card*.
 
 ## Class teachers

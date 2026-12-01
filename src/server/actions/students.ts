@@ -454,6 +454,39 @@ export const removeStudentPhoto = action(
   },
 );
 
+/** A student's own signature (drawn on the pad or a photo of it on paper, paper removed in the browser) — printed on the ID card. */
+export const setStudentSignature = action(
+  { permission: "students.manage", schema: z.object({ id: zs.id(), next: zs.optStr(400) }) },
+  async ({ id, next }, user, fd) => {
+    const file = fileFrom(fd, "signature");
+    if (!file) throw new UserError("Sign in the box (or upload a photo of the signature), then press Use this signature.");
+    if (file.size > 600 * 1024) throw new UserError("The signature image is too large. Try again with a closer photo.");
+    const before = await prisma.student.findUniqueOrThrow({ where: { id }, select: { signatureFileId: true, firstName: true, lastName: true } });
+    const saved = await saveUpload(file, "STUDENT_SIGNATURE", user.id, { imagesOnly: true });
+    await prisma.$transaction(async (tx) => {
+      await tx.student.update({ where: { id }, data: { signatureFileId: saved.id } });
+      if (before.signatureFileId) await tx.storedFile.deleteMany({ where: { id: before.signatureFileId } });
+      await audit(user.id, "SET_STUDENT_SIGNATURE", "Student", id, { replaced: !!before.signatureFileId }, tx);
+    });
+    const go = next && next.startsWith("/students/signatures") ? next : undefined; // only within the Signatures page
+    return { ok: true, message: `Signature saved for ${before.firstName} ${before.lastName}.`, ...(go ? { redirect: go } : {}) };
+  },
+);
+
+export const removeStudentSignature = action(
+  { permission: "students.manage", schema: z.object({ id: zs.id() }) },
+  async ({ id }, user) => {
+    await prisma.$transaction(async (tx) => {
+      const s = await tx.student.findUniqueOrThrow({ where: { id }, select: { signatureFileId: true } });
+      if (!s.signatureFileId) return;
+      await tx.student.update({ where: { id }, data: { signatureFileId: null } });
+      await tx.storedFile.deleteMany({ where: { id: s.signatureFileId } });
+      await audit(user.id, "REMOVE_STUDENT_SIGNATURE", "Student", id, {}, tx);
+    });
+    return { ok: true, message: "Signature removed." };
+  },
+);
+
 /** Data check: give every active student with no subjects this year their class's default subjects (O-Level compulsory; A-Level from the combination). */
 export const fixMissingSubjects = action(
   { permission: "students.manage", revalidate: "/students", schema: z.object({}) },

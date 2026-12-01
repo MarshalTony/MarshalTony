@@ -11,7 +11,7 @@ const PAD_W = 600, PAD_H = 200;
  * Headteacher's signature: draw it with a finger / mouse, or upload a photo or scan of it signed on white paper.
  * Either way it becomes a transparent PNG (paper removed, trimmed) put into the form field `name` for upload.
  */
-export function SignatureField({ name, currentUrl }: { name: string; currentUrl?: string | null }) {
+export function SignatureField({ name, currentUrl, alt = "Headteacher's signature" }: { name: string; currentUrl?: string | null; alt?: string }) {
   const input = React.useRef<HTMLInputElement>(null);
   const pad = React.useRef<HTMLCanvasElement>(null);
   const drawing = React.useRef(false);
@@ -109,7 +109,7 @@ export function SignatureField({ name, currentUrl }: { name: string; currentUrl?
         <div>
           <p className="text-xs font-medium text-slate-600">{preview ? "New signature (not saved yet):" : "Current signature:"}</p>
           <div className="mt-1 inline-block rounded border border-slate-200 p-2" style={{ backgroundImage: "linear-gradient(45deg,#f1f5f9 25%,transparent 25%,transparent 75%,#f1f5f9 75%),linear-gradient(45deg,#f1f5f9 25%,transparent 25%,transparent 75%,#f1f5f9 75%)", backgroundSize: "16px 16px", backgroundPosition: "0 0,8px 8px" }}>
-            <img src={preview ?? currentUrl!} alt="Headteacher's signature" className="h-20 w-auto" />
+            <img src={preview ?? currentUrl!} alt={alt} className="h-20 w-auto" />
           </div>
         </div>
       )}

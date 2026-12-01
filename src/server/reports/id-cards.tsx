@@ -24,6 +24,8 @@ export type IdStudent = {
   guardian: { name: string; relationship: string; phone: string } | null;
   /** QR code (PNG) and its token, printed on the back for verification. */
   qr?: Buffer; token?: string;
+  /** The student's own signature (Students → Signatures), printed above "Holder's signature". */
+  signature?: Buffer;
 };
 
 const dmy = (d: Date | null) => (d ? `${String(d.getUTCDate()).padStart(2, "0")}/${String(d.getUTCMonth() + 1).padStart(2, "0")}/${d.getUTCFullYear()}` : "—");
@@ -57,7 +59,9 @@ function Front({ st, b, band, yearName, validUntil, headSig }: { st: IdStudent; 
       </View>
       <View style={{ position: "absolute", left: 7, right: 7, bottom: 6, flexDirection: "row", gap: 10 }}>
         <View style={{ flex: 1 }}>
-          <View style={{ borderBottomWidth: 0.5, borderBottomColor: "#475569", height: 14 }} />
+          <View style={{ borderBottomWidth: 0.5, borderBottomColor: "#475569", height: 14, justifyContent: "flex-end", alignItems: "center" }}>
+            {st.signature ? <Image src={st.signature} style={{ height: 16, maxWidth: 70, objectFit: "contain", marginBottom: -3 }} /> : null}
+          </View>
           <Text style={{ fontSize: 5.6, color: C.grey, marginTop: 1.5 }}>Holder&apos;s signature</Text>
         </View>
         <View style={{ flex: 1 }}>

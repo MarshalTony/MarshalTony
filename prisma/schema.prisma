@@ -497,6 +497,8 @@ model Student {
   confirmations     StudentConfirmation[]
   reportIssues      ReportCardIssue[]
   idCardIssue       IdCardIssue?
+  /// The student's own signature (private file, category STUDENT_SIGNATURE), printed on the ID card
+  signatureFileId   String?
 
   @@index([classId, streamId, status])
   @@index([lastName, firstName])
