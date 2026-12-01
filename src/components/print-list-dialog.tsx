@@ -12,7 +12,7 @@ const LAYOUTS = [
   { value: "marks", label: "Mark sheet", hint: "Admission no. and names with blank columns for marking on paper." },
   { value: "contacts", label: "Parents' contact list", hint: "Parent / guardian name and phone for each student." },
   { value: "photos", label: "Photo register", hint: "Grid of photos with names — for gates, exams and checking." },
-  { value: "idcards", label: "Student ID cards", hint: "8 cards per page, front and back, with cut marks — for double-sided printing." },
+  { value: "idcards", label: "Student ID cards", hint: "Card size 85.6 × 54 mm: front then back for each student — or 8 per A4 sheet." },
 ] as const;
 
 const COLS = [
@@ -33,6 +33,7 @@ export function PrintListDialog({ total, canContacts, canIdCards = false }: { to
   const [sort, setSort] = React.useState("name");
   const [landscape, setLandscape] = React.useState(false);
   const [sides, setSides] = React.useState("both");
+  const [cardLayout, setCardLayout] = React.useState("card");
 
   const href = React.useMemo(() => {
     const q = new URLSearchParams(params.toString());
@@ -40,6 +41,7 @@ export function PrintListDialog({ total, canContacts, canIdCards = false }: { to
     if (layout === "idcards") {
       ["layout", "cols", "blank", "labels", "title", "landscape"].forEach((k) => q.delete(k));
       q.set("sides", sides);
+      q.set("layout", cardLayout);
       return `/api/pdf/id-cards?${q.toString()}`;
     }
     q.set("layout", layout);
@@ -50,7 +52,7 @@ export function PrintListDialog({ total, canContacts, canIdCards = false }: { to
     q.set("sort", sort);
     if (landscape) q.set("landscape", "1");
     return `/api/pdf/class-list?${q.toString()}`;
-  }, [params, layout, cols, blank, labels, title, sort, landscape, sides]);
+  }, [params, layout, cols, blank, labels, title, sort, landscape, sides, cardLayout]);
 
   const needsContacts = layout === "contacts" || (layout === "nominal" && cols.some((c) => c === "parent" || c === "phone"));
   const toggle = (c: string) => setCols((cs) => (cs.includes(c) ? cs.filter((x) => x !== c) : COLS.map(([k]) => k).filter((k) => k === c || cs.includes(k))));
@@ -89,6 +91,13 @@ export function PrintListDialog({ total, canContacts, canIdCards = false }: { to
         {layout === "idcards" && (
           <div className="space-y-2 rounded-md border border-slate-200 bg-slate-50 p-3 text-sm">
             <div className="space-y-1">
+              <Label htmlFor="pl-cardlayout">Page size</Label>
+              <Select id="pl-cardlayout" value={cardLayout} onChange={(e) => setCardLayout(e.target.value)} className="w-full sm:w-80">
+                <option value="card">One card per page — 85.6 × 54 mm (card printer)</option>
+                <option value="sheet">8 cards per A4 sheet, with cut marks</option>
+              </Select>
+            </div>
+            <div className="space-y-1">
               <Label htmlFor="pl-sides">Print</Label>
               <Select id="pl-sides" value={sides} onChange={(e) => setSides(e.target.value)} className="w-full sm:w-80">
                 <option value="both">Front and back (double-sided)</option>
@@ -96,7 +105,8 @@ export function PrintListDialog({ total, canContacts, canIdCards = false }: { to
                 <option value="back">Backs only</option>
               </Select>
             </div>
-            <p className="text-xs text-slate-600">For double-sided printing choose <b>Print on both sides → Flip on long edge</b>, at <b>100% / actual size</b> (not &ldquo;fit to page&rdquo;). Each page of fronts is followed by its backs, already mirrored so they line up. Print one test sheet first. Cards are 85.6 × 54 mm (bank-card size); cut along the corner marks.</p>
+            {cardLayout === "card" ? <p className="text-xs text-slate-600">Every page is exactly the size of a card: page 1 is the first student&apos;s front, page 2 its back, then the next student. Print at <b>100% / actual size</b>; on a card printer choose <b>double-sided</b> and the card size <b>CR80</b>.</p> : null}
+            {cardLayout === "sheet" && <p className="text-xs text-slate-600">For double-sided printing choose <b>Print on both sides → Flip on long edge</b>, at <b>100% / actual size</b> (not &ldquo;fit to page&rdquo;). Each page of fronts is followed by its backs, already mirrored so they line up. Print one test sheet first. Cards are 85.6 × 54 mm (bank-card size); cut along the corner marks.</p>}
           </div>
         )}
         {layout !== "idcards" && <div className="grid gap-3 sm:grid-cols-2">

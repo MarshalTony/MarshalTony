@@ -30,12 +30,12 @@ export type IdStudent = {
 
 const dmy = (d: Date | null) => (d ? `${String(d.getUTCDate()).padStart(2, "0")}/${String(d.getUTCMonth() + 1).padStart(2, "0")}/${d.getUTCFullYear()}` : "—");
 
-function Front({ st, b, band, yearName, validUntil, headSig }: { st: IdStudent; b: Branding; band: string; yearName: string | null; validUntil: string; headSig: Buffer | null }) {
+function Front({ st, b, band, yearName, validUntil, headSig, bare }: { st: IdStudent; b: Branding; band: string; yearName: string | null; validUntil: string; headSig: Buffer | null; bare?: boolean }) {
   const row = (k: string, v: string) => (
     <View style={{ flexDirection: "row" }}><Text style={{ width: 44, color: C.grey }}>{k}</Text><Text style={{ flex: 1, fontFamily: "Helvetica-Bold" }}>{v}</Text></View>
   );
   return (
-    <View style={{ width: CARD_W, height: CARD_H, borderRadius: 7, borderWidth: 0.8, borderColor: band, overflow: "hidden", backgroundColor: "#ffffff" }}>
+    <View style={{ width: CARD_W, height: CARD_H, borderRadius: bare ? 0 : 7, borderWidth: bare ? 0 : 0.8, borderColor: band, overflow: "hidden", backgroundColor: "#ffffff" }}>
       <View style={{ backgroundColor: band, height: 30, paddingHorizontal: 6, flexDirection: "row", alignItems: "center" }}>
         {b.logo ? <View style={{ width: 24, height: 24, backgroundColor: "#ffffff", borderRadius: 3, alignItems: "center", justifyContent: "center", marginRight: 5 }}><Image src={b.logo} style={{ width: 21, height: 21, objectFit: "contain" }} /></View> : null}
         <View style={{ flex: 1 }}>
@@ -79,7 +79,7 @@ function Front({ st, b, band, yearName, validUntil, headSig }: { st: IdStudent; 
   );
 }
 
-function Back({ st, b, band, school }: { st: IdStudent; b: Branding; band: string; school: { poBox: string | null; address: string | null; phone: string | null; email: string | null; website: string | null } }) {
+function Back({ st, b, band, school, bare }: { st: IdStudent; b: Branding; band: string; school: { poBox: string | null; address: string | null; phone: string | null; email: string | null; website: string | null }; bare?: boolean }) {
   const rules = [
     "This card is the property of the school and must be carried at all times while at school.",
     "It is not transferable. Lending it to anyone else is a serious offence.",
@@ -87,7 +87,7 @@ function Back({ st, b, band, school }: { st: IdStudent; b: Branding; band: strin
     "The card must be returned to the school when the holder leaves.",
   ];
   return (
-    <View style={{ width: CARD_W, height: CARD_H, borderRadius: 7, borderWidth: 0.8, borderColor: band, overflow: "hidden", backgroundColor: "#ffffff" }}>
+    <View style={{ width: CARD_W, height: CARD_H, borderRadius: bare ? 0 : 7, borderWidth: bare ? 0 : 0.8, borderColor: band, overflow: "hidden", backgroundColor: "#ffffff" }}>
       {b.logo ? <View style={{ position: "absolute", top: 22, left: (CARD_W - 110) / 2, width: 110, height: 110, opacity: 0.07 }}><Image src={b.logo} style={{ width: 110, height: 110, objectFit: "contain" }} /></View> : null}
       <View style={{ backgroundColor: band, height: 5 }} />
       <View style={{ paddingHorizontal: 9, paddingTop: 6, gap: 4 }}>
@@ -140,11 +140,24 @@ function CutMarks({ left, top }: { left: number; top: number }) {
  * ID cards, 8 per A4 sheet with cut marks. sides = both → each sheet of fronts is followed by its sheet of backs
  * (mirrored for long-edge double-sided printing); front / back → only that side.
  */
-export function IdCardsDocument({ students, b, band, yearName, validUntil, school, sides, headSig }: {
+export function IdCardsDocument({ students, b, band, yearName, validUntil, school, sides, headSig, layout = "card" }: {
   students: IdStudent[]; b: Branding; band: string; yearName: string | null; validUntil: string; headSig: Buffer | null;
   school: { poBox: string | null; address: string | null; phone: string | null; email: string | null; website: string | null };
   sides: "both" | "front" | "back";
+  /** card = one card per page, page exactly 85.6 × 54 mm (front, then back, then the next student); sheet = 8 per A4. */
+  layout?: "card" | "sheet";
 }) {
+  if (layout === "card") {
+    const pg = (key: string, child: React.ReactElement) => <Page key={key} size={[CARD_W, CARD_H]} style={{ margin: 0, padding: 0 }}>{child}</Page>;
+    return (
+      <Document title="Student ID cards">
+        {students.flatMap((st) => [
+          ...(sides !== "back" ? [pg(`f${st.id}`, <Front st={st} b={b} band={band} yearName={yearName} validUntil={validUntil} headSig={headSig} bare />)] : []),
+          ...(sides !== "front" ? [pg(`b${st.id}`, <Back st={st} b={b} band={band} school={school} bare />)] : []),
+        ])}
+      </Document>
+    );
+  }
   const sheets: IdStudent[][] = [];
   for (let i = 0; i < students.length; i += PER_SHEET) sheets.push(students.slice(i, i + PER_SHEET));
   const page = (list: IdStudent[], back: boolean, key: string) => (
