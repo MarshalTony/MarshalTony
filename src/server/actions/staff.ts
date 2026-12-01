@@ -9,9 +9,12 @@ import { fileFrom, saveUpload } from "../storage";
 import { generateTempPassword, hashPassword, passwordProblem } from "../passwords";
 import { uniqueUsername, usernameBase } from "../users";
 import { deleteStaffRecord } from "../deletion";
+import { generateStaffNo } from "../staff-no";
+import { isNewStyleStaffNo, pickStaffNo, staffNoYear } from "@/lib/staff-no";
+import { randomInt } from "node:crypto";
 
 const fields = {
-  staffNo: z.string().trim().toUpperCase().min(1).max(30), firstName: zs.str(60), lastName: zs.str(60), otherNames: zs.optStr(60),
+  staffNo: zs.optStr(30), firstName: zs.str(60), lastName: zs.str(60), otherNames: zs.optStr(60),
   gender: z.enum(["MALE", "FEMALE"]), dateOfBirth: zs.optDate(), phone: zs.optPhone(), email: zs.email(), nationalId: zs.optStr(30),
   address: zs.optStr(200), departmentId: zs.optId(), designation: zs.str(80), isTeaching: zs.bool(),
   employmentType: z.enum(["PERMANENT", "CONTRACT", "PART_TIME", "VOLUNTEER"]), dateJoined: zs.optDate(),
@@ -30,8 +33,10 @@ export const saveStaff = action(
     const photo = fileFrom(fd, "photo");
     const photoFileId = photo ? (await saveUpload(photo, "STAFF_PHOTO", user.id, { imagesOnly: true })).id : undefined;
     const st = await prisma.$transaction(async (tx) => {
-      const payload = { ...data, ...(photoFileId ? { photoFileId } : {}) };
-      const st = id ? await tx.staff.update({ where: { id }, data: payload }) : await tx.staff.create({ data: payload });
+      const staffNo = data.staffNo?.toUpperCase() || (id ? undefined : await generateStaffNo(tx, data.dateJoined));
+      if (staffNo && (await tx.staff.findFirst({ where: { staffNo, ...(id ? { NOT: { id } } : {}) } }))) throw new UserError(`Staff number ${staffNo} is already used by someone else.`);
+      const payload = { ...data, staffNo, ...(photoFileId ? { photoFileId } : {}) };
+      const st = id ? await tx.staff.update({ where: { id }, data: payload }) : await tx.staff.create({ data: { ...payload, staffNo: staffNo! } });
       await tx.staffSubject.deleteMany({ where: { staffId: st.id } });
       if (subjectIds.length) await tx.staffSubject.createMany({ data: subjectIds.map((subjectId) => ({ staffId: st.id, subjectId })) });
       if (data.status === "EXITED" && st.userId) await tx.user.update({ where: { id: st.userId }, data: { isActive: false } });
@@ -39,6 +44,31 @@ export const saveStaff = action(
       return st;
     });
     return { ok: true, message: "Staff record saved.", redirect: `/staff/${st.id}` };
+  },
+);
+
+/** Gives every staff member whose number is not yet BOHS/ST/<year>/<4 random digits> a new one (old → new kept in the audit log). */
+export const renumberStaff = action(
+  { permission: "staff.manage", revalidate: "/staff", schema: z.object({}) },
+  async (_d, user) => {
+    const changed = await prisma.$transaction(async (tx) => {
+      const all = await tx.staff.findMany({ select: { id: true, staffNo: true, dateJoined: true, lastName: true }, orderBy: [{ lastName: "asc" }, { firstName: "asc" }] });
+      const taken = new Set(all.map((s) => s.staffNo));
+      const rand = () => randomInt(0, 1_000_000) / 1_000_000;
+      const map: { id: string; from: string; to: string }[] = [];
+      for (const s of all.filter((x) => !isNewStyleStaffNo(x.staffNo))) {
+        const to = pickStaffNo(staffNoYear(s.dateJoined), taken, rand);
+        if (!to) throw new UserError("Ran out of staff numbers for a year.");
+        taken.add(to);
+        map.push({ id: s.id, from: s.staffNo, to });
+      }
+      // Two steps so a new number can never clash with an old one still in place.
+      for (const m of map) await tx.staff.update({ where: { id: m.id }, data: { staffNo: `TMP-${m.id}` } });
+      for (const m of map) await tx.staff.update({ where: { id: m.id }, data: { staffNo: m.to } });
+      if (map.length) await audit(user.id, "RENUMBER_STAFF", "Staff", null, { count: map.length, changes: map.map(({ from, to }) => ({ from, to })) }, tx);
+      return map.length;
+    }, { timeout: 60_000 });
+    return { ok: true, message: changed ? `${changed} staff given new numbers. Reprint their ID cards — the old cards show the old number (their QR codes still work).` : "Everyone already has a new-style number." };
   },
 );
 

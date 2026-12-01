@@ -1,4 +1,5 @@
 import "server-only";
+import { generateStaffNo } from "../staff-no";
 import type { PermissionCode } from "@/lib/permissions";
 import { prisma, type Tx } from "@/lib/db";
 import type { CurrentUser } from "../auth";
@@ -147,9 +148,9 @@ const students: ImportKind = {
 const staff: ImportKind = {
   title: "Staff records",
   permission: ["staff.manage"],
-  instructions: ["One staff member per row. Staff No must be unique.", "Department must match a department in Settings → Lists."],
+  instructions: ["One staff member per row. Leave Staff No blank to generate one automatically (BOHS/ST/year/number); a number you type must be unique.", "Department must match a department in Settings → Lists."],
   columns: [
-    { key: "staffNo", header: "Staff No", required: true, example: "BOHS-T-001" },
+    { key: "staffNo", header: "Staff No", example: "", note: "Leave blank to generate automatically" },
     { key: "lastName", header: "Surname", required: true },
     { key: "firstName", header: "First Name", required: true },
     { key: "gender", header: "Gender", required: true, options: ["M", "F"] },
@@ -174,7 +175,6 @@ const staff: ImportKind = {
       const v = r.values;
       const errors: string[] = [];
       const staffNo = (v.staffNo ?? "").toUpperCase();
-      if (!staffNo) errors.push("Staff No is missing");
       if (dup.has(r.rowNumber)) errors.push(dup.get(r.rowNumber)!);
       if (taken.has(staffNo)) errors.push(`Staff No ${staffNo} already exists`);
       if (!v.lastName || !v.firstName) errors.push("Name is incomplete");
@@ -203,6 +203,7 @@ const staff: ImportKind = {
   async commit(tx, rows) {
     for (const r of rows) {
       const { subjectIds, ...d } = r.data;
+      if (!d.staffNo) d.staffNo = await generateStaffNo(tx, d.dateJoined);
       await tx.staff.create({ data: { ...d, subjects: { create: (subjectIds as string[]).map((subjectId) => ({ subjectId })) } } });
     }
     return `${rows.length} staff records created.`;

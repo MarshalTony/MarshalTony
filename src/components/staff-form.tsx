@@ -19,7 +19,7 @@ export function StaffForm({
         <CardHeader><CardTitle>Bio-data</CardTitle></CardHeader>
         <CardContent>
           <Grid cols={3}>
-            <TextField label="Staff number" name="staffNo" defaultValue={s?.staffNo} required />
+            <TextField label="Staff number" name="staffNo" defaultValue={s?.staffNo} hint={s ? undefined : "Leave blank to generate automatically (BOHS/ST/year/number)"} />
             <TextField label="Surname" name="lastName" defaultValue={s?.lastName} required />
             <TextField label="First name" name="firstName" defaultValue={s?.firstName} required />
             <TextField label="Other names" name="otherNames" defaultValue={s?.otherNames ?? ""} />

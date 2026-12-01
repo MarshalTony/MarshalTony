@@ -7,7 +7,9 @@ import { Button } from "@/components/ui/button";
 import { Alert, PageHeader, StatusBadge } from "@/components/ui/card";
 import { FilterBar } from "@/components/filters";
 import { Pagination, Table, THead, TH, TR, TD, pageParams, sp, type SP } from "@/components/data-table";
-import { deleteStaff } from "@/server/actions/staff";
+import { deleteStaff, renumberStaff } from "@/server/actions/staff";
+import { ConfirmAction } from "@/components/forms";
+import { isNewStyleStaffNo } from "@/lib/staff-no";
 import { RowActions } from "@/components/row-actions";
 
 export const metadata = { title: "Staff" };
@@ -25,6 +27,7 @@ export default async function StaffList({ searchParams }: { searchParams: Promis
       { status: sp(params, "status") ?? "ACTIVE" },
     ],
   };
+  const oldStyle = manage ? (await prisma.staff.findMany({ select: { staffNo: true } })).filter((x) => !isNewStyleStaffNo(x.staffNo)).length : 0;
   const [rows, total, depts] = await Promise.all([
     prisma.staff.findMany({ where, orderBy: { lastName: "asc" }, skip, take, include: { department: true, subjects: { include: { subject: true } } } }),
     prisma.staff.count({ where }),
@@ -47,6 +50,15 @@ export default async function StaffList({ searchParams }: { searchParams: Promis
           {can(user, "staff.manage") && <Button asChild><Link href="/staff/new"><UserPlus />Register staff</Link></Button>}
         </>
       } />
+      {oldStyle > 0 && (
+        <Alert tone="info" className="mb-4">
+          <div className="flex flex-wrap items-center justify-between gap-3">
+            <span><b>{oldStyle}</b> staff still have old-style numbers. New numbers look like <span className="font-mono">BOHS/ST/2026/4821</span> (year joined + a random 4-digit number).</span>
+            <ConfirmAction action={renumberStaff} fields={{}} label="Give them new numbers" variant="default"
+              confirm={`Give ${oldStyle} staff a new staff number (BOHS/ST/year/random)? The old numbers are kept in the audit log. Staff ID cards already printed keep working when scanned, but show the old number — reprint them.`} />
+          </div>
+        </Alert>
+      )}
       {sp(params, "deleted") === "1" && <Alert tone="success" className="mb-4">The record was deleted. The deletion is recorded in the audit log.</Alert>}
       <FilterBar searchPlaceholder="Name, staff no. or designation" filters={[
         { name: "departmentId", label: "Department", options: depts.map((d) => ({ value: d.id, label: d.name })) },
