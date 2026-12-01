@@ -9,7 +9,9 @@ import { Input } from "@/components/ui/input";
 import { Alert, Card, CardContent, CardHeader, CardTitle, PageHeader } from "@/components/ui/card";
 import { Table, THead, TH, TR, TD, hrefWith, sp, type SP } from "@/components/data-table";
 import { classTree, streamOptions } from "@/server/queries/lookups";
-import { isoDate, studentName } from "@/lib/utils";
+import { fmtDate, isoDate, studentName } from "@/lib/utils";
+import { inTerm, kampalaTime, kampalaToday, weekdayOf } from "@/lib/register";
+import { absentees, registerForDate } from "@/server/register";
 import Link from "next/link";
 
 export const metadata = { title: "Attendance" };
@@ -18,12 +20,14 @@ export default async function AttendancePage({ searchParams }: { searchParams: P
   const user = await requirePage("attendance.take", "attendance.view", "attendance.staff");
   const params = await searchParams;
   const tabs = [
-    can(user, "attendance.take") && ["take", "Take attendance"],
+    can(user, "attendance.take") && ["take", "Take register"],
+    can(user, "attendance.view") && ["today", "Today"],
     can(user, "attendance.view") && ["report", "Student reports"],
     can(user, "attendance.staff") && ["staff", "Staff attendance"],
   ].filter(Boolean) as [string, string][];
   const tab = sp(params, "tab") ?? tabs[0][0];
-  const today = new Intl.DateTimeFormat("en-CA", { timeZone: "Africa/Kampala" }).format(new Date());
+  const today = kampalaToday();
+  const term = await prisma.term.findFirst({ where: { isCurrent: true } });
   const tree = await classTree();
   // Streams a plain teacher may register: class-teacher or allocated streams.
   let streams = streamOptions(tree);
@@ -41,9 +45,19 @@ export default async function AttendancePage({ searchParams }: { searchParams: P
     </div>
   );
 
+  // A class teacher's register opens on their own class.
+  const myClass = user.staffId ? (await prisma.stream.findFirst({ where: { classTeacherId: user.staffId, isActive: true }, select: { id: true } }))?.id : undefined;
+  const dateNote = (date: string) => (
+    <p className="mb-3 text-sm text-slate-600">
+      <b>{weekdayOf(date)}</b>{date === today ? " (today)" : ""}
+      {!inTerm(date, term) && <span className="ml-2 text-amber-700">· outside {term?.name ?? "the term"} ({fmtDate(term?.startDate)} – {fmtDate(term?.endDate)})</span>}
+    </p>
+  );
+
   if (tab === "take") {
-    const streamId = sp(params, "streamId") ?? streams[0]?.value;
+    const streamId = sp(params, "streamId") ?? (myClass && streams.some((s) => s.value === myClass) ? myClass : streams[0]?.value);
     const date = sp(params, "date") ?? today;
+    const [status] = streamId ? await registerForDate(date, [streamId]) : [];
     const students = streamId ? await prisma.student.findMany({ where: { streamId, status: "ACTIVE" }, include: { attendance: { where: { date: new Date(`${date}T00:00:00Z`) } } }, orderBy: [{ lastName: "asc" }, { firstName: "asc" }] }) : [];
     return (
       <>
@@ -52,17 +66,85 @@ export default async function AttendancePage({ searchParams }: { searchParams: P
           <input type="hidden" name="tab" value="take" />
           <Input type="date" name="date" defaultValue={date} max={today} className="w-auto" aria-label="Date" />
         </FilterBar>
+        {dateNote(date)}
+        {status && (status.taken
+          ? <Alert tone="success" className="mb-3">Register taken{status.takenBy ? ` by ${status.takenBy}` : ""} at {kampalaTime(status.takenAt!)} — {status.counts.present} present, {status.counts.absent} absent{status.counts.late ? `, ${status.counts.late} late` : ""}. You can still change it and save again.</Alert>
+          : <Alert tone="warn" className="mb-3">Not taken yet for this day. Everyone starts as <b>P</b> (present) — tap <b>A</b> for those absent, then <b>Save register</b>.</Alert>)}
         {!streamId ? <Alert>You are not allocated to any stream.</Alert> : students.length === 0 ? <Alert>No active students in this stream.</Alert> : (
-          <AttendanceGrid action={saveStudentAttendance} hidden={{ streamId, date }}
+          <AttendanceGrid key={`${streamId}:${date}`} action={saveStudentAttendance} hidden={{ streamId, date }}
             rows={students.map((s) => ({ id: s.id, label: studentName(s), sub: s.admissionNo, status: s.attendance[0]?.status ?? null, remark: s.attendance[0]?.remark ?? null }))} />
         )}
       </>
     );
   }
 
+  if (tab === "today") {
+    const date = sp(params, "date") ?? today;
+    const [regs, absent] = await Promise.all([registerForDate(date), absentees(date)]);
+    const taken = regs.filter((r) => r.taken);
+    const tot = taken.reduce((a, r) => ({ learners: a.learners + r.learners, present: a.present + r.counts.present, absent: a.absent + r.counts.absent, late: a.late + r.counts.late, days: a.days + r.counts.days }), { learners: 0, present: 0, absent: 0, late: 0, days: 0 });
+    const tiles: [string, string, string?][] = [
+      ["Registers taken", `${taken.length} of ${regs.length}`, taken.length < regs.length ? "text-amber-700" : "text-emerald-700"],
+      ["Present", tot.days ? `${tot.present} (${Math.round((tot.present / tot.days) * 100)}%)` : "—"],
+      ["Absent", String(tot.absent), tot.absent ? "text-red-700" : undefined],
+      ["Late", String(tot.late)],
+    ];
+    return (
+      <>
+        <PageHeader title="Attendance" />{nav}
+        <FilterBar><input type="hidden" name="tab" value="today" /><Input type="date" name="date" defaultValue={date} max={today} className="w-auto" aria-label="Date" /></FilterBar>
+        {dateNote(date)}
+        <div className="mb-5 grid grid-cols-2 gap-3 md:grid-cols-4">
+          {tiles.map(([k, v, c]) => <Card key={k}><CardContent className="py-3"><p className="text-xs text-slate-500">{k}</p><p className={`text-xl font-semibold ${c ?? ""}`}>{v}</p></CardContent></Card>)}
+        </div>
+        <div className="grid gap-5 xl:grid-cols-2">
+          <Card>
+            <CardHeader><CardTitle>Registers by stream</CardTitle></CardHeader>
+            <CardContent className="overflow-x-auto">
+              <Table>
+                <THead><tr><TH>Stream</TH><TH>Taken</TH><TH>Present</TH><TH>Absent</TH><TH>Late</TH></tr></THead>
+                <tbody>
+                  {regs.map((r) => (
+                    <TR key={r.streamId}>
+                      <TD><span className="font-medium">{r.className} {r.streamName}</span><span className="block text-xs text-slate-500">{r.classTeacher ?? "No class teacher"} · {r.learners} learners</span></TD>
+                      <TD>{r.taken ? <span className="text-emerald-700">✓ {kampalaTime(r.takenAt!)}<span className="block text-xs text-slate-500">{r.takenBy}</span></span> : <span className="font-medium text-amber-700">Not taken</span>}</TD>
+                      <TD>{r.taken ? `${r.counts.present}${r.counts.pct !== null ? ` (${r.counts.pct}%)` : ""}` : "—"}</TD>
+                      <TD className={r.counts.absent ? "font-semibold text-red-700" : ""}>{r.taken ? r.counts.absent : "—"}</TD>
+                      <TD>{r.taken ? r.counts.late : "—"}</TD>
+                    </TR>
+                  ))}
+                  {regs.length === 0 && <TR><TD colSpan={5} className="text-slate-500">No streams with active learners.</TD></TR>}
+                </tbody>
+              </Table>
+            </CardContent>
+          </Card>
+          <Card>
+            <CardHeader><CardTitle>Absent {date === today ? "today" : `on ${fmtDate(new Date(`${date}T00:00:00Z`))}`} ({absent.length})</CardTitle></CardHeader>
+            <CardContent className="overflow-x-auto">
+              {absent.some((a) => a.streak >= 3) && <Alert tone="warn" className="mb-3">{absent.filter((a) => a.streak >= 3).length} learner(s) absent 3 or more days in a row — follow up with the parent.</Alert>}
+              <Table>
+                <THead><tr><TH>Learner</TH><TH>Days in a row</TH><TH>Parent</TH></tr></THead>
+                <tbody>
+                  {absent.map((a) => (
+                    <TR key={a.id}>
+                      <TD><Link href={`/students/${a.id}`} className="font-medium text-brand-700 hover:underline">{studentName(a)}</Link><span className="block text-xs text-slate-500">{a.schoolClass.code} {a.stream.name} · {a.admissionNo}{a.remark ? ` · ${a.remark}` : ""}</span></TD>
+                      <TD className={a.streak >= 3 ? "font-semibold text-red-700" : ""}>{a.streak}</TD>
+                      <TD>{a.guardian ? <>{a.guardian.fullName}<a href={`tel:${a.guardian.phone}`} className="block text-xs text-brand-700 underline">{a.guardian.phone}</a></> : <span className="text-slate-400">No parent recorded</span>}</TD>
+                    </TR>
+                  ))}
+                  {absent.length === 0 && <TR><TD colSpan={3} className="text-slate-500">{taken.length ? "Nobody marked absent." : "No registers taken yet."}</TD></TR>}
+                </tbody>
+              </Table>
+            </CardContent>
+          </Card>
+        </div>
+      </>
+    );
+  }
+
   if (tab === "report") {
     const streamId = sp(params, "streamId") ?? streams[0]?.value;
-    const from = sp(params, "from") ?? isoDate(new Date(Date.now() - 30 * 86400_000));
+    const from = sp(params, "from") ?? (term ? isoDate(term.startDate) : isoDate(new Date(Date.now() - 30 * 86400_000)));
     const to = sp(params, "to") ?? today;
     const rows = streamId ? await prisma.studentAttendance.groupBy({ by: ["studentId", "status"], where: { streamId, date: { gte: new Date(`${from}T00:00:00Z`), lte: new Date(`${to}T00:00:00Z`) } }, _count: true }) : [];
     const students = streamId ? await prisma.student.findMany({ where: { streamId, status: "ACTIVE" }, orderBy: { lastName: "asc" } }) : [];

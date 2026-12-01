@@ -18,6 +18,7 @@ import { balanceOf } from "@/lib/fees";
 import { fmtDate, studentName, ugx } from "@/lib/utils";
 import { cardDate } from "@/lib/id-card";
 import { statusLabel } from "@/lib/student-status";
+import { summarise } from "@/lib/register";
 
 export default async function StudentProfile({ params }: { params: Promise<{ id: string }> }) {
   const user = await requirePage("students.view");
@@ -40,7 +41,10 @@ export default async function StudentProfile({ params }: { params: Promise<{ id:
     prisma.subject.findMany({ where: { level: s.schoolClass.level, isActive: true }, orderBy: { name: "asc" } }),
     can(user, "guardians.manage") ? prisma.guardian.findMany({ orderBy: { fullName: "asc" }, select: { id: true, fullName: true, phone: true } }) : [],
     can(user, "fees.view") ? prisma.ledgerEntry.findMany({ where: { studentId: id }, select: { debit: true, credit: true } }) : null,
-    prisma.studentAttendance.groupBy({ by: ["status"], where: { studentId: id }, _count: true }),
+    prisma.term.findFirst({ where: { isCurrent: true } }).then(async (term) => ({
+      term,
+      rows: await prisma.studentAttendance.findMany({ where: { studentId: id, ...(term ? { date: { gte: term.startDate, lte: term.endDate } } : {}) }, select: { date: true, status: true, remark: true }, orderBy: { date: "desc" } }),
+    })),
   ]);
   const combos = await prisma.subjectCombination.findMany({ where: { isActive: true }, orderBy: { code: "asc" } });
   const manage = can(user, "students.manage");
@@ -49,7 +53,8 @@ export default async function StudentProfile({ params }: { params: Promise<{ id:
   const { status: classStatus } = await classSubjectStatus(prisma, s.classId);
   const pickable = levelSubjects.filter((sub) => s.schoolClass.level !== "O_LEVEL" || classStatus.get(sub.id) !== "NOT_OFFERED" || enrolled.has(sub.id));
   const tag = (sub: (typeof levelSubjects)[number]) => (s.schoolClass.level === "O_LEVEL" ? STATUS_LABEL[classStatus.get(sub.id) ?? "OPTIONAL"].toLowerCase() : sub.category.toLowerCase());
-  const attCount = (k: string) => attendance.find((a) => a.status === k)?._count ?? 0;
+  const att = summarise(Object.fromEntries(["PRESENT", "ABSENT", "LATE", "EXCUSED"].map((k) => [k, attendance.rows.filter((r) => r.status === k).length])));
+  const missed = attendance.rows.filter((r) => r.status !== "PRESENT").slice(0, 8);
 
   return (
     <>
@@ -181,10 +186,13 @@ export default async function StudentProfile({ params }: { params: Promise<{ id:
             </Card>
           )}
           <Card>
-            <CardHeader><CardTitle>Attendance (all time)</CardTitle></CardHeader>
-            <CardContent className="grid grid-cols-2 gap-2 text-sm">
-              <span>Present: <b>{attCount("PRESENT")}</b></span><span>Absent: <b>{attCount("ABSENT")}</b></span>
-              <span>Late: <b>{attCount("LATE")}</b></span><span>Excused: <b>{attCount("EXCUSED")}</b></span>
+            <CardHeader><CardTitle>Attendance{attendance.term ? ` — ${attendance.term.name}` : ""}</CardTitle></CardHeader>
+            <CardContent className="space-y-2 text-sm">
+              {att.days ? <>
+                <p>Days present <b>{att.present} of {att.days}</b> <span className={att.pct! < 90 ? "font-semibold text-red-700" : "text-slate-500"}>({att.pct}%)</span></p>
+                <p className="text-slate-600">Absent <b>{att.absent}</b> · Late <b>{att.late}</b> · Excused <b>{att.excused}</b></p>
+                {missed.length > 0 && <ul className="space-y-0.5 border-t border-slate-100 pt-2 text-xs text-slate-600">{missed.map((m) => <li key={m.date.toISOString()}>{fmtDate(m.date)} — <b className={m.status === "ABSENT" ? "text-red-700" : ""}>{m.status.toLowerCase()}</b>{m.remark ? ` (${m.remark})` : ""}</li>)}</ul>}
+              </> : <p className="text-slate-500">No register taken for this student this term.</p>}
             </CardContent>
           </Card>
           <Card>

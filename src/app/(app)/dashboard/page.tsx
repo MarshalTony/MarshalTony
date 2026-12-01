@@ -13,6 +13,8 @@ import { loadClassTeacher, loadSetupChecklist, loadTeacherSheets } from "@/serve
 import { loadProgress } from "@/server/exams/progress";
 import { progressOf } from "@/lib/exams/progress";
 import { fmtDateTime, ugx } from "@/lib/utils";
+import { kampalaTime, kampalaToday, weekdayOf } from "@/lib/register";
+import { absentees, registerForDate } from "@/server/register";
 
 export const metadata = { title: "Dashboard" };
 
@@ -31,6 +33,7 @@ export default async function Dashboard() {
       <div className="space-y-6">
         {can(user, "settings.manage") && <SetupChecklist />}
         {showTeacher && <TeacherSection staffId={user.staffId!} termId={term?.id} />}
+        {can(user, "attendance.view") && <RegisterSection />}
         {showAcademic && <AcademicSection termId={term?.id} />}
         {showSchool && <SchoolSection showActivity={can(user, "audit.view")} />}
         {showFinance && <FinanceSection termStart={term?.startDate} canExpenses={can(user, "finance.view")} />}
@@ -43,6 +46,31 @@ export default async function Dashboard() {
         </Card>
       </div>
     </>
+  );
+}
+
+/** Today's class registers: how many streams have taken it, present %, absentees and long absences. */
+async function RegisterSection() {
+  const today = kampalaToday();
+  const [regs, absent] = await Promise.all([registerForDate(today), absentees(today)]);
+  if (!regs.length) return null;
+  const taken = regs.filter((r) => r.taken);
+  const days = taken.reduce((a, r) => a + r.counts.days, 0);
+  const present = taken.reduce((a, r) => a + r.counts.present, 0);
+  const long = absent.filter((a) => a.streak >= 3).length;
+  const missing = regs.filter((r) => !r.taken);
+  return (
+    <Card>
+      <CardHeader><CardTitle>Today&apos;s register — {weekdayOf(today)}</CardTitle><Link href="/attendance?tab=today" className="text-sm text-brand-700 hover:underline">Open</Link></CardHeader>
+      <CardContent className="grid gap-4 sm:grid-cols-3">
+        <div><p className="text-xs text-slate-500">Streams that have taken the register</p><ProgressMeter done={taken.length} expected={regs.length} state={progressOf(taken.length, regs.length)} /></div>
+        <div><p className="text-xs text-slate-500">Present</p><p className="text-xl font-semibold">{days ? `${Math.round((present / days) * 100)}%` : "—"}</p><p className="text-xs text-slate-500">{present} of {days} marked · <span className={absent.length ? "text-red-700" : ""}>{absent.length} absent</span></p></div>
+        <div className="text-sm">
+          {long > 0 && <p className="text-red-700"><b>{long}</b> absent 3+ days in a row</p>}
+          {missing.length > 0 ? <p className="text-amber-700">Not taken: {missing.slice(0, 6).map((r) => `${r.className} ${r.streamName}`).join(", ")}{missing.length > 6 ? ` +${missing.length - 6} more` : ""}</p> : <p className="text-emerald-700">All registers taken.</p>}
+        </div>
+      </CardContent>
+    </Card>
   );
 }
 
@@ -238,7 +266,9 @@ async function TeacherSection({ staffId, termId }: { staffId: string; termId?: s
                     <Link href={`/students/confirm?classId=${c.classId}&streamId=${c.streamId}`} className="block hover:opacity-80"><p className="text-xs text-slate-500">Reported this term</p><ProgressMeter done={c.reported} expected={c.learners} state={progressOf(c.reported, c.learners)} /></Link>
                     {c.exam && <Link href={`/exams/${c.exam.id}/comments?streamId=${c.streamId}`} className="block hover:opacity-80"><p className="text-xs text-slate-500">My comments — {c.exam.name}</p><ProgressMeter done={c.comments} expected={c.learners} state={progressOf(c.comments, c.learners)} /></Link>}
                   </div>
-                  <div className="mt-2 flex gap-3 text-sm"><Link href="/attendance" className="text-brand-700 underline">Take attendance</Link><Link href={`/students?streamId=${c.streamId}`} className="text-brand-700 underline">Class list</Link></div>
+                  <div className="mt-2 flex gap-3 text-sm">{c.register?.taken
+                    ? <span className="text-emerald-700">✓ Register taken {kampalaTime(c.register.takenAt!)} · {c.register.counts.absent} absent</span>
+                    : <Link href={`/attendance?streamId=${c.streamId}`} className="font-medium text-amber-700 underline">Register not taken today — take it now</Link>}<Link href={`/students?streamId=${c.streamId}`} className="text-brand-700 underline">Class list</Link></div>
                 </div>
               ))}
             </CardContent>

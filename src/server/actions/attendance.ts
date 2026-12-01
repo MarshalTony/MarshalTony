@@ -11,7 +11,7 @@ import { fmtDate } from "@/lib/utils";
 const STATUSES = ["PRESENT", "ABSENT", "LATE", "EXCUSED"] as const;
 
 export const saveStudentAttendance = action(
-  { permission: "attendance.take", schema: z.object({ streamId: zs.id(), date: zs.date() }) },
+  { permission: "attendance.take", revalidate: "/attendance", schema: z.object({ streamId: zs.id(), date: zs.date() }) },
   async ({ streamId, date }, user, fd) => {
     const today = new Date(new Intl.DateTimeFormat("en-CA", { timeZone: "Africa/Kampala" }).format(new Date()) + "T00:00:00Z");
     if (date > today) throw new UserError("Attendance cannot be taken for a future date.");
@@ -55,7 +55,8 @@ export const saveStudentAttendance = action(
       }
       sms = ` ${sent} absence SMS sent.`;
     }
-    return { ok: true, message: `Attendance saved for ${n} students.${sms}` };
+    const absent = await prisma.studentAttendance.count({ where: { streamId, date, status: "ABSENT" } });
+    return { ok: true, message: `Register saved — ${n} learners, ${absent} absent.${sms}` };
   },
 );
 

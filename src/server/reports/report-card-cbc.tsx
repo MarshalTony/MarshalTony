@@ -1,4 +1,6 @@
 import "server-only";
+import { attendanceSummaries } from "../register";
+import { attendanceLine, type AttSummary } from "@/lib/register";
 import React from "react";
 import { prisma } from "@/lib/db";
 import { Page, Text, View, Image, loadHeadSignature, type Branding } from "./pdf-kit";
@@ -26,7 +28,7 @@ const t = {
 type Ctx = {
   /** Student photos (Settings → Report card template → Show photo); null = photos switched off. */
   photos?: Map<string, Buffer> | null;
-  exam: { id: string; termId: string; examType: { code: string; name: string }; term: { number: number; endDate: Date; nextTermStart: Date | null; academicYearId: string; academicYear: { name: string } } };
+  exam: { id: string; termId: string; examType: { code: string; name: string }; term: { number: number; startDate: Date; endDate: Date; nextTermStart: Date | null; academicYearId: string; academicYear: { name: string } } };
   b: Branding;
   school: { name: string; poBox: string | null; address: string | null; phone: string | null; altPhone: string | null; website: string | null; email: string | null; altEmail: string | null; motto: string | null; reportFooter: string | null };
 };
@@ -80,6 +82,10 @@ export async function buildCbcPages(ctx: Ctx, studentIds: string[]) {
   const emails = [school.email, school.altEmail].filter(Boolean).join("/");
 
   // QR verification: one token per student × exam; what is printed is recorded as the official copy.
+  // Days present this term (Attendance → Take register), when "Show attendance summary" is on.
+  const tplAtt = (await prisma.schoolSetting.findUnique({ where: { id: 1 }, select: { reportTemplate: true } }))?.reportTemplate as { showAttendance?: boolean } | null;
+  const att = tplAtt?.showAttendance === false ? new Map<string, AttSummary>() : await attendanceSummaries(students.map((s) => s.id), exam.term.startDate, exam.term.endDate);
+  const attLine = (id: string) => { const a = att.get(id); return a ? attendanceLine(a) : null; };
   const tokens = await issueTokens(exam.id, students.map((s) => s.id));
   const qrs = new Map(await Promise.all([...tokens].map(async ([sid, tok]) => [sid, await qrPng(tok)] as const)));
   const snapshots = new Map<string, CardSnapshot>();
@@ -276,6 +282,7 @@ export async function buildCbcPages(ctx: Ctx, studentIds: string[]) {
             ))}
           </View>
 
+          {attLine(st.id) ? <Text style={{ marginTop: 16, textAlign: "center" }}><Text style={t.b}>Attendance this term: </Text>{attLine(st.id)}</Text> : null}
           <Text style={{ marginTop: 22, textAlign: "center" }}>
             <Text style={t.b}>This Term has ended On </Text><Text style={{ fontFamily: "Helvetica-BoldOblique" }}>{iso(exam.term.endDate)}</Text>
             <Text style={t.b}> Next Term Begins On </Text><Text style={{ fontFamily: "Helvetica-BoldOblique" }}>{iso(exam.term.nextTermStart)}</Text>

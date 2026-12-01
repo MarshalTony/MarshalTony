@@ -1,4 +1,6 @@
 import "server-only";
+import { registerForDate } from "./register";
+import { kampalaToday } from "@/lib/register";
 import { prisma } from "@/lib/db";
 import { setupItems } from "@/lib/dashboard";
 import { progressOf, type Progress } from "@/lib/exams/progress";
@@ -90,12 +92,13 @@ export async function loadClassTeacher(staffId: string) {
   const streams = await prisma.stream.findMany({ where: { classTeacherId: staffId, isActive: true }, include: { schoolClass: true } });
   if (!streams.length) return [];
   const latest = term ? await prisma.exam.findFirst({ where: { termId: term.id, isComposite: false, classes: { some: { classId: { in: streams.map((s) => s.classId) } } } }, orderBy: { createdAt: "desc" } }) : null;
+  const regs = await registerForDate(kampalaToday(), streams.map((s) => s.id));
   return Promise.all(streams.map(async (s) => {
     const [learners, reported, comments] = await Promise.all([
       prisma.student.count({ where: { streamId: s.id, status: "ACTIVE" } }),
       term ? prisma.student.count({ where: { streamId: s.id, status: "ACTIVE", confirmations: { some: { termId: term.id } } } }) : Promise.resolve(0),
       latest ? prisma.reportComment.count({ where: { examId: latest.id, student: { streamId: s.id, status: "ACTIVE" }, classTeacherComment: { not: null } } }) : Promise.resolve(0),
     ]);
-    return { streamId: s.id, classId: s.classId, name: `${s.schoolClass.code} ${s.name}`, learners, reported, comments, exam: latest ? { id: latest.id, name: latest.name } : null };
+    return { streamId: s.id, classId: s.classId, name: `${s.schoolClass.code} ${s.name}`, learners, reported, comments, exam: latest ? { id: latest.id, name: latest.name } : null, register: regs.find((r) => r.streamId === s.id) ?? null };
   }));
 }

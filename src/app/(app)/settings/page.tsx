@@ -76,7 +76,7 @@ export default async function SchoolSettings() {
               <CheckboxField name="showSubjectPositions" label="Show subject positions" defaultChecked={t.showSubjectPositions !== false} />
               <CheckboxField name="showClassPosition" label="Show class position" defaultChecked={t.showClassPosition !== false} />
               <CheckboxField name="showStreamPosition" label="Show stream position" defaultChecked={t.showStreamPosition !== false} />
-              <CheckboxField name="showAttendance" label="Show attendance summary" defaultChecked={t.showAttendance !== false} />
+              <CheckboxField name="showAttendance" label="Show attendance this term on report cards (days present, from the daily register)" defaultChecked={t.showAttendance !== false} />
               <CheckboxField name="showGradingKey" label="Show grading key" defaultChecked={t.showGradingKey !== false} />
               <CheckboxField name="cbcOLevel" label="S1–S4 reports use the competency-based format for every exam (activities of integration out of 3 → out of 20, + the exam out of 80)" defaultChecked={t.cbcOLevel !== false} />
               <CheckboxField name="cbcWatermark" label="Print the school crest faintly in the background of S1–S4 report cards (watermark)" defaultChecked={t.cbcWatermark !== false} />
