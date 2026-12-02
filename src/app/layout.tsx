@@ -1,7 +1,9 @@
 import type { Metadata, Viewport } from "next";
 import { Toaster } from "sonner";
 import "./globals.css";
+import { Suspense } from "react";
 import { RegisterSW } from "@/components/register-sw";
+import { NavProgress } from "@/components/nav-progress";
 import { getSchool } from "@/server/school";
 import { brandScale } from "@/lib/theme";
 
@@ -31,6 +33,7 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
       <body>
         {children}
         <RegisterSW />
+        <Suspense fallback={null}><NavProgress /></Suspense>
         <Toaster richColors position="top-right" closeButton />
       </body>
     </html>

@@ -9,6 +9,7 @@ import {
 import type { NavGroup } from "@/lib/nav";
 import { cn } from "@/lib/utils";
 import { HelpButton } from "./help-button";
+import { signalNavigation } from "@/lib/nav-signal";
 
 const ICONS: Record<string, React.ComponentType<{ className?: string }>> = {
   home: Home, users: Users, heart: Heart, briefcase: Briefcase, book: Book, clock: Clock, clipboard: Clipboard, file: FileText,
@@ -90,6 +91,7 @@ export function AppShell({
               onSubmit={(e) => {
                 e.preventDefault();
                 const q = new FormData(e.currentTarget).get("q");
+                signalNavigation(`/students?q=${encodeURIComponent(String(q ?? ""))}`);
                 router.push(`/students?q=${encodeURIComponent(String(q ?? ""))}`);
               }}
             >

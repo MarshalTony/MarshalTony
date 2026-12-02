@@ -4,6 +4,7 @@ import { usePathname, useRouter, useSearchParams } from "next/navigation";
 import { Search } from "lucide-react";
 import { Input, Select } from "./ui/input";
 import { Button } from "./ui/button";
+import { signalNavigation } from "@/lib/nav-signal";
 
 /** GET-form filter bar: search box + selects. Updates the URL so results are server-rendered and shareable. */
 export function FilterBar({
@@ -26,6 +27,7 @@ export function FilterBar({
       else q.delete(k);
     }
     q.delete("page");
+    signalNavigation(`${pathname}?${q.toString()}`);
     router.push(`${pathname}?${q.toString()}`);
   }
 

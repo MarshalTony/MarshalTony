@@ -10,6 +10,7 @@ import { Button, type ButtonProps } from "./ui/button";
 import { Dialog } from "./ui/dialog";
 import { Input, Label, Select, Textarea } from "./ui/input";
 import { cn } from "@/lib/utils";
+import { signalNavigation } from "@/lib/nav-signal";
 
 type ServerAction = (prev: ActionResult | null, fd: FormData) => Promise<ActionResult>;
 
@@ -63,7 +64,7 @@ export function ActionForm({
     if (state.ok) {
       if (resetOnSuccess) formRef.current?.reset();
       onSuccess?.(state);
-      if (state.redirect) router.push(state.redirect);
+      if (state.redirect) { signalNavigation(state.redirect); router.push(state.redirect); }
       else if (refresh) router.refresh();
     }
   }, [state, resetOnSuccess, onSuccess, router, refresh]);

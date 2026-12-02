@@ -4,6 +4,7 @@ import Link from "next/link";
 import { usePathname, useRouter, useSearchParams } from "next/navigation";
 import { ChevronDown, Loader2, Search, SlidersHorizontal, X } from "lucide-react";
 import { Input, Label, Select } from "./ui/input";
+import { signalNavigation } from "@/lib/nav-signal";
 
 type Opt = { value: string; label: string };
 type Cls = { id: string; name: string; level: string; streams: { id: string; name: string }[] };
@@ -42,6 +43,7 @@ export function StudentFilters({
     const next = new URLSearchParams(params.toString());
     for (const [k, v] of Object.entries(changes)) if (v) next.set(k, v); else next.delete(k);
     next.delete("page");
+    signalNavigation(`${pathname}?${next.toString()}`);
     start(() => router.replace(`${pathname}?${next.toString()}`, { scroll: false }));
   }
   const edit = (changes: Record<string, string>) => setDraft((p) => ({ ...p, ...changes }));

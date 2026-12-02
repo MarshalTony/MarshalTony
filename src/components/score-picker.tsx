@@ -1,6 +1,7 @@
 "use client";
 import { usePathname, useRouter, useSearchParams } from "next/navigation";
 import { Label, Select } from "./ui/input";
+import { signalNavigation } from "@/lib/nav-signal";
 
 type Opt = { value: string; label: string };
 export type PickerField = { name: string; label: string; value?: string; options: Opt[]; placeholder: string; resets?: string[] };
@@ -15,6 +16,7 @@ export function ScorePicker({ fields }: { fields: PickerField[] }) {
     if (v) q.set(f.name, v); else q.delete(f.name);
     for (const r of f.resets ?? []) q.delete(r);
     q.delete("correct");
+    signalNavigation(`${pathname}?${q.toString()}`);
     router.push(`${pathname}?${q.toString()}`);
   }
   return (
