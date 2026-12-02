@@ -44,6 +44,7 @@ export default async function StaffList({ searchParams }: { searchParams: Promis
             return <MenuButton label="ID cards" icon={<IdCard />} items={[
               { href: `/api/pdf/staff-id-cards?${q.toString() ? `${q}&` : ""}layout=card`, label: "Card size (85.6 × 54 mm)", hint: "One card per page — front then back; for card printers", icon: <IdCard />, external: true },
               { href: `/api/pdf/staff-id-cards?${q.toString() ? `${q}&` : ""}layout=sheet`, label: "8 per A4 sheet", hint: "With cut marks; print double-sided, flip on long edge", icon: <IdCard />, external: true },
+              { href: "/students/id-cards?tab=staff", label: "Who still needs a card", hint: "Never printed, lost or expired — print just those", icon: <IdCard /> },
             ]} />;
           })()}
           {can(user, "staff.manage") && <Button asChild variant="outline"><Link href="/imports?kind=staff"><Upload />Import</Link></Button>}

@@ -8,7 +8,7 @@ import { addQualification, createStaffAccount, deleteStaff, removeQualification,
 import { Button } from "@/components/ui/button";
 import { Badge, Card, CardContent, CardHeader, CardTitle, DL, PageHeader, StatusBadge } from "@/components/ui/card";
 import { CheckboxField, ConfirmAction, FormDialog, Grid, SelectField, TextField } from "@/components/forms";
-import { cardDate } from "@/lib/id-card";
+import { cancelledLabel, cardDate } from "@/lib/id-card";
 import { Table, THead, TH, TR, TD } from "@/components/data-table";
 import { fmtDate, ugx } from "@/lib/utils";
 
@@ -87,7 +87,7 @@ export default async function StaffProfile({ params }: { params: Promise<{ id: s
                 <CardContent className="space-y-2 text-sm">
                   {card ? <p>Issued <b>{cardDate(card.firstIssuedAt)}</b> · valid until <b>{cardDate(card.validUntil)}</b>{card.timesIssued > 1 ? ` · printed ${card.timesIssued} times` : ""}</p>
                     : <p className="text-slate-500">{old.length ? "The last card was cancelled — print the replacement." : "No staff ID card printed yet."}</p>}
-                  {old.length > 0 && <ul className="space-y-0.5 text-xs text-slate-500">{old.map((c) => <li key={c.id}>Card issued {cardDate(c.firstIssuedAt)} — reported {c.cancelReason === "LOST" ? "lost" : "damaged"} on {cardDate(c.cancelledAt)}{c.cancelNote ? ` (${c.cancelNote})` : ""}</li>)}</ul>}
+                  {old.length > 0 && <ul className="space-y-0.5 text-xs text-slate-500">{old.map((c) => <li key={c.id}>Card issued {cardDate(c.firstIssuedAt)} — {cancelledLabel(c.cancelReason)} on {cardDate(c.cancelledAt)}{c.cancelNote ? ` (${c.cancelNote})` : ""}</li>)}</ul>}
                   {!s.photoFileId && <p className="text-xs text-amber-700">No photo yet — add one (Edit) before printing.</p>}
                   <Button asChild size="sm" variant={card ? "outline" : "default"}><a href={`/api/pdf/staff-id-cards?staffId=${s.id}`} target="_blank"><IdCard />{card ? "Print again" : old.length ? "Print replacement" : "Print ID card"}</a></Button>
                 </CardContent>

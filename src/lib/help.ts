@@ -118,6 +118,16 @@ export const HELP: [RegExp, HelpTopic][] = [
     ],
     tips: ["Untick “Accept online applications” when admissions close — the form then says applications are closed."],
   }],
+  [/^\/students\/id-cards/, {
+    title: "ID card check",
+    steps: [
+      "Choose a class (and stream) and press Show — or leave “All classes” for the whole school. The Staff tab does the same for staff.",
+      "“Need a card” lists everyone without a valid printed card: never printed, lost/damaged, or expired.",
+      "Print … — card size (or 8 per A4) prints only those who need a card and already have a photo.",
+      "Those without a photo are listed too: Add photo, then print them.",
+    ],
+    tips: ["After printing, the list empties by itself — the printed cards now count as valid.", "An expired card is replaced automatically with a new card and new QR code when printed."],
+  }],
   [/^\/students\/quick/, {
     title: "Quick registration",
     steps: ["Choose the class and stream.", "Type one student per row (surname, first name, sex are enough) or paste columns from Excel into the first Surname box.", "Press Register — nothing is saved if a row has a problem; the problem rows are listed."],

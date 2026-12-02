@@ -16,7 +16,7 @@ import { Table, THead, TH, TR, TD } from "@/components/data-table";
 import { ResultsHistory } from "@/components/results-history";
 import { balanceOf } from "@/lib/fees";
 import { fmtDate, studentName, ugx } from "@/lib/utils";
-import { cardDate } from "@/lib/id-card";
+import { cancelledLabel, cardDate } from "@/lib/id-card";
 import { statusLabel } from "@/lib/student-status";
 import { summarise } from "@/lib/register";
 
@@ -170,7 +170,7 @@ export default async function StudentProfile({ params, searchParams }: { params:
                   ) : <p className="text-slate-500">{old.length ? "The last card was cancelled — print the replacement." : "No ID card printed yet."}</p>}
                   {old.length > 0 && (
                     <ul className="space-y-0.5 text-xs text-slate-500">
-                      {old.map((c) => <li key={c.id}>Card issued {cardDate(c.firstIssuedAt)} — reported {c.cancelReason === "LOST" ? "lost" : "damaged"} on {cardDate(c.cancelledAt)}{c.cancelNote ? ` (${c.cancelNote})` : ""}</li>)}
+                      {old.map((c) => <li key={c.id}>Card issued {cardDate(c.firstIssuedAt)} — {cancelledLabel(c.cancelReason)} on {cardDate(c.cancelledAt)}{c.cancelNote ? ` (${c.cancelNote})` : ""}</li>)}
                     </ul>
                   )}
                   <Button asChild size="sm" variant={card ? "outline" : "default"}><a href={`/api/pdf/id-cards?studentId=${s.id}`} target="_blank"><IdCard />{card ? "Print again" : old.length ? "Print replacement" : "Print ID card"}</a></Button>

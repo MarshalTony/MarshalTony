@@ -2,6 +2,7 @@ import "server-only";
 import QRCode from "qrcode";
 import { prisma } from "@/lib/db";
 import { newToken, verifyUrl, type CardSnapshot } from "@/lib/report-verify";
+import { kampalaToday } from "@/lib/register";
 
 /** The site address in QR codes: APP_URL (set on the hosting), else Vercel's production address, else local. */
 export const siteUrl = () =>
@@ -44,6 +45,9 @@ export async function recordIssues(examId: string, snapshots: Map<string, CardSn
 export async function issueIdTokens(students: { id: string; validUntil: Date }[]): Promise<Map<string, { token: string; issuedAt: Date; validUntil: Date }>> {
   if (!students.length) return new Map();
   const ids = students.map((s) => s.id);
+  // An expired card is not reprinted with its old dates: cancel it (reason EXPIRED) so a new card with a new QR code is issued.
+  const today = new Date(`${kampalaToday()}T00:00:00Z`);
+  await prisma.idCardIssue.updateMany({ where: { studentId: { in: ids }, cancelledAt: null, timesIssued: { gt: 0 }, validUntil: { lt: today } }, data: { cancelledAt: new Date(), cancelReason: "EXPIRED" } });
   const active = await prisma.idCardIssue.findMany({ where: { studentId: { in: ids }, cancelledAt: null }, orderBy: { firstIssuedAt: "desc" } });
   const have = new Set(active.map((a) => a.studentId));
   const missing = students.filter((s) => !have.has(s.id));
@@ -67,6 +71,8 @@ export async function recordIdIssues(studentIds: string[]) {
 export async function issueStaffIdTokens(staff: { id: string; validUntil: Date }[]): Promise<Map<string, { token: string; issuedAt: Date; validUntil: Date }>> {
   if (!staff.length) return new Map();
   const ids = staff.map((s) => s.id);
+  const today = new Date(`${kampalaToday()}T00:00:00Z`);
+  await prisma.staffIdCard.updateMany({ where: { staffId: { in: ids }, cancelledAt: null, timesIssued: { gt: 0 }, validUntil: { lt: today } }, data: { cancelledAt: new Date(), cancelReason: "EXPIRED" } });
   const active = await prisma.staffIdCard.findMany({ where: { staffId: { in: ids }, cancelledAt: null } });
   const have = new Set(active.map((a) => a.staffId));
   const missing = staff.filter((s) => !have.has(s.id));

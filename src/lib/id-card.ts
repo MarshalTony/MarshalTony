@@ -26,3 +26,27 @@ export const cardDate = (d: Date | null | undefined) =>
 export function staffCardValidUntil(issuedOn: Date): Date {
   return new Date(Date.UTC(issuedOn.getUTCFullYear() + 2, issuedOn.getUTCMonth(), issuedOn.getUTCDate()));
 }
+
+/** One ID card record (student or staff). */
+export type CardRow = { timesIssued: number; cancelledAt: Date | null; cancelReason: string | null; validUntil: Date | null; firstIssuedAt: Date };
+/** OK = holds a printed, valid card; NEVER = never printed; REPLACE = last card lost/damaged; EXPIRED = card past its validity. */
+export type CardNeed = "OK" | "NEVER" | "REPLACE" | "EXPIRED";
+
+export const isExpired = (validUntil: Date | null, todayIso: string) => !!validUntil && validUntil.toISOString().slice(0, 10) < todayIso;
+
+/** Does this person need a (new) card? `rows` = all their card records, any order. */
+export function cardNeed(rows: CardRow[], todayIso: string): { need: CardNeed; current: CardRow | null; last: CardRow | null } {
+  const sorted = [...rows].sort((a, b) => b.firstIssuedAt.getTime() - a.firstIssuedAt.getTime());
+  const current = sorted.find((r) => !r.cancelledAt && r.timesIssued > 0) ?? null;
+  const last = sorted.find((r) => r.timesIssued > 0) ?? null;
+  if (current) return { need: isExpired(current.validUntil, todayIso) ? "EXPIRED" : "OK", current, last };
+  if (last?.cancelledAt) return { need: last.cancelReason === "EXPIRED" ? "EXPIRED" : "REPLACE", current: null, last };
+  return { need: "NEVER", current: null, last };
+}
+
+export const CARD_NEED_LABEL: Record<CardNeed, string> = { OK: "Valid card", NEVER: "Never printed", REPLACE: "Lost / damaged — replace", EXPIRED: "Expired" };
+
+/** Why an old card was cancelled, for profiles and the QR check. */
+export function cancelledLabel(reason: string | null): string {
+  return reason === "LOST" ? "reported lost" : reason === "EXPIRED" ? "expired (replaced by a new card)" : "reported damaged";
+}

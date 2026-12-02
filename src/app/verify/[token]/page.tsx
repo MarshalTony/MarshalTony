@@ -29,7 +29,9 @@ export default async function VerifyPage({ params }: { params: Promise<{ token: 
     await prisma.idCardIssue.update({ where: { id: idCard.id }, data: { verifiedCount: { increment: 1 }, lastVerifiedAt: new Date() } }).catch(() => {});
     const st = idCard.student;
     const photo = st.photoFileId ? (await photoBuffers([st.photoFileId], { maxPx: 320 })).get(st.photoFileId) : undefined;
-    const problem = idCard.cancelledAt
+    const problem = idCard.cancelledAt && idCard.cancelReason === "EXPIRED"
+      ? { title: "Card expired", text: `This card has expired and a new card has been issued. Ask the holder for the current card.` }
+      : idCard.cancelledAt
       ? { title: `Not valid — this card was reported ${idCard.cancelReason === "LOST" ? "lost" : "damaged"}`, text: `It was cancelled on ${fmtDateTime(idCard.cancelledAt)} and replaced by a new card. Whoever holds it may not be the student: ask for the current card.` }
       : idCard.validUntil && idCard.validUntil.getTime() < new Date(new Date().toISOString().slice(0, 10)).getTime()
         ? { title: "Card expired", text: `This card was valid until ${idCard.validUntil.toISOString().slice(0, 10).split("-").reverse().join("/")}. The holder needs a new card.` }
@@ -46,7 +48,9 @@ export default async function VerifyPage({ params }: { params: Promise<{ token: 
     await prisma.staffIdCard.update({ where: { id: staffCard.id }, data: { verifiedCount: { increment: 1 }, lastVerifiedAt: new Date() } }).catch(() => {});
     const sf = staffCard.staff;
     const photo = sf.photoFileId ? (await photoBuffers([sf.photoFileId], { maxPx: 320 })).get(sf.photoFileId) : undefined;
-    const problem = staffCard.cancelledAt
+    const problem = staffCard.cancelledAt && staffCard.cancelReason === "EXPIRED"
+      ? { title: "Card expired", text: `This card has expired and a new card has been issued. Ask the holder for the current card.` }
+      : staffCard.cancelledAt
       ? { title: `Not valid — this card was reported ${staffCard.cancelReason === "LOST" ? "lost" : "damaged"}`, text: `It was cancelled on ${fmtDateTime(staffCard.cancelledAt)} and replaced by a new card. Ask the holder for the current card.` }
       : staffCard.validUntil && staffCard.validUntil.getTime() < new Date(new Date().toISOString().slice(0, 10)).getTime()
         ? { title: "Card expired", text: `This card was valid until ${staffCard.validUntil.toISOString().slice(0, 10).split("-").reverse().join("/")}. The holder needs a new card.` }

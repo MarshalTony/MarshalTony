@@ -77,6 +77,7 @@ export const GUIDES: Guide[] = [
         "Online applications (Students → Add students): call each new applicant, invite for interview, then Admit — the student is created with the photo.",
       ] },
       { heading: "ID cards", steps: [
+        "Students → Manage → ID card check: who still needs a card (never printed, lost, expired) — Print prints just those.",
         "Students → filter the class → Print list → Student ID cards → Open PDF. Print at actual size (100%).",
         "Lost or damaged: the student's profile → ID card → Lost / damaged → Print replacement.",
         "Staff ID cards: Staff → ID cards.",

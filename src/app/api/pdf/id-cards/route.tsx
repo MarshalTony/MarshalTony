@@ -12,6 +12,7 @@ import { brandScale } from "@/lib/theme";
 import { cardValidUntil, levelRange } from "@/lib/id-card";
 import { studentWhere } from "@/server/queries/students";
 import { audit } from "@/server/audit";
+import { readyToPrint, studentCardStatus } from "@/server/id-card-check";
 
 /**
  * Student ID cards. ?layout=card (default: each page exactly 85.6 × 54 mm — front, then back, then the next student —
@@ -26,9 +27,11 @@ export async function GET(req: Request) {
   const params = Object.fromEntries(url.searchParams);
   const sides = (["front", "back"] as const).find((s) => s === params.sides) ?? "both";
   const layout = params.layout === "sheet" ? "sheet" : "card";
-  const where = params.studentId ? { id: params.studentId } : studentWhere(params);
+  // need=1 (ID card check page): only students who still need a card and already have a photo.
+  const baseWhere = params.studentId ? { id: params.studentId } : studentWhere(params);
+  const where = params.need === "1" ? { id: { in: readyToPrint(await studentCardStatus(baseWhere)) } } : baseWhere;
   const total = await prisma.student.count({ where });
-  if (total === 0) return new Response("No students match these filters.", { status: 404 });
+  if (total === 0) return new Response(params.need === "1" ? "Nobody here needs a card that can be printed now (everyone has a valid card, or the photo is missing)." : "No students match these filters.", { status: 404 });
   if (total > 600) return new Response(`Too many students (${total}) for one PDF — choose a class or stream first (maximum 600).`, { status: 400 });
   const students = await prisma.student.findMany({
     where,
@@ -63,6 +66,6 @@ export async function GET(req: Request) {
     <IdCardsDocument students={list} b={b} band={band} school={school} sides={sides} headSig={headSig} layout={layout} />,
   );
   if (sides !== "front") await recordIdIssues(list.map((s) => s.id));
-  await audit(user.id, "PRINT_ID_CARDS", "Student", params.studentId ?? null, { count: list.length, sides, layout });
+  await audit(user.id, "PRINT_ID_CARDS", "Student", params.studentId ?? null, { count: list.length, sides, layout, onlyNeeded: params.need === "1" });
   return pdfResponse(buf, "id-cards.pdf");
 }

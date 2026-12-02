@@ -1,6 +1,6 @@
 import Link from "next/link";
 import type { Prisma } from "@prisma/client";
-import { Download, Upload, UserPlus, ArrowUpCircle, Table2, Camera, ClipboardCheck, ShieldCheck, BarChart3, Flag, Zap, UserCheck, PenLine, Inbox } from "lucide-react";
+import { Download, Upload, UserPlus, ArrowUpCircle, Table2, Camera, ClipboardCheck, ShieldCheck, BarChart3, Flag, Zap, UserCheck, PenLine, Inbox, IdCard } from "lucide-react";
 import { prisma } from "@/lib/db";
 import { requirePage, can } from "@/server/auth";
 import { classTree } from "@/server/queries/lookups";
@@ -72,6 +72,7 @@ export default async function StudentsPage({ searchParams }: { searchParams: Pro
               ...(manage ? [{ href: `/students/bulk${classQ}`, label: "Bulk edit", hint: "Change many students of a class at once", icon: <Table2 /> }] : []),
               ...(manage ? [{ href: `/students/photos${classQ}`, label: "Photos", hint: "Add or change passport photos", icon: <Camera /> }] : []),
               ...(manage ? [{ href: `/students/signatures${classQ}`, label: "Signatures", hint: "Students sign once for their ID cards", icon: <PenLine /> }] : []),
+              ...(manage ? [{ href: `/students/id-cards${classQ}`, label: "ID card check", hint: "Who still needs a card — print just those", icon: <IdCard /> }] : []),
               { href: "/students/groups", label: "Clubs & Houses", hint: "Members of each house and club", icon: <Flag /> },
               { href: "/students/confirm", label: "Confirm students", hint: "Who has reported this term", icon: <UserCheck /> },
               { href: `/students/clearance${classQ}`, label: "Clearance & leaving", hint: "Clearance board and leaving documents", icon: <ClipboardCheck /> },

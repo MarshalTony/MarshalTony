@@ -10,6 +10,7 @@ import { getSchool } from "@/server/school";
 import { audit } from "@/server/audit";
 import { brandScale } from "@/lib/theme";
 import { staffCardValidUntil } from "@/lib/id-card";
+import { readyToPrint, staffCardStatus } from "@/server/id-card-check";
 
 /**
  * Staff ID cards (same design and printing options as student cards). ?staffId=… for one person, otherwise the Staff
@@ -21,15 +22,17 @@ export async function GET(req: Request) {
   const p = Object.fromEntries(new URL(req.url).searchParams);
   const sides = (["front", "back"] as const).find((s) => s === p.sides) ?? "both";
   const layout = p.layout === "sheet" ? "sheet" : "card";
-  const where = p.staffId ? { id: p.staffId } : {
+  const baseWhere = p.staffId ? { id: p.staffId } : {
     AND: [
       p.q ? { OR: [{ firstName: { contains: p.q, mode: "insensitive" as const } }, { lastName: { contains: p.q, mode: "insensitive" as const } }, { staffNo: { contains: p.q, mode: "insensitive" as const } }] } : {},
       p.departmentId ? { departmentId: p.departmentId } : {},
       { status: p.status ?? "ACTIVE" },
     ],
   };
+  // need=1 (ID card check page): only staff who still need a card and already have a photo.
+  const where = p.need === "1" ? { id: { in: readyToPrint(await staffCardStatus(baseWhere)) } } : baseWhere;
   const staff = await prisma.staff.findMany({ where, include: { department: true }, orderBy: [{ lastName: "asc" }, { firstName: "asc" }] });
-  if (!staff.length) return new Response("No staff match these filters.", { status: 404 });
+  if (!staff.length) return new Response(p.need === "1" ? "No staff member needs a card that can be printed now (all have valid cards, or the photo is missing)." : "No staff match these filters.", { status: 404 });
   if (staff.length > 400) return new Response(`Too many staff (${staff.length}) for one PDF — filter first.`, { status: 400 });
   const [b, photos, school, headSig, tokens] = await Promise.all([
     loadBranding(), photoBuffers(staff.map((s) => s.photoFileId), { maxPx: 400 }), getSchool(), loadHeadSignature(),
