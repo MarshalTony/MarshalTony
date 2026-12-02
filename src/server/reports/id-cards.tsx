@@ -39,11 +39,14 @@ function Front({ st, b, band, headSig, bare }: { st: IdStudent; b: Branding; ban
   );
   return (
     <View style={{ width: CARD_W, height: CARD_H, borderRadius: bare ? 0 : 7, borderWidth: bare ? 0 : 0.8, borderColor: band, overflow: "hidden", backgroundColor: "#ffffff" }}>
-      <View style={{ backgroundColor: band, height: 30, paddingHorizontal: 6, flexDirection: "row", alignItems: "center" }}>
-        {b.logo ? <View style={{ width: 24, height: 24, backgroundColor: "#ffffff", borderRadius: 3, alignItems: "center", justifyContent: "center", marginRight: 5 }}><Image src={b.logo} style={{ width: 21, height: 21, objectFit: "contain" }} /></View> : null}
-        <View style={{ flex: 1 }}>
-          <Text style={{ color: "#ffffff", fontSize: 8.6, fontFamily: "Helvetica-Bold" }}>{b.name.toUpperCase()}</Text>
-          <Text style={{ color: "#ffffff", fontSize: 6, opacity: 0.85 }}>STUDENT IDENTITY CARD</Text>
+      {/* Faint crest behind the details (like the back), drawn first so everything prints over it. */}
+      {b.logo ? <View style={{ position: "absolute", top: 34, left: (CARD_W - 104) / 2, width: 104, height: 104, opacity: 0.07 }}><Image src={b.logo} style={{ width: 104, height: 104, objectFit: "contain" }} /></View> : null}
+      {/* Header: crest and school name centred (owner 2026-12-02). */}
+      <View style={{ backgroundColor: band, height: 30, paddingHorizontal: 6, flexDirection: "row", alignItems: "center", justifyContent: "center" }}>
+        {b.logo ? <View style={{ width: 24, height: 24, backgroundColor: "#ffffff", borderRadius: 3, alignItems: "center", justifyContent: "center", marginRight: 5, flexShrink: 0 }}><Image src={b.logo} style={{ width: 21, height: 21, objectFit: "contain" }} /></View> : null}
+        <View style={{ alignItems: "center" }}>
+          <Text style={{ color: "#ffffff", fontSize: 8.6, fontFamily: "Helvetica-Bold", textAlign: "center" }}>{b.name.toUpperCase()}</Text>
+          <Text style={{ color: "#ffffff", fontSize: 6, opacity: 0.85, textAlign: "center" }}>STUDENT IDENTITY CARD</Text>
         </View>
       </View>
       <View style={{ flexDirection: "row", paddingHorizontal: 7, paddingTop: 5, gap: 7 }}>
