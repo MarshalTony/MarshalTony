@@ -1,10 +1,10 @@
 import Link from "next/link";
-import { BarChart3, CalendarCheck, Check, FileText, IdCard, ListChecks, Megaphone, MessageSquare, Pencil, Search, UserPlus, Users, Wallet } from "lucide-react";
+import { BarChart3, CalendarCheck, Check, FileText, IdCard, Inbox, ListChecks, Megaphone, MessageSquare, Pencil, Search, UserPlus, Users, Wallet } from "lucide-react";
 import type { QuickTask } from "@/lib/quick-tasks";
 
 const ICONS: Record<string, React.ComponentType<{ className?: string }>> = {
   check: Check, pencil: Pencil, message: MessageSquare, list: ListChecks, file: FileText, calendar: CalendarCheck, search: Search,
-  userPlus: UserPlus, idcard: IdCard, wallet: Wallet, chart: BarChart3, users: Users, megaphone: Megaphone,
+  userPlus: UserPlus, inbox: Inbox, idcard: IdCard, wallet: Wallet, chart: BarChart3, users: Users, megaphone: Megaphone,
 };
 
 /** Big buttons for the jobs this person does most (top of the dashboard). */

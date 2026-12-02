@@ -74,6 +74,7 @@ export const GUIDES: Guide[] = [
         "Students → Add students → Register student (one) or Quick registration (a whole class in a grid; paste from Excel).",
         "Leave the admission number blank — it is given automatically. Always add a parent's phone (07…).",
         "Students → Manage → Photos: add photos (Upload many: name each file with the admission number).",
+        "Online applications (Students → Add students): call each new applicant, invite for interview, then Admit — the student is created with the photo.",
       ] },
       { heading: "ID cards", steps: [
         "Students → filter the class → Print list → Student ID cards → Open PDF. Print at actual size (100%).",

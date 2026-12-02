@@ -20,9 +20,10 @@ import { cardDate } from "@/lib/id-card";
 import { statusLabel } from "@/lib/student-status";
 import { summarise } from "@/lib/register";
 
-export default async function StudentProfile({ params }: { params: Promise<{ id: string }> }) {
+export default async function StudentProfile({ params, searchParams }: { params: Promise<{ id: string }>; searchParams: Promise<{ admitted?: string }> }) {
   const user = await requirePage("students.view");
   const { id } = await params;
+  const justAdmitted = (await searchParams).admitted === "1";
   const s = await prisma.student.findUnique({
     where: { id },
     include: {
@@ -75,6 +76,7 @@ export default async function StudentProfile({ params }: { params: Promise<{ id:
           </>
         }
       />
+      {justAdmitted && <Alert tone="success" className="mb-4">Admitted from the online application — student number <b>{s.admissionNo}</b>, class, subjects, parent and photo are set. Now call the parent with the good news.</Alert>}
       {s.status === "DELETED" ? (
         <Alert tone="warn" className="mb-4">
           <span className="flex flex-wrap items-center gap-3">

@@ -14,6 +14,7 @@ export const QUICK_TASKS: QuickTask[] = [
   { key: "today", label: "Today's attendance", hint: "Registers taken & who is absent", href: "/attendance?tab=today", icon: "calendar", perms: ["attendance.view"], for: ["head", "academic", "office"] },
   { key: "findStudent", label: "Find a student", hint: "Search, filter, print class lists", href: "/students", icon: "search", perms: ["students.view"], for: ["office", "head", "academic", "classTeacher"] },
   { key: "register-student", label: "Register a student", hint: "New admission (number given automatically)", href: "/students/new", icon: "userPlus", perms: ["students.manage"], for: ["office"] },
+  { key: "applications", label: "Online applications", hint: "New S1 / S5 applicants to call", href: "/students/applications", icon: "inbox", perms: ["students.manage"], for: ["office"] },
   { key: "idCards", label: "Student ID cards", hint: "Students → filter → Print list → ID cards", href: "/students", icon: "idcard", perms: ["students.manage"], for: ["office"] },
   { key: "payment", label: "Receive fees", hint: "Find the student → record payment → receipt", href: "/fees", icon: "wallet", perms: ["fees.collect"], for: ["finance"] },
   { key: "balances", label: "Fees balances", hint: "Who still owes this term", href: "/fees", icon: "chart", perms: ["fees.view"], for: ["finance", "head"] },

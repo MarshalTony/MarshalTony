@@ -38,7 +38,7 @@ function s3() {
 }
 const LOCAL_DIR = path.join(process.cwd(), "storage");
 
-export async function saveUpload(file: File, category: string, userId: string, opts: { imagesOnly?: boolean } = {}) {
+export async function saveUpload(file: File, category: string, userId: string | null, opts: { imagesOnly?: boolean } = {}) {
   if (!file || file.size === 0) throw new UserError("No file selected.");
   const driver = storageDriver();
   // Serverless hosts have no persistent disk: refuse rather than silently lose the file.

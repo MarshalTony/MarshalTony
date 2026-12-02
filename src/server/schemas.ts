@@ -77,3 +77,6 @@ export const examSetsField = z.string().transform((s, ctx) => {
 
 /** Automatic sign-out minutes: one of the offered choices (0 = off). */
 export const idleMinutesField = z.coerce.number().int().refine(isIdleChoice, "Choose one of the listed times.");
+
+/** Office decisions on an online application (Admit has its own action). */
+export const appDecisionField = z.enum(["RECEIVED", "WAITING_LIST", "NOT_ADMITTED", "WITHDRAWN"]);

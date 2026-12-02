@@ -5,7 +5,7 @@ import { action, zs, UserError } from "../action";
 import { audit } from "../audit";
 import { upperOpt } from "../schemas";
 import { fileFrom, saveUpload } from "../storage";
-import { generateAdmissionNo, defaultSubjectIds, assertStreamInClass, currentYearOrThrow } from "../students";
+import { defaultSubjectIds, assertStreamInClass, currentYearOrThrow, registerStudent } from "../students";
 import { generateTempPassword, hashPassword } from "../passwords";
 import { deleteStudentRecord, restoreStudent as restoreStudentRecord, softDeleteStudent } from "../deletion";
 import { aLevelProblems } from "@/lib/alevel";
@@ -36,24 +36,11 @@ export const createStudent = action(
     if (gName && !gPhone) throw new UserError("Enter the parent/guardian telephone number.");
     const photo = fileFrom(fd, "photo");
     const photoFileId = photo ? (await saveUpload(photo, "STUDENT_PHOTO", user.id, { imagesOnly: true })).id : null;
-    const student = await prisma.$transaction(async (tx) => {
-      await assertStreamInClass(tx, data.classId, data.streamId);
-      // S5–S6: the stream follows the combination's category (Arts / Sciences).
-      data.streamId = (await streamForCombination(tx, data.classId, data.combinationId, data.streamId)) ?? data.streamId;
-      const year = await currentYearOrThrow(tx);
-      const admissionNo = data.admissionNo ?? (await generateAdmissionNo(tx, data.admissionDate.getUTCFullYear()));
-      const s = await tx.student.create({ data: { ...data, admissionNo, photoFileId } });
-      await tx.enrollment.create({ data: { studentId: s.id, academicYearId: year.id, classId: data.classId, streamId: data.streamId } });
-      const subjectIds = await defaultSubjectIds(tx, data.classId, data.combinationId);
-      if (subjectIds.length) await tx.studentSubject.createMany({ data: subjectIds.map((subjectId) => ({ studentId: s.id, subjectId, academicYearId: year.id })) });
-      if (gName && gPhone) {
-        const existing = await tx.guardian.findFirst({ where: { phone: gPhone, fullName: { equals: gName, mode: "insensitive" } } });
-        const g = existing ?? (await tx.guardian.create({ data: { fullName: gName, phone: gPhone, email: gEmail, occupation: gOccupation } }));
-        await tx.studentGuardian.create({ data: { studentId: s.id, guardianId: g.id, relationship: gRelationship ?? "Parent", isPrimary: true } });
-      }
-      await audit(user.id, "CREATE", "Student", s.id, { admissionNo }, tx);
-      return s;
-    });
+    const student = await prisma.$transaction((tx) => registerStudent(tx, {
+      data: { ...data, photoFileId },
+      guardian: gName && gPhone ? { name: gName, phone: gPhone, email: gEmail, relationship: gRelationship, occupation: gOccupation } : null,
+      userId: user.id,
+    }));
     return { ok: true, message: `Student registered: ${student.admissionNo}`, redirect: `/students/${student.id}` };
   },
 );

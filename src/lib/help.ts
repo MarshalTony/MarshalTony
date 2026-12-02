@@ -99,6 +99,25 @@ export const HELP: [RegExp, HelpTopic][] = [
     ],
     tips: ["Many new students? Use Add students → Quick registration (a grid, paste from Excel) or Import."],
   }],
+  [/^\/students\/applications\/[^/]+/, {
+    title: "One application",
+    steps: [
+      "Check the child's details, results and the documents (click a document to open it full size).",
+      "Call the parent with the button. Invite for interview saves the date and time — tell the parent on the phone.",
+      "After the interview: Admit (choose the stream) creates the student with an admission number, subjects, parent and photo. Or Waiting list / Not admitted.",
+      "Write anything useful in Office note (calls made, interview score).",
+    ],
+  }],
+  [/^\/students\/applications/, {
+    title: "Online applications",
+    steps: [
+      "Tick “Accept online applications”, set the entry year and closing date, then Save. Share the link shown (WhatsApp, posters, radio).",
+      "New applications appear under New. Open one, check it and call the parent.",
+      "Invited for interview lists everyone with their interview time; Excel list prints it for the interview day.",
+      "Admit creates the student record; the application then shows the admission number.",
+    ],
+    tips: ["Untick “Accept online applications” when admissions close — the form then says applications are closed."],
+  }],
   [/^\/students\/quick/, {
     title: "Quick registration",
     steps: ["Choose the class and stream.", "Type one student per row (surname, first name, sex are enough) or paste columns from Excel into the first Surname box.", "Press Register — nothing is saved if a row has a problem; the problem rows are listed."],

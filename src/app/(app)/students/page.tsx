@@ -1,6 +1,6 @@
 import Link from "next/link";
 import type { Prisma } from "@prisma/client";
-import { Download, Upload, UserPlus, ArrowUpCircle, Table2, Camera, ClipboardCheck, ShieldCheck, BarChart3, Flag, Zap, UserCheck, PenLine } from "lucide-react";
+import { Download, Upload, UserPlus, ArrowUpCircle, Table2, Camera, ClipboardCheck, ShieldCheck, BarChart3, Flag, Zap, UserCheck, PenLine, Inbox } from "lucide-react";
 import { prisma } from "@/lib/db";
 import { requirePage, can } from "@/server/auth";
 import { classTree } from "@/server/queries/lookups";
@@ -81,6 +81,7 @@ export default async function StudentsPage({ searchParams }: { searchParams: Pro
               <MenuButton label="Add students" icon={<UserPlus />} variant="default" items={[
                 ...(manage ? [{ href: "/students/new", label: "Register one student", hint: "Full form with parent and photo", icon: <UserPlus /> }] : []),
                 ...(manage ? [{ href: "/students/quick", label: "Quick registration", hint: "A whole class list, typed or pasted", icon: <Zap /> }] : []),
+                ...(manage ? [{ href: "/students/applications", label: "Online applications", hint: "New S1 / S5 applicants from the website", icon: <Inbox /> }] : []),
                 ...(can(user, "students.import") ? [{ href: "/imports?kind=students", label: "Import from Excel", hint: "Many classes at once from a template", icon: <Upload /> }] : []),
               ]} />
             )}

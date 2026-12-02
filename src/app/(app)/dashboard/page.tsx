@@ -59,12 +59,14 @@ async function Tasks({ user, termId }: { user: CurrentUser; termId?: string }) {
   const tasks = quickTasksFor(user.permissions, audiences);
   if (!tasks.length) return null;
   const latest = termId ? await prisma.exam.findFirst({ where: { termId, isComposite: false }, orderBy: { createdAt: "desc" }, select: { id: true } }) : null;
+  const newApplications = tasks.some((t) => t.key === "applications") ? await prisma.admissionApplication.count({ where: { status: "RECEIVED" } }) : 0;
   const registerTaken = myStreams.length ? (await registerForDate(kampalaToday(), myStreams.map((s) => s.id))).every((r) => r.taken) : true;
   const out = tasks.map((t) => {
     if (latest && t.key === "comments") return { ...t, href: `/exams/${latest.id}/comments${myStreams[0] ? `?streamId=${myStreams[0].id}` : ""}` };
     if (latest && t.key === "headComments") return { ...t, href: `/exams/${latest.id}/comments` };
     if (latest && t.key === "readiness") return { ...t, href: `/exams/${latest.id}/readiness` };
     if (t.key === "register") return { ...t, badge: registerTaken ? undefined : "Not taken yet" };
+    if (t.key === "applications") return { ...t, badge: newApplications ? `${newApplications} new` : undefined };
     return t;
   });
   return <QuickTasks tasks={out} />;
