@@ -471,6 +471,9 @@ model Student {
   emergencyContactName  String?
   emergencyContactPhone String?
   unebIndexNo           String?
+  /// PLE index number + year (S1 entrants) or UCE index + year (S5 entrants) — UNEB registration needs them
+  priorExamIndexNo      String?
+  priorExamYear         Int?
   linNumber             String? // Learner Identification Number
   schoolPayCode         String? // SchoolPay payment code, printed on report cards
   status                StudentStatus         @default(ACTIVE)
@@ -1644,6 +1647,10 @@ model UnebCandidate {
   status      String             @default("DRAFT") // DRAFT | REGISTERED | WITHDRAWN
   feesPaid    Boolean            @default(false)
   notes       String?
+  /// UNEB results: overall result (UCE: as printed by UNEB, e.g. "Division 1" / "Result 1"; UACE: computed points kept in totalPoints)
+  result      String?
+  totalPoints Int?
+  resultsAt   DateTime?
   createdAt   DateTime           @default(now())
   subjects    UnebSubjectEntry[]
 
@@ -1661,6 +1668,8 @@ model UnebSubjectEntry {
   practicalDate  DateTime?     @db.Date
   practicalDone  Boolean       @default(false)
   practicalNotes String?
+  /// UNEB grade for this subject once results are out (UCE: A–E or D1–F9; UACE: A–F / O)
+  grade          String?
 
   @@unique([candidateId, subjectId])
 }

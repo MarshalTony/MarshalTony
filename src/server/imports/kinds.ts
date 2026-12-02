@@ -1,5 +1,6 @@
 import "server-only";
 import { generateStaffNo } from "../staff-no";
+import { normalizeGrade, uaceTotal } from "@/lib/uneb";
 import type { PermissionCode } from "@/lib/permissions";
 import { prisma, type Tx } from "@/lib/db";
 import type { CurrentUser } from "../auth";
@@ -503,7 +504,88 @@ const activities: ImportKind = {
   },
 };
 
-export const IMPORT_KINDS: Record<string, ImportKind> = { students, staff, opening_balances: openingBalances, allocations, attendance, marks, activities };
+
+// ---------------------------------------------------------------- UNEB results (after release)
+async function unebCandidatesFor(ctx: Ctx) {
+  const level = ctx.level === "UACE" ? "UACE" : "UCE";
+  const year = Number(ctx.year);
+  const list = await prisma.unebCandidate.findMany({
+    where: { examLevel: level, year, status: { not: "WITHDRAWN" } },
+    include: { student: { select: { admissionNo: true, firstName: true, lastName: true, otherNames: true } }, subjects: { include: { subject: { select: { code: true, name: true, shortName: true, category: true, reportOrder: true } } } } },
+    orderBy: [{ student: { lastName: "asc" } }, { student: { firstName: "asc" } }],
+  });
+  const subjects = [...new Map(list.flatMap((c) => c.subjects.map((e) => [e.subject.code, e.subject] as const))).values()]
+    .sort((a, b) => a.reportOrder - b.reportOrder || a.name.localeCompare(b.name));
+  return { level: level as "UCE" | "UACE", year, list, subjects };
+}
+
+const unebResults: ImportKind = {
+  title: "UNEB results",
+  permission: ["uneb.manage"],
+  contextKeys: ["level", "year"],
+  instructions: [
+    "Download the template from UNEB → Results: it lists every candidate with a column for each subject.",
+    "Type each candidate's grade as on the UNEB results: UCE A–E (or D1–F9); UACE principal A, B, C, D, E, O, F and subsidiary O/F or 1–9. X = absent.",
+    "“—” marks a subject the candidate does not take — leave it. Leave a box blank if the grade is not known yet. Do not change the Admission No column.",
+  ],
+  columns: [],
+  async columnsFor(ctx) {
+    const { level, subjects } = await unebCandidatesFor(ctx);
+    return [
+      { key: "admissionNo", header: "Admission No", required: true },
+      { key: "name", header: "Candidate" },
+      { key: "index", header: "UNEB Index" },
+      ...subjects.map((s) => ({ key: `s_${s.code}`, header: s.shortName ?? s.code })),
+      ...(level === "UCE" ? [{ key: "result", header: "Result", note: "As printed by UNEB, e.g. Division 1 / Result 1" }] : []),
+    ];
+  },
+  async templateRows(ctx) {
+    const { level, list, subjects } = await unebCandidatesFor(ctx);
+    return list.map((c) => ({
+      admissionNo: c.student.admissionNo, name: studentName(c.student), index: c.candidateNo ?? "",
+      // "—" = the candidate does not take this subject (left alone on upload)
+      ...Object.fromEntries(subjects.map((s) => [`s_${s.code}`, "—"])),
+      ...Object.fromEntries(c.subjects.map((e) => [`s_${e.subject.code}`, e.grade ?? ""])),
+      ...(level === "UCE" ? { result: c.result ?? "" } : {}),
+    }));
+  },
+  async check(rows, ctx) {
+    const { level, list, subjects } = await unebCandidatesFor(ctx);
+    const by = new Map(list.map((c) => [c.student.admissionNo.toUpperCase(), c]));
+    const dup = dupes(rows, "admissionNo");
+    return rows.map((r) => {
+      const errors: string[] = [];
+      const c = by.get((r.values.admissionNo ?? "").trim().toUpperCase());
+      if (!c) errors.push(`No ${level} ${ctx.year} candidate with admission number ${r.values.admissionNo ?? ""}`);
+      if (dup.has(r.rowNumber)) errors.push(dup.get(r.rowNumber)!);
+      const grades: Record<string, string | null> = {};
+      if (c) {
+        for (const s of subjects) {
+          const raw = (r.values[`s_${s.code}`] ?? "").trim().replace(/^[-—–]$/, "");
+          const e = c.subjects.find((x) => x.subject.code === s.code);
+          if (!e) { if (raw) errors.push(`${s.name}: this candidate is not registered for it`); continue; }
+          if (!raw) { grades[e.id] = null; continue; }
+          const g = normalizeGrade(level, s.category, raw);
+          if ("error" in g) errors.push(`${s.name}: ${g.error}`); else grades[e.id] = g.grade;
+        }
+      }
+      return { ...r, errors, data: errors.length ? undefined : { candidateId: c!.id, grades, result: (r.values.result ?? "").trim().slice(0, 60) || null } };
+    });
+  },
+  async commit(tx, rows, ctx) {
+    const level = ctx.level === "UACE" ? "UACE" : "UCE";
+    for (const r of rows) {
+      const d = r.data as { candidateId: string; grades: Record<string, string | null>; result: string | null };
+      for (const [entryId, grade] of Object.entries(d.grades)) await tx.unebSubjectEntry.update({ where: { id: entryId }, data: { grade } });
+      const entries = await tx.unebSubjectEntry.findMany({ where: { candidateId: d.candidateId }, include: { subject: { select: { category: true } } } });
+      const totalPoints = level === "UACE" ? uaceTotal(entries.map((e) => ({ category: e.subject.category, grade: e.grade }))) : null;
+      await tx.unebCandidate.update({ where: { id: d.candidateId }, data: { ...(level === "UCE" ? { result: d.result } : {}), totalPoints, resultsAt: new Date() } });
+    }
+    return `UNEB results saved for ${rows.length} candidate(s).`;
+  },
+};
+
+export const IMPORT_KINDS: Record<string, ImportKind> = { students, staff, opening_balances: openingBalances, allocations, attendance, marks, activities, uneb_results: unebResults };
 
 /** The columns of an import for its context (dynamic for activities). */
 export async function columnsOf(def: ImportKind, ctx: Ctx): Promise<Column[]> {

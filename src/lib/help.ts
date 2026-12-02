@@ -197,6 +197,32 @@ export const HELP: [RegExp, HelpTopic][] = [
     title: "Settings",
     steps: ["School profile: name, crest, contacts, headteacher's signature, theme colour, report card options.", "Years & terms: current term, term closing and next-term dates.", "Users: logins, passwords, automatic sign-out. Backup: download a copy of all data."],
   }],
+  [/^\/uneb\/check/, {
+    title: "UNEB registration check",
+    steps: [
+      "Choose UCE (S4) or UACE (S6) and the year. Every candidate with something missing is listed, red = must fix, △ = warning.",
+      "Create the missing records makes a UNEB record for every S4/S6 student who has none; Update their subjects copies changed subjects.",
+      "Use the links on each row (Edit details, Add photo, Change subjects) and come back — the list shrinks as you fix things.",
+      "When it says everyone is ready, register them on the UNEB portal.",
+    ],
+  }],
+  [/^\/uneb\/results/, {
+    title: "UNEB results",
+    steps: [
+      "When UNEB releases the results, type each candidate's grade in the box for each subject (only registered subjects have a box).",
+      "UCE: A–E (or D1–F9) and the overall result (e.g. Division 1). UACE: principal A–F/O, subsidiary O/F or 1–9 — points add up by themselves.",
+      "Wrong grades turn red and must be fixed before saving. Press Save results.",
+      "Or download the Excel template (“—” = subject not taken), fill it and upload it.",
+    ],
+  }],
+  [/^\/uneb\/analysis/, {
+    title: "UNEB results analysis",
+    steps: ["Grade counts and % credit / pass per subject, overall results, best candidates and a year-by-year comparison.", "Print it for the board or staff meeting; Results list gives every candidate's grades in Excel or PDF."],
+  }],
+  [/^\/uneb/, {
+    title: "UNEB candidates",
+    steps: ["Choose the exam and year. Create candidate records makes one for every S4 (UCE) or S6 (UACE) student with their subjects.", "Edit a candidate for the UNEB index number, status and registration fee; practical dates per science subject.", "Then use Registration check before registering on the UNEB portal, and Results / Analysis when results come out."],
+  }],
   [/^\/timetable/, { title: "Timetables", steps: ["Choose a stream or teacher to see the week.", "The office adds periods: day, time, subject and teacher."] }],
   [/^\/guardians/, { title: "Parents & guardians", steps: ["Search parents by name or phone.", "Open one to see all their children at the school and their contacts."] }],
   [/^\/announcements/, { title: "Announcements & calendar", steps: ["Read school notices and upcoming dates.", "Staff with permission can post a notice for staff, parents or students."] }],

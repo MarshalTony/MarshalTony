@@ -59,6 +59,7 @@ export async function admitApplication(tx: Tx, id: string, streamId: string, use
       dateOfBirth: app.dateOfBirth, admissionDate: new Date(`${kampalaToday()}T00:00:00Z`), classId: app.classId, streamId,
       residence: app.residence, combinationId: app.combinationId, nationality: app.nationality ?? "Ugandan", religion: app.religion,
       homeAddress: app.homeAddress, previousSchool: app.previousSchool, medicalInfo: app.medicalInfo, linNumber: app.linNumber,
+      priorExamIndexNo: app.examIndexNo, priorExamYear: app.examYear,
       emergencyContactName: app.guardianName, emergencyContactPhone: app.guardianPhone, photoFileId: app.photoFileId,
     },
     guardian: { name: app.guardianName, phone: app.guardianPhone, email: app.guardianEmail, relationship: app.guardianRelationship, occupation: app.guardianOccupation },

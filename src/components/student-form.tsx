@@ -42,7 +42,9 @@ export function StudentForm({
             <SelectField label="Day / boarding" name="residence" defaultValue={s?.residence ?? "DAY"} required options={[{ value: "DAY", label: "Day scholar" }, { value: "BOARDING", label: "Boarder" }]} />
             <ClassStreamSelect tree={tree} defaultClassId={s?.classId} defaultStreamId={s?.streamId} combinations={combinations} defaultCombinationId={s?.combinationId} disabled={!!s} />
             <TextField label="Previous school" name="previousSchool" defaultValue={s?.previousSchool ?? ""} />
-            <TextField label="UNEB index no." name="unebIndexNo" defaultValue={s?.unebIndexNo ?? ""} />
+            <TextField label="UNEB index no." name="unebIndexNo" defaultValue={s?.unebIndexNo ?? ""} hint="For S4/S6 candidates, once UNEB gives it" />
+            <TextField label="PLE / UCE index no." name="priorExamIndexNo" defaultValue={s?.priorExamIndexNo ?? ""} hint="PLE index (S1–S4) or UCE index (S5–S6) — needed for UNEB registration" />
+            <TextField label="Year of PLE / UCE" name="priorExamYear" type="number" defaultValue={s?.priorExamYear ?? ""} />
             <TextField label="Learner ID (LIN)" name="linNumber" defaultValue={s?.linNumber ?? ""} />
             <TextField label="SchoolPay code" name="schoolPayCode" defaultValue={s?.schoolPayCode ?? ""} />
             {houses.length > 0 && <SelectField label="House" name="houseId" defaultValue={s?.houseId ?? ""} placeholder="— none —" options={houses.map((h) => ({ value: h.id, label: h.name }))} />}

@@ -80,3 +80,9 @@ export const idleMinutesField = z.coerce.number().int().refine(isIdleChoice, "Ch
 
 /** Office decisions on an online application (Admit has its own action). */
 export const appDecisionField = z.enum(["RECEIVED", "WAITING_LIST", "NOT_ADMITTED", "WITHDRAWN"]);
+
+export const unebLevelField = z.enum(["UCE", "UACE"]);
+/** UNEB results grid payload: per candidate, entryId → grade typed, and the overall result. */
+export const unebResultsField = z.string().transform((s, ctx) => {
+  try { return JSON.parse(s); } catch { ctx.addIssue({ code: "custom", message: "Bad data" }); return z.NEVER; }
+}).pipe(z.array(z.object({ candidateId: z.string().max(40), grades: z.record(z.string().max(40), z.string().max(6)), result: z.string().max(60).optional() })).max(2000));

@@ -3,10 +3,10 @@ import { prisma } from "@/lib/db";
 import { requirePage } from "@/server/auth";
 import { registerCandidates, updateCandidate, updatePractical } from "@/server/actions/ops";
 import { CheckboxField, FormDialog, Grid, SelectField, TextField } from "@/components/forms";
-import { FilterBar } from "@/components/filters";
 import { Button } from "@/components/ui/button";
 import { Alert, PageHeader, StatusBadge } from "@/components/ui/card";
-import { Table, THead, TH, TR, TD, sp, type SP } from "@/components/data-table";
+import { Table, THead, TH, TR, TD, type SP } from "@/components/data-table";
+import { UnebNav, unebParams } from "./nav";
 import { isoDate, studentName } from "@/lib/utils";
 
 export const metadata = { title: "UNEB candidates" };
@@ -14,8 +14,7 @@ export const metadata = { title: "UNEB candidates" };
 export default async function UnebPage({ searchParams }: { searchParams: Promise<SP> }) {
   await requirePage("uneb.manage");
   const params = await searchParams;
-  const level = sp(params, "level") ?? "UCE";
-  const year = Number(sp(params, "year") ?? new Date().getFullYear());
+  const { level, year } = unebParams(params);
   const candidates = await prisma.unebCandidate.findMany({
     where: { examLevel: level, year }, include: { student: { include: { stream: true } }, subjects: { include: { subject: true }, orderBy: { subject: { name: "asc" } } } },
     orderBy: { student: { lastName: "asc" } },
@@ -32,11 +31,8 @@ export default async function UnebPage({ searchParams }: { searchParams: Promise
           </FormDialog>
         </>
       } />
-      <FilterBar filters={[
-        { name: "level", label: "Exam", allowAll: false, value: level, options: [{ value: "UCE", label: "UCE" }, { value: "UACE", label: "UACE" }] },
-        { name: "year", label: "Year", allowAll: false, value: String(year), options: [year - 1, year, year + 1].map((y) => ({ value: String(y), label: String(y) })) },
-      ]} />
-      {candidates.length === 0 ? <Alert>No {level} candidate records for {year}.</Alert> : (
+      <UnebNav current="" level={level} year={year} />
+      {candidates.length === 0 ? <Alert>No {level} candidate records for {year}. Use <b>Create candidate records</b> above (every active {level === "UCE" ? "S4" : "S6"} student with their subjects), then open <b>Registration check</b>.</Alert> : (
         <Table>
           <THead><tr><TH>Candidate</TH><TH>Index no.</TH><TH>Subjects & practicals</TH><TH>Fees</TH><TH>Status</TH><TH /></tr></THead>
           <tbody>
