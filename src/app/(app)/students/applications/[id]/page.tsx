@@ -11,12 +11,16 @@ import { Button } from "@/components/ui/button";
 import { APP_STATUS, ageOnEntry, appStatusLabel, fmtInterview } from "@/lib/applications";
 import { fmtDate, fmtDateTime } from "@/lib/utils";
 import { kampalaToday } from "@/lib/register";
+import { getSchool } from "@/server/school";
+import { WhatsAppLink } from "@/components/whatsapp-link";
+import { WA_TEMPLATES, fillMessage, greetName } from "@/lib/whatsapp";
 
 export const metadata = { title: "Application" };
 
 export default async function ApplicationPage({ params }: { params: Promise<{ id: string }> }) {
   await requirePage("students.manage");
   const { id } = await params;
+  const school = await getSchool();
   const a = await prisma.admissionApplication.findUnique({ where: { id }, include: { schoolClass: { include: { streams: { where: { isActive: true }, orderBy: { name: "asc" } } } }, combination: true, student: { select: { id: true, admissionNo: true } } } });
   if (!a) notFound();
   const files = await prisma.storedFile.findMany({ where: { id: { in: [a.photoFileId, a.resultSlipFileId, a.reportFileId].filter((x): x is string => !!x) } }, select: { id: true, mimeType: true } });
@@ -70,7 +74,14 @@ export default async function ApplicationPage({ params }: { params: Promise<{ id
             <CardHeader><CardTitle>Parent / guardian</CardTitle></CardHeader>
             <CardContent className="space-y-1 text-sm">
               <p className="font-medium">{a.guardianName} <span className="font-normal text-slate-500">({a.guardianRelationship})</span></p>
-              <a href={`tel:${tel}`} className="inline-flex items-center gap-1.5 rounded-md bg-brand-700 px-3 py-2 font-medium text-white hover:bg-brand-800"><Phone className="h-4 w-4" />Call {a.guardianPhone}</a>
+              <div className="flex flex-wrap gap-2">
+                <a href={`tel:${tel}`} className="inline-flex items-center gap-1.5 rounded-md bg-brand-700 px-3 py-2 font-medium text-white hover:bg-brand-800"><Phone className="h-4 w-4" />Call {a.guardianPhone}</a>
+                <WhatsAppLink phone={a.guardianPhone} text={a.student
+                  ? fillMessage(WA_TEMPLATES.applicationAdmitted, { parent: greetName(a.guardianName), student: `${a.firstName} ${a.lastName}`, school: school.name, class: a.schoolClass.name, adm: a.student.admissionNo })
+                  : a.status === "INVITED" && a.interviewAt
+                    ? fillMessage(WA_TEMPLATES.applicationInvite, { parent: greetName(a.guardianName), student: `${a.firstName} ${a.lastName}`, first: a.firstName, school: school.name, ref: a.reference, when: fmtInterview(a.interviewAt), note: a.interviewNote ?? "" }).trim()
+                    : `Dear ${greetName(a.guardianName)}, this is ${school.name} about the application of ${a.firstName} ${a.lastName} (${a.reference}). `} />
+              </div>
               {a.guardianAltPhone && <p>Other phone: <a className="text-brand-700 underline" href={`tel:${a.guardianAltPhone.replace(/[^\d+]/g, "")}`}>{a.guardianAltPhone}</a></p>}
               {a.guardianEmail && <p>Email: <a className="text-brand-700 underline" href={`mailto:${a.guardianEmail}`}>{a.guardianEmail}</a></p>}
               {a.guardianOccupation && <p className="text-slate-600">{a.guardianOccupation}</p>}

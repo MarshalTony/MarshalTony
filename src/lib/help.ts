@@ -226,6 +226,15 @@ export const HELP: [RegExp, HelpTopic][] = [
   [/^\/timetable/, { title: "Timetables", steps: ["Choose a stream or teacher to see the week.", "The office adds periods: day, time, subject and teacher."] }],
   [/^\/guardians/, { title: "Parents & guardians", steps: ["Search parents by name or phone.", "Open one to see all their children at the school and their contacts."] }],
   [/^\/announcements/, { title: "Announcements & calendar", steps: ["Read school notices and upcoming dates.", "Staff with permission can post a notice for staff, parents or students."] }],
+  [/^\/messages\/whatsapp/, {
+    title: "WhatsApp parents",
+    steps: [
+      "Choose a class (and stream), or “Parents of learners absent today”, then Show.",
+      "Write the message once — {parent}, {first}, {student}, {class} are filled in for each parent (see the Preview).",
+      "Press WhatsApp beside a parent: WhatsApp opens with the message typed — press Send there, come back, do the next. Sent ones turn green.",
+      "Free: it uses the school's own WhatsApp (on the phone, or WhatsApp Web on a computer). Copy all numbers helps make a WhatsApp group or broadcast list.",
+    ],
+  }],
   [/^\/messages/, { title: "SMS / Email / WhatsApp", steps: ["Choose who receives it (a class, all parents…), type the message and send.", "Until the SMS provider keys are set, messages are only logged as NOT CONFIGURED."] }],
   [/^\/change-password/, { title: "Change your password", steps: ["Type your current password, then the new one twice (at least 8 characters with letters and numbers).", "Never share your password — everything you do is recorded under your name."] }],
 ];

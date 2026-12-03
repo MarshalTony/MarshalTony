@@ -7,6 +7,8 @@ import { FilterBar } from "@/components/filters";
 import { PageHeader } from "@/components/ui/card";
 import { Pagination, Table, THead, TH, TR, TD, pageParams, sp, type SP } from "@/components/data-table";
 import { studentName } from "@/lib/utils";
+import { WhatsAppLink } from "@/components/whatsapp-link";
+import { greetName } from "@/lib/whatsapp";
 
 export const metadata = { title: "Parents & guardians" };
 
@@ -30,7 +32,7 @@ export default async function GuardiansPage({ searchParams }: { searchParams: Pr
           {rows.map((g) => (
             <TR key={g.id}>
               <TD className="font-medium">{g.fullName}<p className="text-xs font-normal text-slate-500">{g.occupation}</p></TD>
-              <TD className="text-xs">{g.phone}{g.altPhone ? ` / ${g.altPhone}` : ""}<br />{g.email}</TD>
+              <TD className="text-xs">{g.phone}{g.altPhone ? ` / ${g.altPhone}` : ""}<br />{g.email}<div><WhatsAppLink compact phone={g.phone} text={`Dear ${greetName(g.fullName)}, `} /></div></TD>
               <TD className="text-xs">{g.students.map((l) => <Link key={l.studentId} href={`/students/${l.studentId}`} className="block text-brand-700 hover:underline">{studentName(l.student)} ({l.student.schoolClass.code}) — {l.relationship}</Link>)}</TD>
               <TD className="text-xs">{g.user ? g.user.username : "—"}</TD>
               <TD>

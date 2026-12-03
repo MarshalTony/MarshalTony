@@ -19,6 +19,8 @@ import { fmtDate, studentName, ugx } from "@/lib/utils";
 import { cancelledLabel, cardDate } from "@/lib/id-card";
 import { statusLabel } from "@/lib/student-status";
 import { summarise } from "@/lib/register";
+import { WhatsAppLink } from "@/components/whatsapp-link";
+import { greetName } from "@/lib/whatsapp";
 
 export default async function StudentProfile({ params, searchParams }: { params: Promise<{ id: string }>; searchParams: Promise<{ admitted?: string }> }) {
   const user = await requirePage("students.view");
@@ -222,6 +224,7 @@ export default async function StudentProfile({ params, searchParams }: { params:
                 <div key={g.guardianId} className="rounded border border-slate-200 p-3 text-sm">
                   <p className="font-medium">{g.guardian.fullName} {g.isPrimary && <Badge color="green">Primary</Badge>}</p>
                   <p className="text-slate-600">{g.relationship} · {g.guardian.phone}{g.guardian.email ? ` · ${g.guardian.email}` : ""}</p>
+                  <WhatsAppLink compact phone={g.guardian.phone} text={`Dear ${greetName(g.guardian.fullName)}, greetings from the school about ${s.firstName} (${s.schoolClass.code} ${s.stream.name}). `} />
                   <p className="text-xs text-slate-500">Portal: {g.guardian.user ? g.guardian.user.username : "no account"}</p>
                   {can(user, "guardians.manage") && (
                     <div className="mt-2 flex flex-wrap gap-1">

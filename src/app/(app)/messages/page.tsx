@@ -42,6 +42,7 @@ export default async function MessagesPage({ searchParams }: { searchParams: Pro
               </span>
             ))}
           </div>
+          <a href="/messages/whatsapp" className="inline-flex items-center gap-1.5 rounded-md bg-emerald-600 px-3 py-2 text-sm font-medium text-white hover:bg-emerald-700">WhatsApp parents (free)</a>
           {cfg.EMAIL && (
             <ActionForm action={sendTestEmail} submitLabel="Send test email" className="flex flex-wrap items-end gap-2 space-y-0">
               <TextField label="Send a test email to" name="to" type="email" required placeholder="name@example.com" />

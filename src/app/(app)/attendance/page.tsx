@@ -12,6 +12,9 @@ import { classTree, streamOptions } from "@/server/queries/lookups";
 import { fmtDate, isoDate, studentName } from "@/lib/utils";
 import { inTerm, kampalaTime, kampalaToday, weekdayOf } from "@/lib/register";
 import { absentees, registerForDate } from "@/server/register";
+import { getSchool } from "@/server/school";
+import { WhatsAppLink } from "@/components/whatsapp-link";
+import { WA_TEMPLATES, fillMessage, greetName } from "@/lib/whatsapp";
 import Link from "next/link";
 
 export const metadata = { title: "Attendance" };
@@ -80,7 +83,7 @@ export default async function AttendancePage({ searchParams }: { searchParams: P
 
   if (tab === "today") {
     const date = sp(params, "date") ?? today;
-    const [regs, absent] = await Promise.all([registerForDate(date), absentees(date)]);
+    const [regs, absent, schoolName] = await Promise.all([registerForDate(date), absentees(date), getSchool().then((x) => x.name)]);
     const taken = regs.filter((r) => r.taken);
     const tot = taken.reduce((a, r) => ({ learners: a.learners + r.learners, present: a.present + r.counts.present, absent: a.absent + r.counts.absent, late: a.late + r.counts.late, days: a.days + r.counts.days }), { learners: 0, present: 0, absent: 0, late: 0, days: 0 });
     const tiles: [string, string, string?][] = [
@@ -129,7 +132,8 @@ export default async function AttendancePage({ searchParams }: { searchParams: P
                     <TR key={a.id}>
                       <TD><Link href={`/students/${a.id}`} className="font-medium text-brand-700 hover:underline">{studentName(a)}</Link><span className="block text-xs text-slate-500">{a.schoolClass.code} {a.stream.name} · {a.admissionNo}{a.remark ? ` · ${a.remark}` : ""}</span></TD>
                       <TD className={a.streak >= 3 ? "font-semibold text-red-700" : ""}>{a.streak}</TD>
-                      <TD>{a.guardian ? <>{a.guardian.fullName}<a href={`tel:${a.guardian.phone}`} className="block text-xs text-brand-700 underline">{a.guardian.phone}</a></> : <span className="text-slate-400">No parent recorded</span>}</TD>
+                      <TD>{a.guardian ? <>{a.guardian.fullName}<a href={`tel:${a.guardian.phone}`} className="block text-xs text-brand-700 underline">{a.guardian.phone}</a>
+                        <WhatsAppLink compact phone={a.guardian.phone} text={fillMessage(WA_TEMPLATES.absence, { parent: greetName(a.guardian.fullName), school: schoolName, first: a.firstName, class: `${a.schoolClass.code} ${a.stream.name}`, date: fmtDate(new Date(`${date}T00:00:00Z`)) })} /></> : <span className="text-slate-400">No parent recorded</span>}</TD>
                     </TR>
                   ))}
                   {absent.length === 0 && <TR><TD colSpan={3} className="text-slate-500">{taken.length ? "Nobody marked absent." : "No registers taken yet."}</TD></TR>}
