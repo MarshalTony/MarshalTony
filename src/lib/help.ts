@@ -83,7 +83,7 @@ export const HELP: [RegExp, HelpTopic][] = [
       "Press Generate report cards — one PDF opens with every learner's card. Print it double-sided for S1–S4 (2 pages each).",
       "For one learner, search their name under One student.",
     ],
-    tips: ["Check Readiness first so no marks or comments are missing.", "Every card carries a QR code — anyone can scan it to confirm the card is genuine."],
+    tips: ["Progressive report (beside Generate) puts every exam of the term side by side for each learner, with averages, change and a chart.", "Check Readiness first so no marks or comments are missing.", "Every card carries a QR code — anyone can scan it to confirm the card is genuine."],
   }],
   [/^\/comment-bank/, {
     title: "Comment Bank",

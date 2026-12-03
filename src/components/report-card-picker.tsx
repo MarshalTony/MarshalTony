@@ -1,6 +1,6 @@
 "use client";
 import * as React from "react";
-import { Download, FileText, Search, Sheet, Users, User } from "lucide-react";
+import { Download, FileText, Search, Sheet, Users, User, TrendingUp } from "lucide-react";
 import { Button } from "./ui/button";
 import { Input, Label, Select } from "./ui/input";
 
@@ -61,6 +61,9 @@ export function ReportCardPicker({ years, terms, exams, classes, canScoreSheet =
   // Score sheet for the same exam × class / stream (subject scores as on the report cards).
   const sheetHref = examId && classId ? `/api/reports/scoresheet?examId=${examId}&classId=${classId}${streamId ? `&streamId=${streamId}` : ""}` : null;
   const studentHref = examId && student ? `/api/pdf/report-card?examId=${examId}&studentId=${student.id}` : null;
+  // Progressive report: every exam of the chosen term side by side (does not depend on the exam chosen).
+  const progClassHref = termId && classId ? `/api/pdf/progressive?termId=${termId}&${streamId ? `streamId=${streamId}` : `classId=${classId}`}` : null;
+  const progStudentHref = termId && student ? `/api/pdf/progressive?termId=${termId}&studentId=${student.id}` : null;
   const field = (id: string, label: string, el: React.ReactNode) => <div className="space-y-1"><Label htmlFor={id}>{label}</Label>{el}</div>;
 
   return (
@@ -91,6 +94,7 @@ export function ReportCardPicker({ years, terms, exams, classes, canScoreSheet =
           )}
           <div className="mt-4 flex flex-wrap items-center gap-2">
             {classHref ? <Button asChild><a href={classHref} target="_blank" rel="noopener"><FileText />Generate report cards</a></Button> : <Button disabled><FileText />Generate report cards</Button>}
+            {progClassHref && <Button asChild variant="secondary"><a href={progClassHref} target="_blank" rel="noopener" title="Every examination of this term side by side, with averages, change and a progress chart"><TrendingUp />Progressive report</a></Button>}
             {canScoreSheet && (sheetHref ? (
               <>
                 <Button asChild variant="secondary"><a href={`${sheetHref}&format=pdf`} target="_blank" rel="noopener"><Sheet />Score sheet PDF</a></Button>
@@ -137,6 +141,7 @@ export function ReportCardPicker({ years, terms, exams, classes, canScoreSheet =
           )}
           <div className="mt-4">
             {studentHref ? <Button asChild><a href={studentHref} target="_blank" rel="noopener"><FileText />Generate report card</a></Button> : <Button disabled><FileText />Generate report card</Button>}
+            {progStudentHref && <Button asChild variant="secondary" className="ml-2"><a href={progStudentHref} target="_blank" rel="noopener"><TrendingUp />Progressive report</a></Button>}
           </div>
           <p className="mt-2 text-xs text-slate-500">Uses the year, term and report chosen above.</p>
         </div>
