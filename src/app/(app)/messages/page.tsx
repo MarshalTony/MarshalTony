@@ -1,6 +1,6 @@
 import { prisma } from "@/lib/db";
 import { requirePage } from "@/server/auth";
-import { sendBulkMessage } from "@/server/actions/communication";
+import { sendBulkMessage, sendTestEmail } from "@/server/actions/communication";
 import { channelConfigured } from "@/server/messaging";
 import { ActionForm, Grid, SelectField, TextAreaField, TextField } from "@/components/forms";
 import { FilterBar } from "@/components/filters";
@@ -32,6 +32,23 @@ export default async function MessagesPage({ searchParams }: { searchParams: Pro
           Africa&apos;s Talking (SMS), SMTP (email) or WhatsApp Cloud API credentials — see docs/EXTERNAL_SERVICES.md.
         </Alert>
       )}
+      <Card className="mb-5">
+        <CardHeader><CardTitle>Connections</CardTitle></CardHeader>
+        <CardContent className="flex flex-wrap items-end gap-x-8 gap-y-3">
+          <div className="flex flex-wrap gap-2 text-sm">
+            {(["EMAIL", "SMS", "WHATSAPP"] as const).map((c) => (
+              <span key={c} className={`rounded-full border px-3 py-1 ${cfg[c] ? "border-emerald-200 bg-emerald-50 text-emerald-800" : "border-slate-200 bg-slate-50 text-slate-500"}`}>
+                {c === "EMAIL" ? "Email" : c === "SMS" ? "SMS" : "WhatsApp"}: <b>{cfg[c] ? "connected" : "not set up"}</b>
+              </span>
+            ))}
+          </div>
+          {cfg.EMAIL && (
+            <ActionForm action={sendTestEmail} submitLabel="Send test email" className="flex flex-wrap items-end gap-2 space-y-0">
+              <TextField label="Send a test email to" name="to" type="email" required placeholder="name@example.com" />
+            </ActionForm>
+          )}
+        </CardContent>
+      </Card>
       <div className="grid gap-5 lg:grid-cols-3">
         <Card className="h-fit">
           <CardHeader><CardTitle>Send a message</CardTitle></CardHeader>

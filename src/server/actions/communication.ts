@@ -124,3 +124,18 @@ export const deleteLearningItem = action(
     return { ok: true, message: "Removed." };
   },
 );
+
+/** Sends one test email so the office can check the email settings work (shows Gmail's own error if not). */
+export const sendTestEmail = action(
+  { permission: "communication.send", revalidate: "/messages", schema: z.object({ to: z.string().trim().email("Enter an email address") }) },
+  async ({ to }, user) => {
+    const m = await sendMessage({
+      channel: "EMAIL", to, subject: "Test email from the school system", category: "TEST", userId: user.id,
+      body: `Hello,\n\nThis is a test email from the Bishop Ogez High School management system, sent by ${user.fullName}.\nIf you can read this, email is working: password-reset links and messages to parents and staff will now be delivered.\n\nBishop Ogez High School`,
+    });
+    await audit(user.id, "TEST_EMAIL", "OutboundMessage", m.id, { to, status: m.status });
+    if (m.status === "SENT") return { ok: true, message: `Test email sent to ${to}. Check the inbox (and the Spam folder).` };
+    if (m.status === "NOT_CONFIGURED") throw new UserError("Email is not set up yet (no email server settings on the hosting).");
+    throw new UserError(`The email could not be sent: ${m.error ?? "unknown error"}`);
+  },
+);
