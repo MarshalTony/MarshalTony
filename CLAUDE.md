@@ -4,7 +4,7 @@ Loaded automatically into every Claude Code session (and kept across context com
 **Keep it current:** after each feature, update "Feature inventory", "Live data state" and "Pending"
 in the same commit. No secrets here (no passwords, keys or connection strings).
 
-_Last updated: 2026-12-05 — service worker: retry before showing the offline page._
+_Last updated: 2026-12-05 — own address smis.bishopogez.com._
 
 ## 1. What this is
 
@@ -15,7 +15,7 @@ messages — confirm the intent, build, test, deploy, then report in plain langu
 
 - Repo: `MarshalTony/MarshalTony` (local clone `/home/user/marshaltony`). Work on **`main`**; also push
   `main` → `claude/smis-foundation` (mirror). Default branch should be `main` (owner sets it in GitHub).
-- Live: https://bishop-ogez-smis.vercel.app (Vercel project `bishop-ogez-smis`, id `prj_d5aBe0qDeHTHHc1QpEQVGH8BjAbQ`,
+- Live: **https://smis.bishopogez.com** (owner 2026-12-05: Namecheap DNS for bishopogez.com — CNAME `smis` → `bcd077e1d85dbfd9.vercel-dns-017.com` + TXT `_vercel` verification; the school website www/apex is on another Vercel account and was left untouched; `APP_URL` = https://smis.bishopogez.com so new QR codes and links use it). The old https://bishop-ogez-smis.vercel.app keeps working (QR codes already printed point there). (Vercel project `bishop-ogez-smis`, id `prj_d5aBe0qDeHTHHc1QpEQVGH8BjAbQ`,
   team `team_EBuaZefLUMolycAayduPqUQO`, region fra1, **Hobby plan**).
 - Database: Supabase project `bishop-ogez-smis` (ref `nvcnakuigxznmenqrpen`, eu-central-1), Postgres
   schema **`smis`**, app role `smis_app`. Use the Supabase MCP (`execute_sql`, project_id above) for
