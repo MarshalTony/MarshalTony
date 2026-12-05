@@ -82,7 +82,7 @@ See BACKUP_AND_RECOVERY.md. Settings → Backup offers a full data export for of
 
 ## Online applications (new entrants)
 
-Students → Add students → **Online applications** (needs *students.manage*). Tick *Accept online applications*, set the entry year, an optional closing date and a note for parents, then share the link `<site>/apply`. The public form only accepts S1 and S5, limits each internet connection to 6 applications an hour, refuses a second application for the same child, and stores the uploaded files privately (only office staff can open them). Untick the box when admissions close. Every step (application received, invited, decisions, admitted) is in the audit log.
+Students → Add students → **Online applications** (needs *students.manage*). Tick *Accept online applications*, set the entry year, an optional closing date and a note for parents, then share the link `<site>/apply`. The public form only accepts S1 and S5, limits each internet connection to 6 applications an hour, refuses a second application for the same child, and stores the uploaded files privately (only office staff can open them). Untick the box when admissions close. Every step (application received, invited, decisions, admitted) is in the audit log. The admissions poster (`/api/poster/applications?format=png|pdf`, *students.manage*, audited PRINT_POSTER) is generated from the current settings; the picture uses the Poppins font (SIL Open Font License, files in `src/server/reports/fonts`).
 
 
 ## Email

@@ -1,5 +1,5 @@
 import Link from "next/link";
-import { Download, ExternalLink } from "lucide-react";
+import { Download, ExternalLink, Image as ImageIcon, Printer } from "lucide-react";
 import { prisma } from "@/lib/db";
 import { requirePage } from "@/server/auth";
 import { applicationSettings, entryClasses } from "@/server/applications";
@@ -34,7 +34,11 @@ export default async function ApplicationsPage({ searchParams }: { searchParams:
   return (
     <>
       <PageHeader title="Online applications" description={`New entrants for ${year} — Senior One and Senior Five`} actions={
+        <>
+        <Button asChild variant="outline"><a href="/api/poster/applications?format=png" download><ImageIcon />Poster for WhatsApp</a></Button>
+        <Button asChild variant="outline"><a href="/api/poster/applications?format=pdf" target="_blank"><Printer />Poster to print (A4)</a></Button>
         <Button asChild variant="outline"><a href={`/api/reports/applications?${new URLSearchParams(Object.entries({ year: String(year), status, classId: classId ?? "", format: "xlsx" }))}`}><Download />Excel list</a></Button>
+        </>
       } />
 
       <Card className="mb-5">
@@ -43,7 +47,7 @@ export default async function ApplicationsPage({ searchParams }: { searchParams:
           <a href="/apply" target="_blank" className="inline-flex items-center gap-1 text-sm text-brand-700 hover:underline" data-no-progress>Open the form <ExternalLink className="h-3.5 w-3.5" /></a>
         </CardHeader>
         <CardContent className="space-y-3">
-          <p className="text-sm text-slate-600">Parents apply at <span className="select-all rounded bg-slate-100 px-1.5 py-0.5 font-mono text-slate-900">{url}</span> — share this link (WhatsApp, posters, radio). {settings.applicationsOpen && !settings.accepting && <b className="text-amber-700">The closing date has passed, so the form shows “closed”.</b>}</p>
+          <p className="text-sm text-slate-600">Parents apply at <span className="select-all rounded bg-slate-100 px-1.5 py-0.5 font-mono text-slate-900">{url}</span> — share this link (WhatsApp, radio), or the ready-made poster above — it has a QR code that opens the form. {settings.applicationsOpen && !settings.accepting && <b className="text-amber-700">The closing date has passed, so the form shows “closed”.</b>}</p>
           <ActionForm action={saveApplicationSettings} submitLabel="Save">
             <Grid cols={3}>
               <CheckboxField name="applicationsOpen" label="Accept online applications" defaultChecked={settings.applicationsOpen} />

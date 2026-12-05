@@ -112,6 +112,7 @@ export const HELP: [RegExp, HelpTopic][] = [
     title: "Online applications",
     steps: [
       "Tick “Accept online applications”, set the entry year and closing date, then Save. Share the link shown (WhatsApp, posters, radio).",
+      "Poster for WhatsApp (a picture to share on WhatsApp, Facebook or status) or Poster to print (A4): both show your closing date, note and contacts, and a QR code that opens the form. Save the settings first so the poster has them.",
       "New applications appear under New. Open one, check it and call the parent.",
       "Invited for interview lists everyone with their interview time; Excel list prints it for the interview day.",
       "Admit creates the student record; the application then shows the admission number.",

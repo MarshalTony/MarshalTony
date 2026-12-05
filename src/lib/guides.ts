@@ -76,6 +76,7 @@ export const GUIDES: Guide[] = [
         "Leave the admission number blank — it is given automatically. Always add a parent's phone (07…).",
         "Students → Manage → Photos: add photos (Upload many: name each file with the admission number).",
         "Online applications (Students → Add students): call each new applicant, invite for interview, then Admit — the student is created with the photo.",
+        "Advertise: Online applications → Poster for WhatsApp (share the picture) or Poster to print (A4) — the QR code opens the form.",
       ] },
       { heading: "ID cards", steps: [
         "Students → Manage → ID card check: who still needs a card (never printed, lost, expired) — Print prints just those.",
