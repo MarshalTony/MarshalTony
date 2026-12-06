@@ -63,6 +63,7 @@ export const GUIDES: Guide[] = [
       { heading: "Results and report cards", steps: [
         "The exam → Results and Analysis (best learners, subjects, streams, teachers).",
         "Report Cards: Year → Term → Report → Class → Stream → Generate. Score sheet PDF/Excel is beside it.",
+        "Send to parents (beside Generate): email every parent their child's card, or send it by WhatsApp with a private link.",
         "UNEB Candidates: Registration check before registering on the UNEB portal; when results come out, Results then Analysis.",
       ] },
     ],

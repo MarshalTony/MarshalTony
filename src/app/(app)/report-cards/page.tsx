@@ -29,6 +29,7 @@ export default async function ReportCardsPage() {
           exams={exams.map((e) => ({ id: e.id, name: e.name, termId: e.termId, typeCode: e.examType.code, classIds: e.classes.map((c) => c.classId), ready: e._count.results > 0 || e._count.marks > 0 }))}
           classes={classes.map((c) => ({ id: c.id, name: c.name, streams: c.streams.map((s) => ({ id: s.id, name: s.name })) }))}
           canScoreSheet={can(user, "results.view")}
+          canSend={can(user, "communication.send")}
         />
       )}
     </>

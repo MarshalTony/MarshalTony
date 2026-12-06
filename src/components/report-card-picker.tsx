@@ -1,6 +1,6 @@
 "use client";
 import * as React from "react";
-import { Download, FileText, Search, Sheet, Users, User, TrendingUp } from "lucide-react";
+import { Download, FileText, Search, Send, Sheet, Users, User, TrendingUp } from "lucide-react";
 import { Button } from "./ui/button";
 import { Input, Label, Select } from "./ui/input";
 
@@ -14,7 +14,7 @@ type Found = { id: string; name: string; admissionNo: string; cls: string; statu
  * Report cards: Year → Term → Report (exam) → Class → Stream, then Generate (one PDF for the class/stream);
  * or search one student for the same report. PDFs open in a new tab.
  */
-export function ReportCardPicker({ years, terms, exams, classes, canScoreSheet = false }: { years: Year[]; terms: Term[]; exams: Exam[]; classes: Cls[]; canScoreSheet?: boolean }) {
+export function ReportCardPicker({ years, terms, exams, classes, canScoreSheet = false, canSend = false }: { years: Year[]; terms: Term[]; exams: Exam[]; classes: Cls[]; canScoreSheet?: boolean; canSend?: boolean }) {
   const firstYear = years.find((y) => y.isCurrent) ?? years[0];
   const [yearId, setYearId] = React.useState(firstYear?.id ?? "");
   const termsOf = (y: string) => terms.filter((t) => t.yearId === y);
@@ -102,6 +102,7 @@ export function ReportCardPicker({ years, terms, exams, classes, canScoreSheet =
                 <Button asChild variant="outline"><a href={`${sheetHref}&format=xlsx`}><Download />Score sheet Excel</a></Button>
               </>
             ) : <Button disabled variant="secondary"><Sheet />Score sheet</Button>)}
+            {canSend && exam && classId && <Button asChild variant="secondary"><a href={`/report-cards/send?examId=${exam.id}&classId=${classId}${streamId ? `&streamId=${streamId}` : ""}`} title="Email each parent the card (PDF) or send it by WhatsApp"><Send />Send to parents</a></Button>}
             {exam && classId && <a className="text-sm text-brand-700 hover:underline" href={`/exams/${exam.id}/comments?streamId=${streamId || cls?.streams[0]?.id || ""}`}>Comments</a>}
             {exam && classId && <a className="text-sm text-brand-700 hover:underline" href={`/exams/${exam.id}/analysis?classId=${classId}`}>Analysis</a>}
             {exam && classId && <a className="text-sm text-brand-700 hover:underline" href={`/exams/${exam.id}/readiness?classId=${classId}`}>Readiness</a>}

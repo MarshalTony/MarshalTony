@@ -34,7 +34,11 @@ export function renderTemplate(body: string, vars: Record<string, string | numbe
   return body.replace(/\{\{\s*(\w+)\s*\}\}/g, (_, k) => String(vars[k] ?? ""));
 }
 
-type SendInput = { channel: Channel; to: string; toName?: string; subject?: string; body: string; category: string; userId?: string | null };
+type SendInput = {
+  channel: Channel; to: string; toName?: string; subject?: string; body: string; category: string; userId?: string | null;
+  /** Email only: files attached to the message (e.g. a report card PDF). */
+  attachments?: { filename: string; content: Buffer; contentType?: string }[];
+};
 
 export async function sendMessage(m: SendInput) {
   const recipient = m.channel === "EMAIL" ? m.to.trim() : normalizeUgPhone(m.to);
@@ -51,7 +55,7 @@ export async function sendMessage(m: SendInput) {
         host: process.env.SMTP_HOST, port: Number(process.env.SMTP_PORT || 587), secure: Number(process.env.SMTP_PORT) === 465,
         auth: process.env.SMTP_USER ? { user: process.env.SMTP_USER, pass: process.env.SMTP_PASSWORD } : undefined,
       });
-      const info = await transport.sendMail({ from: process.env.SMTP_FROM, to: recipient, subject: m.subject ?? "Bishop Ogez High School", text: m.body });
+      const info = await transport.sendMail({ from: process.env.SMTP_FROM, to: recipient, subject: m.subject ?? "Bishop Ogez High School", text: m.body, attachments: m.attachments });
       providerRef = info.messageId;
     } else if (m.channel === "SMS") {
       provider = "AfricasTalking";

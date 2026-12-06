@@ -50,6 +50,7 @@ export function PosterImage({ p }: { p: Poster }) {
   return (
     <div style={{ width: 1080, height: 1350, display: "flex", flexDirection: "column", background: "#ffffff", fontFamily: "Poppins" }}>
       <div style={{ ...row, flexDirection: "column", alignItems: "center", background: p.dark, color: "#fff", padding: "36px 48px 30px" }}>
+        {/* eslint-disable-next-line @next/next/no-img-element -- next/og renders plain img */}
         {p.logo ? <div style={{ ...row, background: "#fff", borderRadius: 24, padding: 14 }}><img src={dataUrl(p.logo)} width={130} height={130} style={{ objectFit: "contain" }} /></div> : null}
         <div style={{ ...row, fontSize: 52, fontWeight: 800, marginTop: 16, textAlign: "center" }}>{p.name.toUpperCase()}</div>
         {p.motto ? <div style={{ ...row, fontSize: 28, fontStyle: "italic", opacity: 0.85, marginTop: 6 }}>&ldquo;{p.motto}&rdquo;</div> : null}
@@ -61,6 +62,7 @@ export function PosterImage({ p }: { p: Poster }) {
       </div>
       <div style={{ ...row, alignItems: "center", gap: 44, padding: "30px 70px 0" }}>
         <div style={{ ...row, flexDirection: "column", alignItems: "center", background: p.light, borderRadius: 28, padding: 22 }}>
+          {/* eslint-disable-next-line @next/next/no-img-element -- next/og renders plain img */}
           <img src={dataUrl(p.qr)} width={310} height={310} />
           <div style={{ ...row, fontSize: 26, fontWeight: 700, color: p.dark, marginTop: 10 }}>Scan to apply</div>
         </div>

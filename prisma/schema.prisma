@@ -509,6 +509,7 @@ model Student {
   clubs              ClubMember[]
   confirmations      StudentConfirmation[]
   reportIssues       ReportCardIssue[]
+  reportShares       ReportCardShare[]
   idCardIssues       IdCardIssue[]
   /// The student's own signature (private file, category STUDENT_SIGNATURE), printed on the ID card
   signatureFileId    String?
@@ -805,6 +806,7 @@ model Exam {
   components     ExamComponent[]      @relation("CompositeExam")
   usedIn         ExamComponent[]      @relation("ComponentExam")
   reportIssues   ReportCardIssue[]
+  reportShares   ReportCardShare[]
   timetable      ExamTimetableEntry[]
 }
 
@@ -825,6 +827,28 @@ model ExamSet {
 
 /// A printed report card: its QR code holds the random token; scanning opens /verify/<token>, which shows the official
 /// copy (snapshot of what was printed last time) so altered or fake cards are easy to spot.
+/// A private link for a parent to open one report card (sent by email with the PDF attached, or by WhatsApp). Token is random 128-bit.
+model ReportCardShare {
+  id           String    @id @default(cuid())
+  token        String    @unique
+  studentId    String
+  student      Student   @relation(fields: [studentId], references: [id], onDelete: Cascade)
+  examId       String
+  exam         Exam      @relation(fields: [examId], references: [id], onDelete: Cascade)
+  createdAt    DateTime  @default(now())
+  expiresAt    DateTime
+  /// Email outcome of the last send: SENT | FAILED | NOT_CONFIGURED
+  emailTo      String?
+  emailStatus  String?
+  emailError   String?
+  emailedAt    DateTime?
+  openedCount  Int       @default(0)
+  lastOpenedAt DateTime?
+
+  @@unique([studentId, examId])
+  @@index([examId])
+}
+
 model ReportCardIssue {
   id             String    @id @default(cuid())
   token          String    @unique

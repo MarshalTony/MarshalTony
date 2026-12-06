@@ -88,3 +88,7 @@ Students → Add students → **Online applications** (needs *students.manage*).
 ## Email
 
 Email is sent through the school Gmail account (ogezhigh@gmail.com) with a Gmail **app password** (Google Account → Security → 2-Step Verification on → https://myaccount.google.com/apppasswords). The settings live in Vercel → bishop-ogez-smis → Settings → Environments → Production: `SMTP_HOST` smtp.gmail.com, `SMTP_PORT` 587, `SMTP_USER`, `SMTP_FROM`, and `SMTP_PASSWORD` (secret). After changing them, redeploy. Check it any time on **SMS / Email / WhatsApp → Connections → Send test email**. If Google says the password is not accepted, create a new app password and replace `SMTP_PASSWORD`. Gmail allows about 500 emails a day.
+
+## Report cards sent to parents
+
+Report Cards → *Send to parents* (`/report-cards/send`; needs *communication.send* and *reportcards.generate*). Each learner × exam gets one `ReportCardShare` row with a random 128-bit token; the public link `<site>/card/<token>` (no sign-in) renders that one card on demand, works for 120 days (sending again extends it) and counts openings by people who are not signed-in staff (audited OPEN_REPORT_CARD_LINK). Email uses the SMTP settings (PDF attached; every message is in the message log with its real outcome; audited EMAIL_REPORT_CARDS), four cards per server call so each call stays under Vercel's 60-second limit. WhatsApp is click-to-chat from the school's own WhatsApp (free). Deleting a student or the exam removes their links.

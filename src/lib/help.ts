@@ -76,6 +76,16 @@ export const HELP: [RegExp, HelpTopic][] = [
       "Open an exam for Readiness, Results, Analysis and Comments. Exam sets decides which exams count on the report card.",
     ],
   }],
+  [/^\/report-cards\/send/, {
+    title: "Send report cards to parents",
+    steps: [
+      "Choose the report (exam), the class and the stream, then Show.",
+      "By email: press Email N cards. Each main parent with an email gets their own child's card as a PDF, plus a private link. Keep the page open until it says sent.",
+      "By WhatsApp: press the green WhatsApp button beside each parent — WhatsApp opens with the message and the link ready; press Send there.",
+      "Opened shows when a parent has opened the link. Red rows failed — check the parent's email address and press Email again.",
+    ],
+    tips: ["Each link opens only that learner's card and works for 120 days. Sending again extends it.", "The card is made from the latest saved marks each time it is opened, with the same QR code as the printed card.", "Parents without email or phone: add them on the parent's record (Parents & Guardians)."],
+  }],
   [/^\/report-cards/, {
     title: "Print report cards",
     steps: [
@@ -83,7 +93,7 @@ export const HELP: [RegExp, HelpTopic][] = [
       "Press Generate report cards — one PDF opens with every learner's card. Print it double-sided for S1–S4 (2 pages each).",
       "For one learner, search their name under One student.",
     ],
-    tips: ["Progressive report (beside Generate) puts every exam of the term side by side for each learner, with averages, change and a chart.", "Check Readiness first so no marks or comments are missing.", "Every card carries a QR code — anyone can scan it to confirm the card is genuine."],
+    tips: ["Send to parents (beside Generate) emails each parent the card or sends it by WhatsApp.", "Progressive report (beside Generate) puts every exam of the term side by side for each learner, with averages, change and a chart.", "Check Readiness first so no marks or comments are missing.", "Every card carries a QR code — anyone can scan it to confirm the card is genuine."],
   }],
   [/^\/comment-bank/, {
     title: "Comment Bank",
