@@ -6,13 +6,13 @@ import type { ActionResult } from "@/server/action";
 
 export type BulkRow = {
   id: string; admissionNo: string; lastName: string; firstName: string; otherNames: string;
-  gender: "MALE" | "FEMALE"; streamId: string; residence: "DAY" | "BOARDING";
+  gender: "MALE" | "FEMALE"; dateOfBirth: string; streamId: string; residence: "DAY" | "BOARDING";
   linNumber: string; schoolPayCode: string; combinationId: string; houseId: string; electives: string[];
 };
 type Opt = { value: string; label: string };
 
 const same = (a: BulkRow, b: BulkRow) =>
-  a.lastName === b.lastName && a.firstName === b.firstName && a.otherNames === b.otherNames && a.gender === b.gender &&
+  a.lastName === b.lastName && a.firstName === b.firstName && a.otherNames === b.otherNames && a.gender === b.gender && a.dateOfBirth === b.dateOfBirth &&
   a.streamId === b.streamId && a.residence === b.residence && a.linNumber === b.linNumber && a.schoolPayCode === b.schoolPayCode &&
   a.combinationId === b.combinationId && a.houseId === b.houseId && [...a.electives].sort().join() === [...b.electives].sort().join();
 
@@ -107,6 +107,7 @@ export function BulkStudentGrid({
               <th className="p-1.5 text-left">First name</th>
               <th className="p-1.5 text-left">Other</th>
               <th className="p-1.5 text-left">Sex</th>
+              <th className="p-1.5 text-left">Date of birth</th>
               <th className="p-1.5 text-left">Stream</th>
               <th className="p-1.5 text-left">Day/Brd</th>
               <th className="p-1.5 text-left">LIN</th>
@@ -133,6 +134,7 @@ export function BulkStudentGrid({
                   <td className="p-1">
                     <select aria-label="Sex" className={cellSelect} value={r.gender} onChange={(e) => set(r.id, { gender: e.target.value as BulkRow["gender"] })}><option value="MALE">M</option><option value="FEMALE">F</option></select>
                   </td>
+                  <td className="p-1"><input type="date" aria-label="Date of birth" max={new Date().toISOString().slice(0, 10)} className={`${cellInput} w-32 ${!r.dateOfBirth ? "border-amber-400" : ""}`} value={r.dateOfBirth} onChange={(e) => set(r.id, { dateOfBirth: e.target.value })} /></td>
                   <td className="p-1">
                     <select aria-label="Stream" className={cellSelect} value={r.streamId} onChange={(e) => set(r.id, { streamId: e.target.value })}>{streams.map((s) => <option key={s.value} value={s.value}>{s.label}</option>)}</select>
                   </td>

@@ -25,7 +25,7 @@ export default async function BulkStudentsPage({ searchParams }: { searchParams:
   const header = (
     <PageHeader
       title="Bulk edit students"
-      description="Change several students at once: names, sex, stream, day/boarding, LIN, SchoolPay code, house and elective subjects. Changed rows turn yellow; nothing is saved until you press Save."
+      description="Change several students at once: names, sex, date of birth, stream, day/boarding, LIN, SchoolPay code, house and elective subjects. Changed rows turn yellow; nothing is saved until you press Save."
       actions={<Button asChild variant="outline"><Link href="/students">Back to students</Link></Button>}
     />
   );
@@ -71,7 +71,7 @@ export default async function BulkStudentsPage({ searchParams }: { searchParams:
           combinations={combos ? combos.map((c) => ({ value: c.id, label: c.code, subjectIds: c.subjects.map((x) => x.subjectId), category: c.category })) : null}
           rows={students.map((s) => ({
             id: s.id, admissionNo: s.admissionNo, lastName: s.lastName, firstName: s.firstName, otherNames: s.otherNames ?? "",
-            gender: s.gender, streamId: s.streamId, residence: s.residence, linNumber: s.linNumber ?? "", schoolPayCode: s.schoolPayCode ?? "",
+            gender: s.gender, dateOfBirth: s.dateOfBirth ? s.dateOfBirth.toISOString().slice(0, 10) : "", streamId: s.streamId, residence: s.residence, linNumber: s.linNumber ?? "", schoolPayCode: s.schoolPayCode ?? "",
             combinationId: s.combinationId ?? "", houseId: s.houseId ?? "", electives: s.subjects.map((x) => x.subjectId).filter((id) => electiveIds.has(id)),
           }))}
         />

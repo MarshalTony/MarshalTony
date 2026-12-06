@@ -50,9 +50,9 @@ export default async function IdCardCheck({ searchParams }: { searchParams: Prom
   const tree = tab === "students" ? await classTree() : [];
   const depts = tab === "staff" ? await prisma.department.findMany({ orderBy: { name: "asc" } }) : [];
   const cls = tree.find((c) => c.id === classId);
-  const rows: (Row & { name: string; sub: string; place: string; photoHref: string })[] = tab === "students"
+  const rows: (Row & { name: string; sub: string; place: string; photoHref: string; noDob?: boolean; classId?: string })[] = tab === "students"
     ? (await studentCardStatus({ status: "ACTIVE", ...(classId ? { classId } : {}), ...(streamId ? { streamId } : {}) })).map((s) => ({
-      ...s, name: studentName(s), sub: s.admissionNo, place: `${s.schoolClass.code} ${s.stream.name}`, photoHref: `/students/${s.id}`,
+      ...s, name: studentName(s), sub: s.admissionNo, place: `${s.schoolClass.code} ${s.stream.name}`, photoHref: `/students/${s.id}`, noDob: !s.hasDob,
     }))
     : (await staffCardStatus({ status: { in: ["ACTIVE", "ON_LEAVE"] }, ...(departmentId ? { departmentId } : {}) })).map((s) => ({
       ...s, name: `${s.lastName} ${s.firstName}`, sub: s.staffNo, place: s.department?.name ?? s.designation, photoHref: `/staff/${s.id}/edit`,
@@ -61,6 +61,8 @@ export default async function IdCardCheck({ searchParams }: { searchParams: Prom
   const shown = rows.filter((r) => matches(r, show));
   const ready = rows.filter((r) => r.need !== "OK" && r.hasPhoto).length;
   const noPhoto = count("nophoto");
+  // The card prints "Born —" when there is no date of birth (owner 2026-12-06).
+  const noDob = rows.filter((r) => r.noDob && r.need !== "OK").length;
   const qs = (over: Record<string, string | undefined>) => `/students/id-cards?${new URLSearchParams(Object.entries({ tab, show, classId, streamId, departmentId, ...over }).filter(([, v]) => v) as [string, string][])}`;
   const printBase = tab === "students"
     ? `/api/pdf/id-cards?${new URLSearchParams(Object.entries({ need: "1", status: "ACTIVE", classId, streamId }).filter(([, v]) => v) as [string, string][])}`
@@ -129,6 +131,13 @@ export default async function IdCardCheck({ searchParams }: { searchParams: Prom
         </CardContent>
       </Card>
 
+      {tab === "students" && noDob > 0 && (
+        <Alert tone="warn" className="mb-4">
+          <b>{noDob}</b> {noDob === 1 ? "student who needs a card has" : "students who need a card have"} <b>no date of birth</b> — {noDob === 1 ? "the card" : "their cards"} would print “Born —”.{" "}
+          {cls ? <Link className="font-medium underline" href={`/students/bulk?classId=${cls.id}`}>Add the dates in Bulk edit for {cls.name}</Link> : <>Choose a class above, then add the dates in Bulk edit.</>}
+        </Alert>
+      )}
+
       <nav aria-label="Show" className="mb-3 flex flex-wrap gap-1.5">
         {SHOW.map((t) => {
           const on = show === t.value;
@@ -148,7 +157,7 @@ export default async function IdCardCheck({ searchParams }: { searchParams: Prom
           {shown.map((r, i) => (
             <TR key={r.id}>
               <TD className="text-slate-400">{i + 1}</TD>
-              <TD><Link href={tab === "students" ? `/students/${r.id}` : `/staff/${r.id}`} className="font-medium hover:underline">{r.name}</Link><span className="block font-mono text-xs text-slate-500">{r.sub}</span></TD>
+              <TD><Link href={tab === "students" ? `/students/${r.id}` : `/staff/${r.id}`} className="font-medium hover:underline">{r.name}</Link><span className="block font-mono text-xs text-slate-500">{r.sub}</span>{r.noDob && <span className="block text-xs text-amber-700">No date of birth</span>}</TD>
               <TD>{r.place}</TD>
               <TD>{r.hasPhoto ? <CheckCircle2 className="h-5 w-5 text-emerald-600" aria-label="Has a photo" /> : <Link href={r.photoHref} className="inline-flex items-center gap-1 text-sm text-red-700 underline"><XCircle className="h-4 w-4" />Add photo</Link>}</TD>
               <TD className="text-sm">{cardText(r)}</TD>

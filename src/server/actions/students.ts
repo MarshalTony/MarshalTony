@@ -340,6 +340,7 @@ const bulkRow = z.object({
   firstName: z.string().trim().min(1, "First name is required").max(60),
   otherNames: z.string().trim().max(60).optional().default(""),
   gender: z.enum(["MALE", "FEMALE"]),
+  dateOfBirth: z.union([z.literal(""), z.string().regex(/^\d{4}-\d{2}-\d{2}$/, "Invalid date of birth")]).optional().default(""),
   streamId: zs.id(),
   residence: z.enum(["DAY", "BOARDING"]),
   linNumber: z.string().trim().max(30).optional().default(""),
@@ -350,7 +351,7 @@ const bulkRow = z.object({
 });
 
 /**
- * Bulk edit of one class (Students → Bulk edit): names, gender, stream, day/boarding, LIN, SchoolPay code,
+ * Bulk edit of one class (Students → Bulk edit): names, gender, date of birth, stream, day/boarding, LIN, SchoolPay code,
  * A-Level combination and elective subjects for the current year. Only the rows the page marks as changed are sent.
  * Compulsory subjects are never touched. Stream changes also update the current-year enrollment (as Transfer stream).
  */
@@ -396,11 +397,14 @@ export const bulkUpdateStudents = action(
 
         // S5–S6: the stream follows the combination's category when a stream holds it.
         if (cls.level === "A_LEVEL" && combinationId) r.streamId = pickStream(cls.streams, comboCategory.get(combinationId), r.streamId) ?? r.streamId;
+        const dob = r.dateOfBirth ? new Date(`${r.dateOfBirth}T00:00:00.000Z`) : null;
+        if (dob && (Number.isNaN(dob.getTime()) || dob > new Date() || dob.getUTCFullYear() < 1950)) throw new UserError(`${who}: check the date of birth.`);
         const data = {
-          lastName: r.lastName, firstName: r.firstName, otherNames: r.otherNames || null, gender: r.gender, residence: r.residence,
+          lastName: r.lastName, firstName: r.firstName, otherNames: r.otherNames || null, gender: r.gender, residence: r.residence, dateOfBirth: dob,
           linNumber: r.linNumber || null, schoolPayCode: r.schoolPayCode || null, combinationId, houseId: r.houseId || null,
         };
-        const changed = (Object.keys(data) as (keyof typeof data)[]).filter((k) => String(b[k] ?? "") !== String(data[k] ?? ""));
+        const str = (v: unknown) => (v instanceof Date ? v.toISOString().slice(0, 10) : String(v ?? ""));
+        const changed = (Object.keys(data) as (keyof typeof data)[]).filter((k) => str(b[k]) !== str(data[k]));
         const streamChanged = r.streamId !== b.streamId;
         const had = new Set(b.subjects.map((s) => s.subjectId).filter((id) => electiveIds.has(id)));
         const want = new Set(r.electives);

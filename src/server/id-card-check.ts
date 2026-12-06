@@ -12,13 +12,13 @@ export async function studentCardStatus(where: Prisma.StudentWhereInput) {
   const rows = await prisma.student.findMany({
     where,
     select: {
-      id: true, firstName: true, lastName: true, otherNames: true, admissionNo: true, photoFileId: true, signatureFileId: true,
+      id: true, firstName: true, lastName: true, otherNames: true, admissionNo: true, photoFileId: true, signatureFileId: true, dateOfBirth: true, classId: true,
       schoolClass: { select: { code: true, order: true } }, stream: { select: { name: true } },
       idCardIssues: { select: cardSelect },
     },
     orderBy: [{ schoolClass: { order: "asc" } }, { stream: { name: "asc" } }, { lastName: "asc" }, { firstName: "asc" }],
   });
-  return rows.map((s) => ({ ...s, ...cardNeed(s.idCardIssues as CardRow[], today), hasPhoto: !!s.photoFileId }));
+  return rows.map((s) => ({ ...s, ...cardNeed(s.idCardIssues as CardRow[], today), hasPhoto: !!s.photoFileId, hasDob: !!s.dateOfBirth }));
 }
 
 export async function staffCardStatus(where: Prisma.StaffWhereInput) {
