@@ -2,6 +2,7 @@ import { describe, expect, it } from "vitest";
 import { prisma } from "@/lib/db";
 import { saveMarks } from "@/server/exams/marks";
 import { generateResults } from "@/server/exams/results";
+import { ensureFreshResults } from "@/server/exams/approval";
 import { emailCards, ensureShares, sendList } from "@/server/report-shares";
 import { GET as openCard } from "@/app/card/[token]/route";
 import { adminUser, currentYearAndTerm, student, testClass } from "./helpers";
@@ -39,6 +40,14 @@ describe("sending report cards to parents", async () => {
     expect(r.parent?.relationship).toBe("Mother");
     expect(r.parent?.email).toBe("parent@example.com");
     expect(rows.find((x) => x.studentId === noEmail.id)!.parent?.email).toBeNull();
+  });
+
+  it("learners added after the results were made appear once the results are refreshed", async () => {
+    const late = await mk(null);
+    expect((await sendList(exam.id, { streamId: A.id })).some((r) => r.studentId === late.id)).toBe(false);
+    expect(await ensureFreshResults(exam.id)).toBe(true);
+    expect((await sendList(exam.id, { streamId: A.id })).some((r) => r.studentId === late.id)).toBe(true);
+    expect(await ensureFreshResults(exam.id)).toBe(false); // nothing changed since
   });
 
   it("emails only parents with an email and records the outcome (never 'sent' without a provider)", async () => {

@@ -4,7 +4,7 @@ Loaded automatically into every Claude Code session (and kept across context com
 **Keep it current:** after each feature, update "Feature inventory", "Live data state" and "Pending"
 in the same commit. No secrets here (no passwords, keys or connection strings).
 
-_Last updated: 2026-12-06 — date of birth in Bulk edit + "no date of birth" warning on ID card check._
+_Last updated: 2026-12-07 — results refresh when learners are added/changed (send page listed only 1 learner)._
 
 ## 1. What this is
 
@@ -61,7 +61,7 @@ See `docs/ARCHITECTURE.md`, `docs/SECURITY.md`, `docs/DEPLOYMENT.md`, `docs/API.
 - Dev server: `npx next dev -p 3000`. Demo data: `npm run db:demo` (demo users and their password are in `prisma/demo-data.ts`;
   `teacher1` = Okello Peter, class teacher of S1 A, English everywhere; also `bursar`, `librarian`).
   Local admin password can be reset with a bcrypt update in a scratch script (never commit it).
-- Checks before every commit: `npx tsc --noEmit`, `npx next lint`, `npx vitest run` (214 tests at last count:
+- Checks before every commit: `npx tsc --noEmit`, `npx next lint`, `npx vitest run` (215 tests at last count:
   unit in `tests/unit`, DB integration in `tests/integration`). Acceptance suite: `npm run test:acceptance`.
 - Browser verification with Playwright (pre-installed; `require('playwright')`), scripts kept in the scratchpad
   (they are not in the repo). Log in, drive the page, save PDFs and render them with `pdftoppm`/`pdftotext` to check.
@@ -102,7 +102,7 @@ Migrations (all additive after init): `init`, `financial_immutability`, `subject
   The card grades the **term average**; exam results/rankings grade that exam alone. Switch `reportTemplate.aLevelPapers` (default on).
 - **No DOS approval of marks** (Settings switch `reportTemplate.requireMarksApproval`, default off): saved marks count at once.
 - **Examinations are always open for marks entry** — no open/close; only Publish/Unpublish (visibility to parents/students). New exams start `OPEN`.
-- Printing report cards refreshes results automatically when marks changed (`ensureFreshResults`).
+- Printing report cards refreshes results automatically when marks changed **or learners were enrolled / changed since** (`ensureFreshResults`: new Enrollment in the exam's year+classes or Student.updatedAt after `resultsGeneratedAt`; bug 2026-12-07: results made 29 Nov before the import listed 1 learner on Send to parents). The Send page refreshes first too.
 - **Teachers only see/enter their allocated subjects & streams**; the admin/DOS picks the **teacher first** (Teacher → Class → Subject → Term → Year) so the right subject teacher prints on the card.
 - **Averages for analysis and comments = average across ALL subjects** as printed on the card (`src/server/exams/report-scores.ts`: CBC subject totals for every O-Level exam, subject % for A-Level).
 - Report Cards page: Year → Term → Report (exam) → Class → Stream → Generate; or One student (search). Classes not in the exam are shown as such (fix by **Edit** on the exam).

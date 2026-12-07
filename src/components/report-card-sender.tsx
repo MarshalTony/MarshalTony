@@ -97,7 +97,7 @@ export function ReportCardSender({ examId, examLabel, school, emailReady, days, 
                   <Button type="button" variant="outline" size="sm" onClick={() => { stop.current = true; }}><Square />Stop</Button>
                 </>
               ) : (
-                <Button type="button" onClick={sendAll} disabled={!toSend.length}><Mail />{toSend.length ? `Email ${toSend.length} card${toSend.length === 1 ? "" : "s"}` : "All cards emailed"}</Button>
+                <Button type="button" onClick={sendAll} disabled={!toSend.length}><Mail />{toSend.length ? `Email ${toSend.length} card${toSend.length === 1 ? "" : "s"}` : withEmail.length ? "All cards emailed" : "No parent emails yet"}</Button>
               )}
               <label className="flex items-center gap-2 text-sm"><input type="checkbox" checked={again} onChange={(e) => setAgain(e.target.checked)} disabled={!!busy} />Also send again to parents already emailed</label>
             </div>

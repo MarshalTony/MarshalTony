@@ -7,6 +7,7 @@ import { classTree } from "@/server/queries/lookups";
 import { channelConfigured } from "@/server/messaging";
 import { ensureShares, examLabel, sendList } from "@/server/report-shares";
 import { siteUrl } from "@/server/reports/verify";
+import { ensureFreshResults } from "@/server/exams/approval";
 import { PageHeader, Alert } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import { ReportCardSender } from "@/components/report-card-sender";
@@ -35,6 +36,8 @@ export default async function SendReportCards({ searchParams }: { searchParams: 
   const cls = classes.find((c) => c.id === classId);
   const allowed = can(user, "reportcards.generate");
   const ready = !!exam && !!cls && allowed;
+  // Include learners added or marks saved since the results were last made (same as Generate report cards).
+  if (ready) await ensureFreshResults(exam!.id);
   let rows = ready ? await sendList(exam!.id, { classId: cls!.id, streamId: streamId || null }) : [];
   // Make the private links for this list (once; the same link is reused every time).
   if (ready && rows.some((r) => !r.share)) {
