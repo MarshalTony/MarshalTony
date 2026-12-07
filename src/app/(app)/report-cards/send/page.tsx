@@ -38,6 +38,8 @@ export default async function SendReportCards({ searchParams }: { searchParams: 
   const ready = !!exam && !!cls && allowed;
   // Include learners added or marks saved since the results were last made (same as Generate report cards).
   if (ready) await ensureFreshResults(exam!.id);
+  const streamName = streamId ? cls?.streams.find((x) => x.id === streamId)?.name ?? null : null;
+  const activeHere = ready ? await prisma.student.count({ where: { classId: cls!.id, status: "ACTIVE", ...(streamId ? { streamId } : {}) } }) : 0;
   let rows = ready ? await sendList(exam!.id, { classId: cls!.id, streamId: streamId || null }) : [];
   // Make the private links for this list (once; the same link is reused every time).
   if (ready && rows.some((r) => !r.share)) {
@@ -72,7 +74,9 @@ export default async function SendReportCards({ searchParams }: { searchParams: 
       {exams.length > 0 && !ready && allowed && <Alert>Choose the report and the class (and stream), then Show.</Alert>}
       {ready && (
         rows.length === 0
-          ? <Alert>No results for this class in {exam!.name}. Open Examinations → the exam → Results and generate them first.</Alert>
+          ? (activeHere === 0
+              ? <Alert tone="warn">There are no active learners in {cls!.name}{streamName ? ` ${streamName}` : ""}{streamName ? ` — the ${cls!.name} learners are in other streams. Choose another stream, or All streams.` : "."}</Alert>
+              : <Alert>No results for {cls!.name}{streamName ? ` ${streamName}` : ""} in {exam!.name}. Open Examinations → the exam → Results and generate them first.</Alert>)
           : <ReportCardSender
               key={`${exam!.id}:${cls!.id}:${streamId ?? ""}`}
               examId={exam!.id} examLabel={examLabel(exam!)} school={school.name} emailReady={channelConfigured("EMAIL")} days={SHARE_DAYS}
