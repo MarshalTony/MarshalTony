@@ -4,7 +4,8 @@ import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { Check, Mail, MessageCircle, Square, Eye } from "lucide-react";
 import { emailReportCards } from "@/server/actions/report-shares";
-import { EMAIL_BATCH, SHARE_TEMPLATES, emailState, shareMessage } from "@/lib/report-share";
+import { EMAIL_BATCH, SHARE_TEMPLATES, cardFileName, emailState, shareMessage } from "@/lib/report-share";
+import { SharePdfButton, useCanShareFiles } from "./share-pdf-button";
 import { greetName, waLink } from "@/lib/whatsapp";
 import { fmtDateTime } from "@/lib/utils";
 import { Button } from "./ui/button";
@@ -36,6 +37,7 @@ export function ReportCardSender({ examId, examLabel, school, emailReady, days, 
   const stop = React.useRef(false);
   const [text, setText] = React.useState<string>(SHARE_TEMPLATES.whatsapp);
   const [opened, setOpened] = React.useState<Record<string, boolean>>({});
+  const canShareFiles = useCanShareFiles();
   const storeKey = `smis-wa-card:${examId}`;
   React.useEffect(() => { try { setOpened(JSON.parse(localStorage.getItem(storeKey) ?? "{}")); } catch { /* private mode */ } }, [storeKey]);
   const markOpened = (k: string) => setOpened((d) => { const n = { ...d, [k]: true }; try { localStorage.setItem(storeKey, JSON.stringify(n)); } catch { /* ignore */ } return n; });
@@ -119,6 +121,7 @@ export function ReportCardSender({ examId, examLabel, school, emailReady, days, 
       <div className="rounded-lg border border-slate-200 bg-white p-4">
         <h2 className="mb-1 flex items-center gap-2 font-semibold"><MessageCircle className="h-4 w-4 text-emerald-600" />By WhatsApp (a private link that opens the card)</h2>
         <p className="mb-2 text-sm text-slate-600">Each button opens WhatsApp with the message ready for that parent — press Send in WhatsApp. Use the school&apos;s WhatsApp on this phone or computer. Links work for {days} days and only open that one learner&apos;s card.</p>
+        <p className="mb-2 text-sm text-slate-600"><b>Send the PDF itself:</b> on a phone, <i>Share PDF</i> opens the share menu with the card attached — choose WhatsApp, then the parent&apos;s chat, and press Send.{!canShareFiles && " (This browser cannot share files — use the school phone, or Download PDF and attach it in WhatsApp.)"}</p>
         <textarea value={text} onChange={(e) => setText(e.target.value)} rows={3} aria-label="WhatsApp message" className="w-full rounded-md border border-slate-300 p-2 text-base sm:text-sm" />
         <p className="mt-1 text-xs text-slate-500">Blanks: <code>{"{parent}"}</code> <code>{"{first}"}</code> <code>{"{student}"}</code> <code>{"{class}"}</code> <code>{"{exam}"}</code> <code>{"{school}"}</code> <code>{"{link}"}</code>{!text.includes("{link}") && <b className="ml-2 text-red-700">Keep {"{link}"} in the message, or parents get no card.</b>}</p>
       </div>
@@ -149,6 +152,8 @@ export function ReportCardSender({ examId, examLabel, school, emailReady, days, 
                         {opened[r.studentId] ? <Check className="h-4 w-4" /> : <MessageCircle className="h-4 w-4" />}{opened[r.studentId] ? "Opened" : "WhatsApp"}
                       </a>
                     ) : <span className="text-xs text-slate-400">{r.parent?.phone ? "Phone not usable" : "No phone"}</span>}
+                    {r.link && <div className="mt-1.5"><SharePdfButton url={r.link} fileName={cardFileName(r.name, examLabel)} canShare={canShareFiles}
+                      text={`Dear ${greetName(r.parent?.name)}, here is ${r.first}'s report card for ${examLabel} (${r.cls}) from ${school}.`} onShared={() => markOpened(`pdf:${r.studentId}`)} shared={!!opened[`pdf:${r.studentId}`]} /></div>}
                   </td>
                   <td className="px-3 py-2 text-xs">
                     {r.openedCount > 0 ? <span className="text-emerald-700"><Eye className="mr-1 inline h-3.5 w-3.5" />{r.openedCount}×<span className="block text-slate-500">{fmtDateTime(r.lastOpenedAt)}</span></span> : <span className="text-slate-400">—</span>}
