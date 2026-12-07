@@ -11,7 +11,7 @@ const quickRow = z.object({
   lastName: z.string().max(60).default(""), firstName: z.string().max(60).default(""), otherNames: z.string().max(60).default(""),
   gender: z.string().max(10).default(""), residence: z.string().max(12).default(""), dateOfBirth: z.string().max(12).default(""),
   linNumber: z.string().max(30).default(""), houseId: z.string().max(40).default(""), combinationId: z.string().max(40).default(""),
-  guardianName: z.string().max(120).default(""), guardianPhone: z.string().max(20).default(""),
+  guardianName: z.string().max(120).default(""), guardianPhone: z.string().max(20).default(""), guardianEmail: z.string().max(120).default(""),
 });
 
 /**
@@ -71,7 +71,8 @@ export const quickRegisterStudents = action(
         if (subjectIds.length) await tx.studentSubject.createMany({ data: subjectIds.map((subjectId) => ({ studentId: s.id, subjectId, academicYearId: year.id })) });
         if (r.guardianName && r.guardianPhone) {
           const g = (await tx.guardian.findFirst({ where: { phone: r.guardianPhone, fullName: { equals: r.guardianName, mode: "insensitive" } } }))
-            ?? (await tx.guardian.create({ data: { fullName: r.guardianName, phone: r.guardianPhone } }));
+            ?? (await tx.guardian.create({ data: { fullName: r.guardianName, phone: r.guardianPhone, email: r.guardianEmail || null } }));
+          if (r.guardianEmail && !g.email) await tx.guardian.update({ where: { id: g.id }, data: { email: r.guardianEmail } });
           await tx.studentGuardian.create({ data: { studentId: s.id, guardianId: g.id, relationship: "Parent", isPrimary: true } });
         }
         out.push(admissionNo);

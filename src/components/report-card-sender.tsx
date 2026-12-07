@@ -1,5 +1,6 @@
 "use client";
 import * as React from "react";
+import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { Check, Mail, MessageCircle, Square, Eye } from "lucide-react";
 import { emailReportCards } from "@/server/actions/report-shares";
@@ -22,8 +23,10 @@ const STATE_CLASS = { NO_EMAIL: "text-slate-400", NOT_SENT: "text-slate-600", SE
  * Email the cards a few at a time (each call renders and sends EMAIL_BATCH cards) with progress and Stop;
  * WhatsApp: one button per parent with the private link in the message (sent from the school's own WhatsApp).
  */
-export function ReportCardSender({ examId, examLabel, school, emailReady, days, rows: initial }: {
+export function ReportCardSender({ examId, examLabel, school, emailReady, days, rows: initial, contactsHref = null }: {
   examId: string; examLabel: string; school: string; emailReady: boolean; days: number; rows: Row[];
+  /** Parent contacts page for this class (when the user may edit parents). */
+  contactsHref?: string | null;
 }) {
   const router = useRouter();
   const [rows, setRows] = React.useState(initial);
@@ -102,10 +105,16 @@ export function ReportCardSender({ examId, examLabel, school, emailReady, days, 
               <label className="flex items-center gap-2 text-sm"><input type="checkbox" checked={again} onChange={(e) => setAgain(e.target.checked)} disabled={!!busy} />Also send again to parents already emailed</label>
             </div>
             {note && <p className="mt-2 text-sm text-slate-700">{note}</p>}
-            {withEmail.length < rows.length && <p className="mt-2 text-xs text-slate-500">{rows.length - withEmail.length} parent(s) have no email address — use WhatsApp for them, or add the email on the parent&apos;s record.</p>}
+            {withEmail.length < rows.length && <p className="mt-2 text-xs text-slate-500">{rows.length - withEmail.length} parent(s) have no email address — use WhatsApp for them, or add their emails.</p>}
           </>
         )}
       </div>
+      {(withEmail.length < rows.length || rows.some((r) => !r.parent?.phone)) && (
+        <p className="rounded-lg border border-amber-200 bg-amber-50 px-3 py-2 text-sm text-amber-900">
+          {rows.filter((r) => !r.parent).length} learner(s) have no parent recorded, {rows.filter((r) => !r.parent?.email).length} no parent email.{" "}
+          {contactsHref ? <Link className="font-medium text-brand-700 underline" href={contactsHref}>Add parents&apos; phones and emails for this class</Link> : "Ask the office to add the parents' phones and emails (Students → Manage → Parent contacts)."}
+        </p>
+      )}
 
       <div className="rounded-lg border border-slate-200 bg-white p-4">
         <h2 className="mb-1 flex items-center gap-2 font-semibold"><MessageCircle className="h-4 w-4 text-emerald-600" />By WhatsApp (a private link that opens the card)</h2>

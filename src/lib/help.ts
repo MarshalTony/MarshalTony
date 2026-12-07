@@ -151,6 +151,14 @@ export const HELP: [RegExp, HelpTopic][] = [
     title: "Student signatures (for ID cards)",
     steps: ["Choose the class and stream.", "The learner signs on the pad (or take a photo of a signature on white paper).", "Press Save & next — the next learner without a signature comes up."],
   }],
+  [/^\/students\/parents/, {
+    title: "Parent contacts",
+    steps: [
+      "Choose the class (and stream).",
+      "Type each learner's main parent: name, relationship, phone and email. Use the chip No email to see only those still missing.",
+      "Press Save — only the yellow (changed) rows are saved. Report cards are emailed to this email, WhatsApp goes to this phone.",
+    ],
+  }],
   [/^\/students\/bulk/, {
     title: "Bulk edit",
     steps: ["Filter the class, change cells directly in the table (subjects, house, day/boarding…).", "Press Save changes — only the changed rows are saved."],

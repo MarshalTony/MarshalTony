@@ -33,7 +33,7 @@ export default async function StudentProfile({ params, searchParams }: { params:
       clubs: { include: { club: true }, orderBy: { club: { name: "asc" } } },
       confirmations: { where: { term: { isCurrent: true } }, include: { term: true } },
       idCardIssues: { orderBy: { firstIssuedAt: "desc" } },
-      guardians: { include: { guardian: { include: { user: true } } } },
+      guardians: { include: { guardian: { include: { user: true, _count: { select: { students: true } } } } } },
       enrollments: { include: { academicYear: true, schoolClass: true, stream: true }, orderBy: { academicYear: { startDate: "desc" } } },
     },
   });
@@ -228,6 +228,12 @@ export default async function StudentProfile({ params, searchParams }: { params:
                   <p className="text-xs text-slate-500">Portal: {g.guardian.user ? g.guardian.user.username : "no account"}</p>
                   {can(user, "guardians.manage") && (
                     <div className="mt-2 flex flex-wrap gap-1">
+                      <FormDialog trigger="Edit" title="Edit parent / guardian" action={saveGuardian} triggerSize="sm" triggerVariant="outline">
+                        <input type="hidden" name="id" value={g.guardianId} />
+                        <input type="hidden" name="studentId" value={s.id} />
+                        <GuardianFields g={g.guardian} relationship={g.relationship} isPrimary={g.isPrimary} />
+                        {g.guardian._count.students > 1 && <p className="text-xs text-slate-500">This parent is linked to {g.guardian._count.students} learners — the change applies to all of them.</p>}
+                      </FormDialog>
                       {!g.guardian.userId && <ConfirmAction action={createGuardianAccount} fields={{ guardianId: g.guardianId }} label="Create portal account" variant="secondary" />}
                       <ConfirmAction action={unlinkGuardian} fields={{ studentId: s.id, guardianId: g.guardianId }} label="Unlink" confirm="Unlink this guardian from the student?" />
                     </div>
@@ -262,18 +268,20 @@ export default async function StudentProfile({ params, searchParams }: { params:
   );
 }
 
-function GuardianFields() {
+type GuardianValues = { fullName: string; phone: string; altPhone: string | null; email: string | null; occupation: string | null; address: string | null; nationalId: string | null };
+function GuardianFields({ g, relationship, isPrimary }: { g?: GuardianValues; relationship?: string; isPrimary?: boolean } = {}) {
   return (
     <>
-      <TextField label="Full name" name="fullName" required />
+      <TextField label="Full name" name="fullName" required defaultValue={g?.fullName ?? ""} />
       <Grid>
-        <TextField label="Telephone" name="phone" required />
-        <TextField label="Alternative phone" name="altPhone" />
-        <TextField label="Email" name="email" type="email" />
-        <TextField label="Occupation" name="occupation" />
+        <TextField label="Telephone" name="phone" required defaultValue={g?.phone ?? ""} />
+        <TextField label="Alternative phone" name="altPhone" defaultValue={g?.altPhone ?? ""} />
+        <TextField label="Email" name="email" type="email" defaultValue={g?.email ?? ""} />
+        <TextField label="Occupation" name="occupation" defaultValue={g?.occupation ?? ""} />
       </Grid>
-      <SelectField label="Relationship" name="relationship" required options={["Father", "Mother", "Guardian", "Sponsor", "Other"].map((r) => ({ value: r, label: r }))} />
-      <CheckboxField name="isPrimary" label="Primary contact" />
+      {g && <><input type="hidden" name="address" value={g.address ?? ""} /><input type="hidden" name="nationalId" value={g.nationalId ?? ""} /></>}
+      <SelectField label="Relationship" name="relationship" required defaultValue={relationship} options={[...new Set(["Father", "Mother", "Guardian", "Sponsor", "Other", ...(relationship ? [relationship] : [])])].map((r) => ({ value: r, label: r }))} />
+      <CheckboxField name="isPrimary" label="Primary contact" defaultChecked={isPrimary} />
     </>
   );
 }

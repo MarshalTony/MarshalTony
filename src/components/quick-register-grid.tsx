@@ -6,20 +6,20 @@ import { QUICK_COLUMNS, parsePasted, parseResidence, parseSex, type QuickRow } f
 import type { ActionResult } from "@/server/action";
 
 type Opt = { value: string; label: string };
-const blank = (): QuickRow => ({ lastName: "", firstName: "", otherNames: "", gender: "", residence: "", dateOfBirth: "", linNumber: "", houseId: "", combinationId: "", guardianName: "", guardianPhone: "" });
+const blank = (): QuickRow => ({ lastName: "", firstName: "", otherNames: "", gender: "", residence: "", dateOfBirth: "", linNumber: "", houseId: "", combinationId: "", guardianName: "", guardianPhone: "", guardianEmail: "" });
 const many = (n: number) => Array.from({ length: n }, blank);
 const cell = "h-7 w-full min-w-0 rounded border border-slate-300 px-1.5 text-xs focus:border-brand-500 focus:outline-none";
 const sel = "h-7 rounded border border-slate-300 bg-white px-1 text-xs";
 
 const HEAD: Record<(typeof QUICK_COLUMNS)[number], string> = {
   lastName: "Surname *", firstName: "First name *", otherNames: "Other names", gender: "Sex *", residence: "Day/Brd",
-  dateOfBirth: "Date of birth", linNumber: "LIN", guardianName: "Parent name", guardianPhone: "Parent phone",
+  dateOfBirth: "Date of birth", linNumber: "LIN", guardianName: "Parent name", guardianPhone: "Parent phone", guardianEmail: "Parent email",
 };
 
 /**
  * Grid for registering many students of one class at once. Type, or copy cells from Excel and paste into any cell:
  * the block fills the rows and columns from there (columns in this order: Surname, First name, Other names, Sex,
- * Day/Boarding, Date of birth, LIN, Parent name, Parent phone).
+ * Day/Boarding, Date of birth, LIN, Parent name, Parent phone, Parent email).
  */
 export function QuickRegisterGrid({
   action, classId, streamId, houses, combinations, today,
@@ -74,7 +74,7 @@ export function QuickRegisterGrid({
       </div>
       <div className="flex flex-wrap items-center gap-3 text-sm text-slate-600">
         <span><b>{filled.length}</b> student{filled.length === 1 ? "" : "s"} to register</span>
-        <span className="text-xs text-slate-500">Tip: copy the columns from Excel (Surname, First name, Other names, Sex, Day/Boarding, Date of birth, LIN, Parent name, Parent phone) and paste into the first Surname cell.</span>
+        <span className="text-xs text-slate-500">Tip: copy the columns from Excel (Surname, First name, Other names, Sex, Day/Boarding, Date of birth, LIN, Parent name, Parent phone, Parent email) and paste into the first Surname cell.</span>
         <span className="ml-auto flex gap-2">
           <Button type="button" size="sm" variant="outline" onClick={() => setRows((rs) => [...rs, ...many(10)])}>Add 10 rows</Button>
           <Button type="button" size="sm" variant="outline" disabled={!filled.length} onClick={() => setRows(many(10))}>Clear</Button>
@@ -110,7 +110,7 @@ export function QuickRegisterGrid({
                     ) : (
                       <input
                         aria-label={`Row ${i + 1} ${HEAD[k].replace(" *", "")}`}
-                        className={`${cell} ${k === "lastName" || k === "firstName" || k === "guardianName" ? "w-28" : k === "dateOfBirth" ? "w-24" : "w-24"}`}
+                        className={`${cell} ${k === "lastName" || k === "firstName" || k === "guardianName" || k === "guardianEmail" ? "w-28" : k === "dateOfBirth" ? "w-24" : "w-24"}`}
                         placeholder={k === "dateOfBirth" ? "DD/MM/YYYY" : k === "guardianPhone" ? "07…" : ""}
                         value={r[k]} onChange={(e) => set(i, { [k]: e.target.value })} onPaste={(e) => paste(e, i, c)}
                       />

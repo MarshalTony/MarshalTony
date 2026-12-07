@@ -12,6 +12,7 @@ import { aLevelProblems } from "@/lib/alevel";
 import { classSubjectStatus } from "../class-subjects";
 import { moveToStream, streamForCombination } from "../combination-stream";
 import { pickStream } from "@/lib/combination-stream";
+import { contactRowSchema, saveParentContacts as saveContacts } from "../parent-contacts";
 
 const studentFields = {
   admissionNo: upperOpt(30),
@@ -545,5 +546,18 @@ export const fixMissingEnrollments = action(
     if (list.length) await prisma.enrollment.createMany({ data: list.map((s) => ({ studentId: s.id, academicYearId: year.id, classId: s.classId, streamId: s.streamId })), skipDuplicates: true });
     await audit(user.id, "DATA_FIX_ENROLMENTS", "Student", null, { created: list.length, year: year.name });
     return { ok: true, message: `${list.length} enrolment record(s) created for ${year.name}.` };
+  },
+);
+
+/** Students → Manage → Parent contacts: main parent's name, phone, email for a whole class (JSON rows, only changed ones). */
+export const saveParentContacts = action(
+  { permission: "guardians.manage", revalidate: "/students", schema: z.object({ rows: z.string().max(1_000_000) }) },
+  async ({ rows: raw }, user) => {
+    let parsed: unknown;
+    try { parsed = JSON.parse(raw); } catch { throw new UserError("Could not read the changes. Reload the page and try again."); }
+    const rows = z.array(contactRowSchema).max(1000).parse(parsed);
+    if (!rows.length) return { ok: true, message: "No changes to save." };
+    const { updated, added } = await saveContacts(rows, user.id);
+    return { ok: true, message: `Saved: ${updated} parent${updated === 1 ? "" : "s"} updated${added ? `, ${added} added` : ""}.` };
   },
 );

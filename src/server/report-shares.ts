@@ -9,6 +9,7 @@ import { renderReportCards } from "./reports/report-card";
 import { ensureFreshResults } from "./exams/approval";
 import { sendMessage } from "./messaging";
 import { getSchool } from "./school";
+import { MAIN_PARENT_ORDER } from "./parent-contacts";
 
 /**
  * One private link per learner × exam (created when first needed). A link that has expired is given a new
@@ -41,7 +42,7 @@ export async function sendList(examId: string, where: { classId?: string | null;
       select: {
         id: true, firstName: true, lastName: true, otherNames: true, admissionNo: true,
         schoolClass: { select: { code: true, order: true } }, stream: { select: { name: true } },
-        guardians: { orderBy: { isPrimary: "desc" }, take: 1, select: { relationship: true, guardian: { select: { id: true, fullName: true, phone: true, email: true } } } },
+        guardians: { orderBy: MAIN_PARENT_ORDER, take: 1, select: { relationship: true, guardian: { select: { id: true, fullName: true, phone: true, email: true } } } },
       },
       orderBy: [{ schoolClass: { order: "asc" } }, { stream: { name: "asc" } }, { lastName: "asc" }, { firstName: "asc" }],
     }),
@@ -77,7 +78,7 @@ export async function emailCards(examId: string, studentIds: string[], user: { i
     prisma.student.findMany({
       where: { id: { in: studentIds } },
       select: { id: true, firstName: true, lastName: true, otherNames: true, schoolClass: { select: { code: true } }, stream: { select: { name: true } },
-        guardians: { orderBy: { isPrimary: "desc" }, take: 1, select: { guardian: { select: { fullName: true, email: true } } } } },
+        guardians: { orderBy: MAIN_PARENT_ORDER, take: 1, select: { guardian: { select: { fullName: true, email: true } } } } },
     }),
   ]);
   const label = examLabel(exam);

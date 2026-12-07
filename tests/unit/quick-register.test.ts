@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
 import { normaliseQuickRow, parseDob, parsePasted, parseResidence, parseSex, quickRowProblems, type QuickRow } from "@/lib/quick-register";
 
-const row = (p: Partial<QuickRow>): QuickRow => normaliseQuickRow({ lastName: "", firstName: "", otherNames: "", gender: "", residence: "", dateOfBirth: "", linNumber: "", houseId: "", combinationId: "", guardianName: "", guardianPhone: "", ...p });
+const row = (p: Partial<QuickRow>): QuickRow => normaliseQuickRow({ lastName: "", firstName: "", otherNames: "", gender: "", residence: "", dateOfBirth: "", linNumber: "", houseId: "", combinationId: "", guardianName: "", guardianPhone: "", guardianEmail: "", ...p });
 const opts = { aLevel: false, houseIds: new Set(["h1"]), combinationIds: new Set<string>(), existing: [{ firstName: "Peter", lastName: "Okello", admissionNo: "BOHS/2026/0001" }], today: new Date("2026-11-22") };
 
 describe("quick registration", () => {

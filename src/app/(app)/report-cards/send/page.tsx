@@ -76,6 +76,7 @@ export default async function SendReportCards({ searchParams }: { searchParams: 
           : <ReportCardSender
               key={`${exam!.id}:${cls!.id}:${streamId ?? ""}`}
               examId={exam!.id} examLabel={examLabel(exam!)} school={school.name} emailReady={channelConfigured("EMAIL")} days={SHARE_DAYS}
+              contactsHref={can(user, "guardians.manage") ? `/students/parents?classId=${cls!.id}${streamId ? `&streamId=${streamId}` : ""}&back=${encodeURIComponent(`/report-cards/send?examId=${exam!.id}&classId=${cls!.id}${streamId ? `&streamId=${streamId}` : ""}`)}` : null}
               rows={rows.map((r) => ({
                 studentId: r.studentId, name: r.name, first: r.first, admissionNo: r.admissionNo, cls: r.cls,
                 parent: r.parent, link: r.share ? shareUrl(site, r.share.token) : null,

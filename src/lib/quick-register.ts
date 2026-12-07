@@ -2,10 +2,10 @@
 
 export type QuickRow = {
   lastName: string; firstName: string; otherNames: string; gender: string; residence: string; dateOfBirth: string;
-  linNumber: string; houseId: string; combinationId: string; guardianName: string; guardianPhone: string;
+  linNumber: string; houseId: string; combinationId: string; guardianName: string; guardianPhone: string; guardianEmail: string;
 };
 
-export const QUICK_COLUMNS = ["lastName", "firstName", "otherNames", "gender", "residence", "dateOfBirth", "linNumber", "guardianName", "guardianPhone"] as const;
+export const QUICK_COLUMNS = ["lastName", "firstName", "otherNames", "gender", "residence", "dateOfBirth", "linNumber", "guardianName", "guardianPhone", "guardianEmail"] as const;
 
 const clean = (s: string | undefined) => (s ?? "").replace(/\s+/g, " ").trim();
 
@@ -44,7 +44,7 @@ export function normaliseQuickRow(r: QuickRow): QuickRow {
     lastName: clean(r.lastName), firstName: clean(r.firstName), otherNames: clean(r.otherNames),
     gender: parseSex(r.gender), residence: parseResidence(r.residence), dateOfBirth: parseDob(r.dateOfBirth),
     linNumber: clean(r.linNumber).toUpperCase(), houseId: clean(r.houseId), combinationId: clean(r.combinationId),
-    guardianName: clean(r.guardianName), guardianPhone: clean(r.guardianPhone).replace(/[\s()-]/g, ""),
+    guardianName: clean(r.guardianName), guardianPhone: clean(r.guardianPhone).replace(/[\s()-]/g, ""), guardianEmail: clean(r.guardianEmail ?? "").toLowerCase(),
   };
 }
 
@@ -73,6 +73,8 @@ export function quickRowProblems(
     if (r.guardianPhone && !/^\+?\d{9,15}$/.test(r.guardianPhone)) p.push(`parent phone "${r.guardianPhone}" is not a phone number`);
     if (r.guardianPhone && !r.guardianName) p.push("parent's name missing (a phone was given)");
     if (r.guardianName && !r.guardianPhone) p.push("parent's phone missing (a name was given)");
+    if (r.guardianEmail && !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(r.guardianEmail)) p.push(`parent email "${r.guardianEmail}" is not an email address`);
+    if (r.guardianEmail && !r.guardianName) p.push("parent's name and phone missing (an email was given)");
     if (r.lastName && r.firstName) {
       const k = nameKey(r);
       if (seen.has(k)) p.push(`same name as row ${seen.get(k)! + 1}`);
