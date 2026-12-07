@@ -6,6 +6,7 @@ import { Check, Mail, MessageCircle, Square, Eye } from "lucide-react";
 import { emailReportCards } from "@/server/actions/report-shares";
 import { EMAIL_BATCH, SHARE_TEMPLATES, cardFileName, emailState, shareMessage } from "@/lib/report-share";
 import { SharePdfButton, useCanShareFiles } from "./share-pdf-button";
+import { WhatsAppNext } from "./whatsapp-next";
 import { greetName, waLink } from "@/lib/whatsapp";
 import { fmtDateTime } from "@/lib/utils";
 import { Button } from "./ui/button";
@@ -125,6 +126,11 @@ export function ReportCardSender({ examId, examLabel, school, emailReady, days, 
         <textarea value={text} onChange={(e) => setText(e.target.value)} rows={3} aria-label="WhatsApp message" className="w-full rounded-md border border-slate-300 p-2 text-base sm:text-sm" />
         <p className="mt-1 text-xs text-slate-500">Blanks: <code>{"{parent}"}</code> <code>{"{first}"}</code> <code>{"{student}"}</code> <code>{"{class}"}</code> <code>{"{exam}"}</code> <code>{"{school}"}</code> <code>{"{link}"}</code>{!text.includes("{link}") && <b className="ml-2 text-red-700">Keep {"{link}"} in the message, or parents get no card.</b>}</p>
       </div>
+
+      <WhatsAppNext
+        items={rows.map((r) => ({ key: r.studentId, title: r.parent?.name ?? "", sub: `${r.name} · ${r.cls}${r.parent?.phone ? ` · ${r.parent.phone}` : ""}`, href: r.parent?.phone && r.link ? waLink(r.parent.phone, shareMessage(text, varsOf(r))) : null }))}
+        done={opened} onDone={markOpened}
+        onReset={() => setOpened((d) => { const n = Object.fromEntries(Object.entries(d).filter(([k]) => k.startsWith("pdf:"))); try { localStorage.setItem(storeKey, JSON.stringify(n)); } catch { /* ignore */ } return n; })} />
 
       <div className="overflow-x-auto rounded-lg border border-slate-200 bg-white">
         <table className="w-full text-sm">
