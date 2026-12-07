@@ -48,7 +48,7 @@ See `docs/ARCHITECTURE.md`, `docs/SECURITY.md`, `docs/DEPLOYMENT.md`, `docs/API.
 - Excel sheet names: no `* ? : \ / [ ]`, max 31 chars — sanitised in `reports/table.tsx` and `imports/excel.ts`.
 - Large client payloads: send JSON in one hidden field (`payload`/`rows`) and parse with Zod in the action (bulk edit, allocation grid).
 - After `prisma migrate dev` the running dev server keeps the old Prisma client → **restart `next dev`** (errors like "Unknown field … for include").
-- react-pdf: fonts need `outputFileTracingIncludes` (in `next.config.ts`); hyphenation disabled in `pdf-kit.tsx`;
+- react-pdf: fonts need `outputFileTracingIncludes` (in `next.config.ts`, key `/**/*` — **pages and server actions make PDFs too**: bug 2026-12-07, the key was `/api/**/*`, so Send to parents crashed on live with *Cannot find module …pdfkit/js/standard-fonts/Helvetica.cjs* and no email went out; works locally because node_modules is complete — check `.next/server/app/(app)/<route>/page.js.nft.json` after `next build`); hyphenation disabled in `pdf-kit.tsx`;
   use exact point widths with `flexShrink: 0` for table columns (percentages misalign); repeat headers with `fixed`.
 - Vercel limits: response body ~4.5 MB (photos in multi-student PDFs are shrunk via `photoBuffers(ids, { maxPx })`), function 60 s.
 - Never commit secrets; `.env` is local only. Commit messages end with the attribution lines supplied by the session.
