@@ -35,6 +35,11 @@ const nextConfig: NextConfig = {
   },
   experimental: { serverActions: { bodySizeLimit: "10mb" } },
   // Browsers ask for /favicon.ico on their own; serve the school-logo icon there too.
+  // Old address (QR codes printed before 5 Dec 2026, old bookmarks) → the official one. Paths are kept, so old
+  // QR codes (/verify/<token>) and links (/card/<token>) still work. Preview deployments use other hosts and are not touched.
+  async redirects() {
+    return [{ source: "/:path*", has: [{ type: "host", value: "bishop-ogez-smis.vercel.app" }], destination: "https://smis.bishopogez.com/:path*", permanent: false }];
+  },
   async rewrites() {
     return [{ source: "/favicon.ico", destination: "/api/icon?size=48" }];
   },
