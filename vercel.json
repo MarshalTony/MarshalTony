@@ -13,12 +13,19 @@
     },
     "src/app/api/backup/route.ts": {
       "maxDuration": 60
+    },
+    "src/app/api/cron/**/*": {
+      "maxDuration": 60
     }
   },
   "crons": [
     {
       "path": "/api/keepalive",
       "schedule": "17 3 * * *"
+    },
+    {
+      "path": "/api/cron/backup-email",
+      "schedule": "41 23 * * *"
     }
   ]
 }

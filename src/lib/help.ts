@@ -214,7 +214,7 @@ export const HELP: [RegExp, HelpTopic][] = [
   }],
   [/^\/settings/, {
     title: "Settings",
-    steps: ["School profile: name, crest, contacts, headteacher's signature, theme colour, report card options.", "Years & terms: current term, term closing and next-term dates.", "Users: logins, passwords, automatic sign-out. Backup: download a copy of all data."],
+    steps: ["School profile: name, crest, contacts, headteacher's signature, theme colour, report card options.", "Years & terms: current term, term closing and next-term dates.", "Users: logins, passwords, automatic sign-out. Backup: a copy is emailed to the school every night; download one weekly as well."],
   }],
   [/^\/uneb\/check/, {
     title: "UNEB registration check",

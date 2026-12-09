@@ -1,31 +1,61 @@
-# Nightly off-site logical backup (in addition to the database provider's own snapshots/PITR).
-# Requires repository secrets: PROD_DATABASE_URL (the DIRECT/session connection, not the transaction pooler), BACKUP_S3_URI, AWS_ACCESS_KEY_ID, AWS_SECRET_ACCESS_KEY,
-# AWS_ENDPOINT_URL (e.g. https://<account>.r2.cloudflarestorage.com), BACKUP_GPG_PUBLIC_KEY, BACKUP_GPG_RECIPIENT.
+# Nightly database backup, kept 90 days as a GitHub Actions artifact (Actions → this workflow → a run → Artifacts).
+# The repository is PUBLIC, so the copy is always encrypted (AES-256) with BACKUP_PASSPHRASE before upload.
+# Repository secrets (Settings → Secrets and variables → Actions):
+#   PROD_DATABASE_URL  the Supabase *session pooler* address (port 5432) — the same value as DIRECT_URL on Vercel
+#   BACKUP_PASSPHRASE  a long passphrase kept by the school (without it the backups cannot be opened)
+# Optional extra off-site copy: BACKUP_S3_URI, AWS_ACCESS_KEY_ID, AWS_SECRET_ACCESS_KEY, AWS_ENDPOINT_URL.
+# Restore: download the artifact, unzip, then TARGET_DATABASE_URL=... scripts/restore.sh smis-<stamp>.dump.gpg
 name: Nightly database backup
 on:
   schedule:
     - cron: "17 0 * * *"   # 03:17 Kampala time
   workflow_dispatch:
 
+permissions:
+  contents: read
+
 jobs:
   backup:
     runs-on: ubuntu-latest
+    timeout-minutes: 20
     steps:
       - uses: actions/checkout@v4
-      - name: Install PostgreSQL 16 client
+      - name: Check the backup settings
+        env:
+          HAS_DB: ${{ secrets.PROD_DATABASE_URL != '' }}
+          HAS_PASS: ${{ secrets.BACKUP_PASSPHRASE != '' }}
+        run: |
+          missing=""
+          [ "$HAS_DB" = "true" ] || missing="$missing PROD_DATABASE_URL"
+          [ "$HAS_PASS" = "true" ] || missing="$missing BACKUP_PASSPHRASE"
+          if [ -n "$missing" ]; then
+            echo "::error::Backup not set up yet. Add these repository secrets:$missing (see docs/BACKUP_AND_RECOVERY.md)"
+            exit 1
+          fi
+      - name: Install PostgreSQL 17 client
         run: |
           sudo apt-get update -y && sudo apt-get install -y postgresql-common
           sudo /usr/share/postgresql-common/pgdg/apt.postgresql.org.sh -y
-          sudo apt-get install -y postgresql-client-16
-      - name: Import backup encryption key
-        run: echo "${{ secrets.BACKUP_GPG_PUBLIC_KEY }}" | gpg --batch --import
-      - name: Back up
+          sudo apt-get install -y postgresql-client-17
+          echo "/usr/lib/postgresql/17/bin" >> "$GITHUB_PATH"
+      - name: Back up and encrypt
         env:
           DATABASE_URL: ${{ secrets.PROD_DATABASE_URL }}
+          BACKUP_PASSPHRASE: ${{ secrets.BACKUP_PASSPHRASE }}
+          BACKUP_SCHEMA: smis
           BACKUP_S3_URI: ${{ secrets.BACKUP_S3_URI }}
-          BACKUP_GPG_RECIPIENT: ${{ secrets.BACKUP_GPG_RECIPIENT }}
           AWS_ACCESS_KEY_ID: ${{ secrets.AWS_ACCESS_KEY_ID }}
           AWS_SECRET_ACCESS_KEY: ${{ secrets.AWS_SECRET_ACCESS_KEY }}
           AWS_ENDPOINT_URL: ${{ secrets.AWS_ENDPOINT_URL }}
           AWS_DEFAULT_REGION: auto
-        run: bash scripts/backup.sh /tmp/backups
+        run: |
+          bash scripts/backup.sh backups
+          ls backups/*.gpg > /dev/null   # never upload an unencrypted copy
+          rm -f backups/*.dump
+      - name: Keep the encrypted copy (90 days)
+        uses: actions/upload-artifact@v4
+        with:
+          name: smis-backup-${{ github.run_number }}
+          path: backups/
+          retention-days: 90
+          if-no-files-found: error

@@ -77,7 +77,7 @@ Set up SMS/email/WhatsApp credentials (see EXTERNAL_SERVICES.md). Until then, me
 
 ## Backups
 
-See BACKUP_AND_RECOVERY.md. Settings → Backup offers a full data export for offline safekeeping (contains personal data — store securely).
+See BACKUP_AND_RECOVERY.md. Every night the system emails a copy of all records and uploaded files to the school mailbox (subject *SMIS nightly backup* — do not forward it), and, once its two settings are added on GitHub, keeps a full encrypted database copy for 90 days. Settings → Backup shows the last nightly email and offers a full data export for offline safekeeping (contains personal data — store securely).
 
 
 ## Online applications (new entrants)

@@ -1,27 +1,40 @@
 # Backup and recovery
 
-> **Current state (2026-11-30):** the database is on Supabase's **free** plan (no restorable daily backups) and the nightly job below
-> **is not configured** (its repository secrets — storage account and GPG key — were never set, so the scheduled run fails).
-> Until one of these is set up, the **downloads on Settings → Backup are the only backup**: *Records* (all tables as gzipped JSON,
-> uploaded files listed without contents) plus *Uploaded files* in parts of about 3 MB (`/api/backup?part=files&n=…`), so every download
-> stays under Vercel's ~4.5 MB response limit. Download all parts weekly and before big imports, bulk deletes or year-end promotion.
+> **Current state (2026-12-09):** the database is on Supabase's **free** plan (no restorable daily backups of its own). Two automatic nightly copies:
+> 1. **Nightly email** (Vercel cron `/api/cron/backup-email`, 02:41 Uganda time): *Records* + *Uploaded files* (the same gzipped JSON as the
+>    downloads) attached to an email to `BACKUP_EMAIL_TO`, else the school's sending address (`SMTP_USER`). At most one per 20 hours per address;
+>    each attempt audited `BACKUP_EMAIL` (status, size, error). Settings → Backup shows the last one. Needs nothing beyond working email.
+> 2. **Nightly GitHub copy** (`.github/workflows/backup.yml`, 03:17 Uganda time): `pg_dump` of schema `smis`, encrypted with AES-256
+>    (`BACKUP_PASSPHRASE`), kept **90 days** as an Actions artifact. **Needs two repository secrets** (GitHub → repo → Settings →
+>    Secrets and variables → Actions): `PROD_DATABASE_URL` = the Supabase **session pooler** address, port 5432 (same as `DIRECT_URL`
+>    on Vercel; the direct `db.<ref>.supabase.co` host is IPv6-only and unreachable from GitHub), and `BACKUP_PASSPHRASE` = a long
+>    passphrase the headteacher keeps offline. Until both are set the run fails with *Backup not set up yet*. The repository is
+>    **public**, so artifacts are always encrypted before upload (the job refuses to upload a plain dump).
+>
+> The manual downloads on Settings → Backup still work (*Records* + *Uploaded files* in parts of ~3 MB, under Vercel's 4.5 MB limit).
+>
+> **Restore from the GitHub copy:** Actions → *Nightly database backup* → a green run → Artifacts → download, unzip, then
+> `TARGET_DATABASE_URL='postgresql://…' scripts/restore.sh smis-<stamp>.dump.gpg` (asks for the passphrase, checks the SHA-256,
+> asks you to type RESTORE). Round trip verified locally 2026-12-09 (row counts identical; a wrong passphrase is refused).
+> There is no restore tool for the JSON (email / download) copies yet — they are for reference and a last resort.
 
 ## What is backed up, and how
 
 | Layer | How | Retention | Restores |
 |---|---|---|---|
 | 1. Provider snapshots + point-in-time recovery (Neon / Supabase) | Automatic | 7–30 days (plan dependent) | Any moment in the window; fastest recovery |
-| 2. Nightly logical backup | `.github/workflows/backup.yml` runs `scripts/backup.sh`: `pg_dump` (custom format), integrity check with `pg_restore --list`, SHA-256 checksum, GPG encryption, upload to the R2 backups bucket | Keep 30 daily + 12 monthly (set an R2 lifecycle rule) | Any day; independent of the database provider |
-| 3. Ad-hoc data export | *Settings → Backup*: *Records* + *Uploaded files* parts (gzipped JSON, audited `BACKUP_DOWNLOAD`) | Kept by the school offline | Reference / migration |
+| 2. Nightly logical backup | `.github/workflows/backup.yml` runs `scripts/backup.sh`: `pg_dump` (custom format), integrity check with `pg_restore --list`, SHA-256 checksum, GPG encryption, AES-256 with `BACKUP_PASSPHRASE`, kept 90 days as a GitHub Actions artifact (optional extra copy to S3/R2) | 90 days | Any day; independent of the database provider |
+| 3. Nightly email | `/api/cron/backup-email`: records + files JSON to the school mailbox | As long as the mailbox keeps them | Reference / last resort |
+| 4. Ad-hoc data export | *Settings → Backup*: *Records* + *Uploaded files* parts (gzipped JSON, audited `BACKUP_DOWNLOAD`) | Kept by the school offline | Reference / migration |
 | Files (photos, logo, documents) | R2 bucket with object versioning enabled | 30 days of versions | Restore an object version in the R2 console |
 
-The backup files contain personal data: keep them encrypted, never e-mail them, and restrict the GPG private key to the Headteacher and the system administrator (store it offline, e.g. on an encrypted USB in the school safe).
+The backup files contain personal data: keep them encrypted, never forward the backup emails outside the school, and restrict the passphrase to the Headteacher and the system administrator (store it offline, e.g. on an encrypted USB in the school safe).
 
 ## Restore procedure
 
 **Always restore into staging first.**
 
-1. Download the backup and its `.sha256` from the backups bucket.
+1. Download the backup artifact (it holds the `.dump.gpg` and its `.sha256`) from GitHub Actions.
 2. Restore into a fresh staging database:
    ```bash
    TARGET_DATABASE_URL='postgresql://…staging…' scripts/restore.sh smis-20261118T001700Z.dump.gpg
