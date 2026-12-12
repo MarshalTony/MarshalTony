@@ -1,7 +1,8 @@
 import Link from "next/link";
 import { prisma } from "@/lib/db";
 import { requirePage, can } from "@/server/auth";
-import { fixMissingEnrollments, fixMissingSubjects } from "@/server/actions/students";
+import { fixCombinationsFromSubjects, fixMissingEnrollments, fixMissingSubjects } from "@/server/actions/students";
+import { combinationMismatches } from "@/server/combination-stream";
 import { isUgandanPhone, likelyDuplicates } from "@/lib/data-check";
 import { aLevelProblems } from "@/lib/alevel";
 import { ConfirmAction } from "@/components/forms";
@@ -43,8 +44,10 @@ export default async function DataCheckPage() {
     orderBy: [{ schoolClass: { order: "asc" } }, { lastName: "asc" }],
   });
   const aLevelWrong = aLevel.map((s) => ({ s, problems: aLevelProblems(s.subjects.map((x) => x.subject), { complete: true }) })).filter((x) => x.problems.length);
+  const comboWrong = await combinationMismatches(prisma, year.id);
+  const comboStudents = new Map((await prisma.student.findMany({ where: { id: { in: comboWrong.slice(0, LIMIT).map((x) => x.id) } }, select: pick })).map((s) => [s.id, s]));
   const badPhones = guardians.filter((g) => !isUgandanPhone(g.phone) || (g.altPhone && !isUgandanPhone(g.altPhone)));
-  const issues = noSubjects.length + noEnrolment + noCombination.length + aLevelWrong.length + noGuardian.length + dups.length + badPhones.length;
+  const issues = noSubjects.length + noEnrolment + noCombination.length + aLevelWrong.length + comboWrong.length + noGuardian.length + dups.length + badPhones.length;
   const who = (s: (typeof everyone)[number]) => (
     <><Link className="font-medium text-brand-800 hover:underline" href={`/students/${s.id}`}>{studentName(s)}</Link> <span className="font-mono text-xs text-slate-500">{s.admissionNo} · {s.schoolClass.code} {s.stream.name}</span></>
   );
@@ -92,12 +95,28 @@ export default async function DataCheckPage() {
           <Card>
             <CardHeader><CardTitle className="text-amber-800">S5–S6 subjects not matching the rule ({aLevelWrong.length})</CardTitle></CardHeader>
             <CardContent>
-              <p className="mb-2 text-sm text-slate-600">Each A-Level student takes <b>3 principal subjects</b>, <b>General Paper</b>, and <b>either Sub-Maths or Sub-ICT</b>. Fix in <Link className="underline" href="/students/bulk">Bulk edit</Link> (choosing the combination ticks the right subjects) or on the student&apos;s profile.</p>
+              <p className="mb-2 text-sm text-slate-600">Each A-Level student takes <b>3 principal subjects</b>, <b>General Paper</b>, and <b>either Sub-Maths or Sub-ICT</b>. Fix in <Link className="underline" href="/students/bulk">Bulk edit</Link> (tick the subjects — the combination follows) or on the student&apos;s profile.</p>
               <Table>
                 <THead><tr><TH>Student</TH><TH>Problem</TH></tr></THead>
                 <tbody>{aLevelWrong.slice(0, LIMIT).map(({ s, problems }) => <TR key={s.id}><TD>{who(s)}</TD><TD className="text-xs">{problems.join("; ")}</TD></TR>)}</tbody>
               </Table>
               {more(aLevelWrong.length)}
+            </CardContent>
+          </Card>
+        )}
+        {comboWrong.length > 0 && (
+          <Card>
+            <CardHeader>
+              <CardTitle className="text-amber-800">S5–S6 combination does not match the subjects ({comboWrong.length})</CardTitle>
+              {manage && <ConfirmAction action={fixCombinationsFromSubjects} fields={{}} label="Set combinations from subjects" variant="default" confirm={`Set the combination of ${comboWrong.length} learner(s) from the subjects they take? New combinations are added where needed, and learners move to the Arts or Sciences stream to match.`} />}
+            </CardHeader>
+            <CardContent>
+              <p className="mb-2 text-sm text-slate-600">The combination follows the subjects: 3 principal subjects + Sub-Maths or Sub-ICT (e.g. Literature, Entrepreneurship, Geography + Sub-ICT → LEG/ICT).</p>
+              <Table>
+                <THead><tr><TH>Student</TH><TH>Recorded</TH><TH>Subjects make</TH></tr></THead>
+                <tbody>{comboWrong.slice(0, LIMIT).map((c) => { const s = comboStudents.get(c.id); return s ? <TR key={c.id}><TD>{who(s)}</TD><TD>{c.from ?? "—"}</TD><TD><b>{c.becomes}</b>{c.isNew ? <span className="ml-1 text-xs text-amber-700">(new combination)</span> : null}</TD></TR> : null; })}</tbody>
+              </Table>
+              {more(comboWrong.length)}
             </CardContent>
           </Card>
         )}

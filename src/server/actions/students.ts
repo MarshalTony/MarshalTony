@@ -10,7 +10,7 @@ import { generateTempPassword, hashPassword } from "../passwords";
 import { deleteStudentRecord, restoreStudent as restoreStudentRecord, softDeleteStudent } from "../deletion";
 import { aLevelProblems } from "@/lib/alevel";
 import { classSubjectStatus } from "../class-subjects";
-import { moveToStream, streamForCombination } from "../combination-stream";
+import { combinationFromSubjects, combinationMismatches, loadComboCache, moveToStream, streamForCombination } from "../combination-stream";
 import { pickStream } from "@/lib/combination-stream";
 import { contactRowSchema, saveParentContacts as saveContacts } from "../parent-contacts";
 
@@ -107,8 +107,9 @@ export const changeStudentStatus = action(
 
 export const setStudentSubjects = action(
   { permission: ["students.manage", "academics.manage"], schema: z.object({ id: zs.id(), subjectIds: zs.ids(), combinationId: zs.optId() }) },
-  async ({ id, subjectIds, combinationId }, user) => {
+  async ({ id, subjectIds, combinationId: postedCombinationId }, user) => {
     let movedTo: string | null = null;
+    let combo: { code: string | null; created: boolean; aLevel: boolean } = { code: null, created: false, aLevel: false };
     await prisma.$transaction(async (tx) => {
       const year = await currentYearOrThrow(tx);
       const student = await tx.student.findUniqueOrThrow({ where: { id }, include: { schoolClass: true } });
@@ -125,6 +126,13 @@ export const setStudentSubjects = action(
         const problems = aLevelProblems(subs);
         if (problems.length) throw new UserError(`S5–S6 take at most 3 principal subjects plus General Paper and either Sub-Maths or Sub-ICT: ${problems.join("; ")}.`);
       }
+      // S5–S6: the combination follows the subjects (found, or created when new — e.g. LEG/ICT).
+      let combinationId = postedCombinationId;
+      if (student.schoolClass.level === "A_LEVEL") {
+        const c = await combinationFromSubjects(tx, subjectIds, { currentId: student.combinationId, userId: user.id });
+        combinationId = c.id;
+        combo = { code: c.code, created: c.created, aLevel: true };
+      }
       await tx.student.update({ where: { id }, data: { combinationId } });
       // S5–S6: a combination in the other category moves the student to that category's stream.
       const to = await streamForCombination(tx, student.classId, combinationId, student.streamId);
@@ -139,7 +147,8 @@ export const setStudentSubjects = action(
       await audit(user.id, "SET_SUBJECTS", "Student", id, { subjectIds, combinationId }, tx);
     });
     const stream = movedTo ? await prisma.stream.findUnique({ where: { id: movedTo }, select: { name: true } }) : null;
-    return { ok: true, message: `Subjects updated for the current year.${stream ? ` Moved to stream ${stream.name} to match the combination.` : ""}` };
+    const comboNote = !combo.aLevel ? "" : combo.code ? ` Combination: ${combo.code}${combo.created ? " (new combination added)" : ""}.` : " No combination yet: choose 3 principal subjects and Sub-Maths or Sub-ICT.";
+    return { ok: true, message: `Subjects updated for the current year.${comboNote}${stream ? ` Moved to stream ${stream.name} to match the combination.` : ""}` };
   },
 );
 
@@ -373,7 +382,6 @@ export const bulkUpdateStudents = action(
       const levelSubjects = await tx.subject.findMany({ where: { level: cls.level, category: { not: "COMPULSORY" } }, select: { id: true, code: true, name: true, category: true } });
       const electiveIds = new Set(cls.level === "O_LEVEL" ? [...classStatus].filter(([, s]) => s === "OPTIONAL").map(([id]) => id) : levelSubjects.map((s) => s.id));
       const combos = await tx.subjectCombination.findMany({ select: { id: true, category: true } });
-      const comboIds = new Set(combos.map((c) => c.id));
       const comboCategory = new Map(combos.map((c) => [c.id, c.category as string | null]));
       const houseIds = new Set((await tx.house.findMany({ select: { id: true } })).map((h) => h.id));
       const before = new Map((await tx.student.findMany({
@@ -381,6 +389,8 @@ export const bulkUpdateStudents = action(
         include: { subjects: { where: { academicYearId: year.id }, select: { subjectId: true } } },
       })).map((s) => [s.id, s]));
       let changedStudents = 0;
+      let comboCache: Awaited<ReturnType<typeof loadComboCache>> | undefined;
+      const created: string[] = [];
       for (const r of rows) {
         const b = before.get(r.id);
         const who = `${r.lastName} ${r.firstName}`;
@@ -388,16 +398,24 @@ export const bulkUpdateStudents = action(
         if (!streamIds.has(r.streamId)) throw new UserError(`${who}: choose a stream of ${cls.name}.`);
         const bad = r.electives.find((id) => !electiveIds.has(id));
         if (bad) throw new UserError(`${who}: one of the ticked subjects is not an elective for ${cls.name}.`);
-        const combinationId = cls.level === "A_LEVEL" ? (r.combinationId || null) : b.combinationId;
-        if (combinationId && combinationId !== b.combinationId && !comboIds.has(combinationId)) throw new UserError(`${who}: unknown combination.`);
+        let combinationId = b.combinationId;
         if (r.houseId && !houseIds.has(r.houseId)) throw new UserError(`${who}: unknown house. Reload the page.`);
+        const hadSubjects = b.subjects.map((x) => x.subjectId).filter((sid) => electiveIds.has(sid)).sort().join();
         if (cls.level === "A_LEVEL") {
           const problems = aLevelProblems(levelSubjects.filter((x) => r.electives.includes(x.id)));
           if (problems.length) throw new UserError(`${who}: ${problems.join("; ")} (S5–S6: max 3 principals + General Paper + Sub-Maths or Sub-ICT).`);
+          // The combination follows the subjects (owner 2026-12-12): only when the ticks changed, so other edits never touch it.
+          if ([...r.electives].sort().join() !== hadSubjects) {
+            comboCache ??= await loadComboCache(tx);
+            const c = await combinationFromSubjects(tx, r.electives, { currentId: b.combinationId, userId: user.id, cache: comboCache });
+            combinationId = c.id;
+            if (c.created) created.push(c.code!);
+          }
         }
 
         // S5–S6: the stream follows the combination's category when a stream holds it.
-        if (cls.level === "A_LEVEL" && combinationId) r.streamId = pickStream(cls.streams, comboCategory.get(combinationId), r.streamId) ?? r.streamId;
+        const category = combinationId ? (comboCache?.combos.find((c) => c.id === combinationId)?.category ?? comboCategory.get(combinationId)) : null;
+        if (cls.level === "A_LEVEL" && combinationId) r.streamId = pickStream(cls.streams, category, r.streamId) ?? r.streamId;
         const dob = r.dateOfBirth ? new Date(`${r.dateOfBirth}T00:00:00.000Z`) : null;
         if (dob && (Number.isNaN(dob.getTime()) || dob > new Date() || dob.getUTCFullYear() < 1950)) throw new UserError(`${who}: check the date of birth.`);
         const data = {
@@ -430,9 +448,10 @@ export const bulkUpdateStudents = action(
           await audit(user.id, "SET_SUBJECTS", "Student", r.id, { added: add, removed: remove, via: "bulk edit" }, tx);
         }
       }
-      return changedStudents;
+      return { changedStudents, created: [...new Set(created)] };
     }, { timeout: 60_000 });
-    return { ok: true, message: n ? `Saved changes for ${n} student${n === 1 ? "" : "s"}.` : "No changes to save." };
+    const added = n.created.length ? ` New combination${n.created.length === 1 ? "" : "s"} added: ${n.created.join(", ")}.` : "";
+    return { ok: true, message: n.changedStudents ? `Saved changes for ${n.changedStudents} student${n.changedStudents === 1 ? "" : "s"}.${added}` : "No changes to save." };
   },
 );
 
@@ -534,6 +553,31 @@ export const fixMissingSubjects = action(
       await audit(user.id, "DATA_FIX_SUBJECTS", "Student", null, { fixed, skipped, year: year.name }, tx);
     }, { timeout: 60_000 });
     return { ok: true, message: `${fixed} student(s) given their class's default subjects.${skipped ? ` ${skipped} A-Level student(s) need a combination first.` : ""} Add electives in Bulk edit.` };
+  },
+);
+
+/** Data check: set each S5–S6 student's combination from the subjects they take (new combinations are added), stream to match. */
+export const fixCombinationsFromSubjects = action(
+  { permission: "students.manage", revalidate: "/students", schema: z.object({}) },
+  async (_d, user) => {
+    const year = await currentYearOrThrow(prisma);
+    const out = await prisma.$transaction(async (tx) => {
+      const list = await combinationMismatches(tx, year.id);
+      const cache = await loadComboCache(tx);
+      const created = new Set<string>();
+      let moved = 0;
+      for (const s of list) {
+        const c = await combinationFromSubjects(tx, s.subjectIds, { currentId: s.combinationId, userId: user.id, cache });
+        if (!c.id) continue;
+        if (c.created) created.add(c.code!);
+        await tx.student.update({ where: { id: s.id }, data: { combinationId: c.id } });
+        await audit(user.id, "UPDATE", "Student", s.id, { changed: ["combinationId"], from: s.from, to: c.code, via: "data check: combination from subjects" }, tx);
+        const to = await streamForCombination(tx, s.classId, c.id, s.streamId);
+        if (await moveToStream(tx, { studentId: s.id, fromStreamId: s.streamId, toStreamId: to, classId: s.classId, academicYearId: year.id, userId: user.id, reason: "combination category" })) moved++;
+      }
+      return { fixed: list.length, created: [...created], moved };
+    }, { timeout: 60_000 });
+    return { ok: true, message: `${out.fixed} combination${out.fixed === 1 ? "" : "s"} set from the subjects.${out.created.length ? ` New: ${out.created.join(", ")}.` : ""}${out.moved ? ` ${out.moved} moved to the matching stream.` : ""}` };
   },
 );
 

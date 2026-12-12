@@ -59,14 +59,14 @@ export default async function BulkStudentsPage({ searchParams }: { searchParams:
       {picker}
       <p className="mb-2 text-xs text-slate-500">
         Subjects are for {year.name}. Compulsory subjects are not shown and are not changed. A stream change also moves the student&apos;s {year.name} enrolment (as <i>Transfer stream</i>). Changing day/boarding does not change invoices already issued.
-        {cls.level === "A_LEVEL" && " Choosing a combination ticks its subjects and moves the student to the stream of its category (Arts / Sciences)."}
+        {cls.level === "A_LEVEL" && " S5–S6: the combination follows the ticked subjects (3 principals + Sub-Maths or Sub-ICT) — e.g. Literature, Entrepreneurship, Geography + Sub-ICT → LEG/ICT; a new combination is added on Save when needed — and the learner moves to the Arts or Sciences stream to match. Choosing a combination ticks its subjects."}
       </p>
       {students.length === 0 ? <Alert>No active students in {cls.name}{streamFilter ? ` ${streamFilter.name}` : ""}.</Alert> : (
         <BulkStudentGrid
           action={bulkUpdateStudents}
           classId={cls.id}
           streams={cls.streams.map((s) => ({ value: s.id, label: s.name, category: cls.level === "A_LEVEL" ? streamCategory(s) : null }))}
-          electives={electives.map((e) => ({ id: e.id, label: e.shortName || e.code, title: `${e.name}${cls.level === "O_LEVEL" ? (e.category === "COMPULSORY" ? " (optional in this class)" : "") : ` (${e.category.toLowerCase()})`}` }))}
+          electives={electives.map((e) => ({ id: e.id, label: e.shortName || e.code, title: `${e.name}${cls.level === "O_LEVEL" ? (e.category === "COMPULSORY" ? " (optional in this class)" : "") : ` (${e.category.toLowerCase()})`}`, ...(cls.level === "A_LEVEL" ? { code: e.code, name: e.name, category: e.category } : {}) }))}
           houses={houses.map((h) => ({ value: h.id, label: h.name }))}
           combinations={combos ? combos.map((c) => ({ value: c.id, label: c.code, subjectIds: c.subjects.map((x) => x.subjectId), category: c.category })) : null}
           rows={students.map((s) => ({

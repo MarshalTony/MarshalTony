@@ -49,7 +49,6 @@ export default async function StudentProfile({ params, searchParams }: { params:
       rows: await prisma.studentAttendance.findMany({ where: { studentId: id, ...(term ? { date: { gte: term.startDate, lte: term.endDate } } : {}) }, select: { date: true, status: true, remark: true }, orderBy: { date: "desc" } }),
     })),
   ]);
-  const combos = await prisma.subjectCombination.findMany({ where: { isActive: true }, orderBy: { code: "asc" } });
   const manage = can(user, "students.manage");
   const enrolled = new Set(subjects.map((x) => x.subjectId));
   // O-Level: how each subject is taken in this student's class (Subjects by class); not-offered ones are hidden unless already taken.
@@ -115,7 +114,7 @@ export default async function StudentProfile({ params, searchParams }: { params:
                 <FormDialog trigger="Change subjects" title="Subjects for the current year" action={setStudentSubjects} triggerVariant="outline" triggerSize="sm" wide>
                   <input type="hidden" name="id" value={s.id} />
                   {s.schoolClass.level === "A_LEVEL" && (
-                    <SelectField label="Combination" name="combinationId" defaultValue={s.combinationId ?? ""} placeholder="— none —" options={combos.map((c) => ({ value: c.id, label: `${c.code} — ${c.name}` }))} />
+                    <p className="rounded-md bg-slate-50 p-2 text-sm text-slate-600">Tick 3 principal subjects, General Paper and Sub-Maths <i>or</i> Sub-ICT. The <b>combination follows the subjects</b> (e.g. Literature, Entrepreneurship, Geography + Sub-ICT → LEG/ICT; a new combination is added when needed) and the learner moves to the Arts or Sciences stream to match. Now: <b>{s.combination?.code ?? "none"}</b>.</p>
                   )}
                   <div className="grid grid-cols-1 gap-1 sm:grid-cols-2">
                     {pickable.map((sub) => (

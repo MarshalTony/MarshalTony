@@ -3,6 +3,7 @@ import * as React from "react";
 import { ActionForm, SubmitButton } from "./forms";
 import { Button } from "./ui/button";
 import type { ActionResult } from "@/server/action";
+import { resolveCombination } from "@/lib/combination-from-subjects";
 
 export type BulkRow = {
   id: string; admissionNo: string; lastName: string; firstName: string; otherNames: string;
@@ -24,7 +25,8 @@ export function BulkStudentGrid({
 }: {
   action: (p: ActionResult | null, fd: FormData) => Promise<ActionResult>;
   classId: string; rows: BulkRow[]; streams: (Opt & { category?: string | null })[];
-  electives: { id: string; label: string; title: string }[];
+  /** code/name/category: A-Level, so the combination can follow the ticked subjects. */
+  electives: { id: string; label: string; title: string; code?: string; name?: string; category?: string }[];
   /** A-Level only: combination → its subject ids (ticks follow the combination when it is changed). */
   combinations: { value: string; label: string; subjectIds: string[]; category?: string | null }[] | null;
   houses?: Opt[];
@@ -39,8 +41,26 @@ export function BulkStudentGrid({
   const dirty = rows.filter((r) => !same(r, baseBy.get(r.id)!));
   const invalid = rows.filter((r) => !r.lastName.trim() || !r.firstName.trim());
   const set = (id: string, patch: Partial<BulkRow>) => setRows((rs) => rs.map((r) => (r.id === id ? { ...r, ...patch } : r)));
+  // S5–S6: the combination follows the ticked subjects (an existing one, or a new one the server adds on Save), and the stream its category.
+  const subjectMeta = React.useMemo(() => electives.filter((e) => e.code && e.category).map((e) => ({ id: e.id, code: e.code!, name: e.name ?? e.title, category: e.category! })), [electives]);
+  const comboList = React.useMemo(() => (combinations ?? []).map((c) => ({ id: c.value, code: c.label, subjectIds: c.subjectIds, category: c.category ?? null })), [combinations]);
+  const derive = React.useCallback((r: BulkRow) => {
+    const b = baseBy.get(r.id);
+    if (b && [...r.electives].sort().join() === [...b.electives].sort().join()) return { kind: "same" as const };
+    return resolveCombination(r.electives, comboList, subjectMeta, b?.combinationId);
+  }, [baseBy, comboList, subjectMeta]);
+  const follow = (r: BulkRow): BulkRow => {
+    if (!combinations) return r;
+    const d = derive(r);
+    const b = baseBy.get(r.id);
+    if (d.kind === "same") return { ...r, combinationId: b?.combinationId ?? r.combinationId };
+    const category = d.kind === "existing" ? d.category : d.kind === "new" ? d.derived.category : null;
+    const fit = category ? streams.filter((s) => s.category === category) : [];
+    const streamId = !fit.length || fit.some((s) => s.value === r.streamId) ? r.streamId : fit[0].value;
+    return { ...r, combinationId: d.kind === "existing" ? d.combo.id : "", streamId };
+  };
   const toggleElective = (id: string, sub: string, on: boolean) =>
-    setRows((rs) => rs.map((r) => (r.id === id ? { ...r, electives: on ? [...new Set([...r.electives, sub])] : r.electives.filter((x) => x !== sub) } : r)));
+    setRows((rs) => rs.map((r) => (r.id === id ? follow({ ...r, electives: on ? [...new Set([...r.electives, sub])] : r.electives.filter((x) => x !== sub) }) : r)));
   const targets = selected.size ? rows.filter((r) => selected.has(r.id)) : [];
   const allSelected = rows.length > 0 && selected.size === rows.length;
 
@@ -59,7 +79,7 @@ export function BulkStudentGrid({
     const scope = selected.size ? targets : rows;
     const allHave = scope.every((r) => r.electives.includes(sub));
     const ids = new Set(scope.map((r) => r.id));
-    setRows((rs) => rs.map((r) => (!ids.has(r.id) ? r : { ...r, electives: allHave ? r.electives.filter((x) => x !== sub) : [...new Set([...r.electives, sub])] })));
+    setRows((rs) => rs.map((r) => (!ids.has(r.id) ? r : follow({ ...r, electives: allHave ? r.electives.filter((x) => x !== sub) : [...new Set([...r.electives, sub])] }))));
   }
 
   return (
@@ -152,16 +172,23 @@ export function BulkStudentGrid({
                   )}
                   {combinations && (
                     <td className="p-1">
-                      <select aria-label="Combination" className={cellSelect} value={r.combinationId} onChange={(e) => {
-                        const c = combinations.find((x) => x.value === e.target.value);
-                        const electiveIds = new Set(electives.map((x) => x.id));
-                        // The stream follows the combination's category (Arts / Sciences) when a stream holds it.
-                        const fit = c?.category ? streams.filter((s) => s.category === c.category) : [];
-                        const stream = fit.some((s) => s.value === r.streamId) ? r.streamId : fit[0]?.value ?? r.streamId;
-                        set(r.id, { combinationId: e.target.value, streamId: stream, ...(c ? { electives: c.subjectIds.filter((id) => electiveIds.has(id)) } : {}) });
-                      }}>
-                        <option value="">—</option>{combinations.map((c) => <option key={c.value} value={c.value}>{c.label}</option>)}
-                      </select>
+                      {(() => {
+                        const d = derive(r);
+                        return (
+                          <>
+                            <select aria-label="Combination" className={cellSelect} value={r.combinationId} title="Choosing a combination ticks its subjects; ticking subjects changes the combination" onChange={(e) => {
+                              const c = combinations.find((x) => x.value === e.target.value);
+                              if (!c) return;
+                              const electiveIds = new Set(electives.map((x) => x.id));
+                              set(r.id, follow({ ...r, electives: c.subjectIds.filter((id) => electiveIds.has(id)) }));
+                            }}>
+                              <option value="">—</option>{combinations.map((c) => <option key={c.value} value={c.value}>{c.label}</option>)}
+                            </select>
+                            {d.kind === "new" && <div className="mt-0.5 whitespace-nowrap text-[10px] font-medium text-amber-700" data-combo-new>New: {d.derived.code}</div>}
+                            {d.kind === "incomplete" && <div className="mt-0.5 whitespace-nowrap text-[10px] text-red-700">Not complete</div>}
+                          </>
+                        );
+                      })()}
                     </td>
                   )}
                   {electives.map((e) => (

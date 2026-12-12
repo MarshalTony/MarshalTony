@@ -161,13 +161,13 @@ export const HELP: [RegExp, HelpTopic][] = [
   }],
   [/^\/students\/bulk/, {
     title: "Bulk edit",
-    steps: ["Filter the class, change cells directly in the table (subjects, house, day/boarding…).", "Press Save changes — only the changed rows are saved."],
+    steps: ["Filter the class, change cells directly in the table (subjects, house, day/boarding…).", "S5–S6: tick the subjects and the combination follows (e.g. Literature, Entrepreneurship, Geography + Sub-ICT → LEG/ICT), with the Arts or Sciences stream.", "Press Save changes — only the changed rows are saved."],
   }],
   [/^\/students\/[^/]+/, {
     title: "Student profile",
     steps: [
       "Everything about one learner: details, parents, subjects, results history, attendance this term, fees (office), ID card.",
-      "Edit changes details; Change subjects changes this year's subjects.",
+      "Edit changes details; Change subjects changes this year's subjects (S5–S6: the combination and stream follow the subjects).",
       "Print full profile gives a PDF; the ID card panel prints or replaces the ID card.",
     ],
   }],
