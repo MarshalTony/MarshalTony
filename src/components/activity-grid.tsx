@@ -7,7 +7,7 @@ import type { ActionResult } from "@/server/action";
 import { activityAverage, bandFor, validActivityScore, type Band } from "@/lib/cbc";
 import { norm } from "@/lib/drafts";
 import { autoRemark } from "@/lib/competency-remark";
-import { addSkill } from "@/lib/generic-skills";
+import { addPhrase, addSkill } from "@/lib/generic-skills";
 
 type Row = { id: string; admissionNo: string; name: string; scores: Record<string, string>; remark: string };
 
@@ -16,7 +16,7 @@ type Row = { id: string; admissionNo: string; name: string; scores: Record<strin
  * the device until saved; the learner column stays visible when scrolling sideways; the save bar stays in reach.
  */
 export function ActivityGrid({
-  action, activities, rows, bands, hidden, readOnly, subjectId, skills = [],
+  action, activities, rows, bands, hidden, readOnly, subjectId, skills = [], phrases = [],
 }: {
   action: (p: ActionResult | null, fd: FormData) => Promise<ActionResult>;
   activities: { id: string; title: string }[]; rows: Row[]; bands: Band[]; hidden: Record<string, string>; readOnly: boolean;
@@ -24,6 +24,8 @@ export function ActivityGrid({
   subjectId: string;
   /** Generic skills (Comment Bank) a teacher can add to a remark. */
   skills?: { name: string; description: string }[];
+  /** Ready-made remarks (Comment Bank) for teachers who prefer to pick rather than type. */
+  phrases?: string[];
 }) {
   // Cells: "s:<activityId>_<studentId>" for scores, "r:<studentId>" for remarks.
   const server = React.useMemo(() => {
@@ -133,12 +135,19 @@ export function ActivityGrid({
                       placeholder={avg !== null ? "Empty = written automatically on the card" : "e.g. can present and critique the text"}
                       className={`h-11 w-full rounded border px-2 text-base sm:h-8 sm:text-xs disabled:bg-slate-100 ${norm(server[`r:${r.id}`] ?? "") !== norm(vals[`r:${r.id}`] ?? "") ? "border-amber-400 bg-amber-50/60" : "border-slate-300"}`}
                       aria-label={`Remark for ${r.name}`} />
-                    {!readOnly && skills.length > 0 && (
-                      <select value="" aria-label={`Add a generic skill to ${r.name}'s remark`}
-                        onChange={(e) => { const v = e.target.value; if (v) set(`r:${r.id}`, addSkill(vals[`r:${r.id}`] ?? "", v)); }}
+                    {!readOnly && (phrases.length > 0 || skills.length > 0) && (
+                      <select value="" aria-label={`Pick a remark or skill for ${r.name}`}
+                        onChange={(e) => {
+                          const v = e.target.value, cur = vals[`r:${r.id}`] ?? "";
+                          if (v === "clear") set(`r:${r.id}`, "");
+                          else if (v.startsWith("p:")) set(`r:${r.id}`, addPhrase(cur, v.slice(2)));
+                          else if (v.startsWith("s:")) set(`r:${r.id}`, addSkill(cur, v.slice(2)));
+                        }}
                         className="mt-1 h-9 w-full rounded border border-slate-200 bg-slate-50 px-1 text-xs text-slate-600 sm:h-7">
-                        <option value="">+ Add a skill…</option>
-                        {skills.map((sk) => <option key={sk.name} value={sk.name} title={sk.description}>{sk.name}</option>)}
+                        <option value="">+ Pick a remark or skill…</option>
+                        {phrases.length > 0 && <optgroup label="Remarks">{phrases.map((ph) => <option key={ph} value={`p:${ph}`}>{ph}</option>)}</optgroup>}
+                        {skills.length > 0 && <optgroup label="Generic skills (adds “shows …”)">{skills.map((sk) => <option key={sk.name} value={`s:${sk.name}`} title={sk.description}>{sk.name}</option>)}</optgroup>}
+                        {(vals[`r:${r.id}`] ?? "").trim() !== "" && <option value="clear">✕ Clear this remark</option>}
                       </select>
                     )}
                   </td>

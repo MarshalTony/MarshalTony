@@ -30,7 +30,7 @@ export const HELP: [RegExp, HelpTopic][] = [
       "Type the marks. Use ABS for a learner who missed the exam. Changed boxes turn amber.",
       "Press Save. Your typing is kept on this device even if the internet goes off — save again when it is back.",
     ],
-    tips: ["You only see the classes and subjects you are allocated. Ask the DOS if one is missing.", "Activity scores: Fill empty remarks writes a competency remark for each learner from their chapter scores (strongest and weakest topic) — edit any, then Save. Remarks left empty are written automatically on the report card.", "Under each remark, + Add a skill adds a generic skill (e.g. “shows teamwork skills”). The DOS keeps the skills list in the Comment Bank.", "Prefer Excel? Download the template, fill it and upload it on the same page."],
+    tips: ["You only see the classes and subjects you are allocated. Ask the DOS if one is missing.", "Activity scores: Fill empty remarks writes a competency remark for each learner from their chapter scores (strongest and weakest topic) — edit any, then Save. Remarks left empty are written automatically on the report card.", "Don’t want to type? Under each remark, + Pick a remark or skill… adds a ready remark (e.g. “Cooperates well with others.”) or a generic skill (“shows teamwork skills”); pick several, or ✕ Clear this remark. The DOS keeps both lists in the Comment Bank.", "Prefer Excel? Download the template, fill it and upload it on the same page."],
   }],
   [/^\/exams\/sets/, {
     title: "Exam sets",

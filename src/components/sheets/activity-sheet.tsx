@@ -3,7 +3,7 @@ import { addActivity, deleteActivity, renameActivity, saveActivityScores } from 
 import { ActivityGrid } from "@/components/activity-grid";
 import { ActionForm, ConfirmAction, FormDialog, SelectField, TextField } from "@/components/forms";
 import { termLabel } from "@/lib/curriculum";
-import { parseSkill, SKILL_ROLE } from "@/lib/generic-skills";
+import { parseSkill, REMARK_ROLE, SKILL_ROLE } from "@/lib/generic-skills";
 import { uploadImport } from "@/server/actions/imports";
 import { Download } from "lucide-react";
 import { Button } from "@/components/ui/button";
@@ -30,9 +30,10 @@ export async function ActivitySheet({
     prisma.gradingScale.findFirst({ where: { level: "O_LEVEL", appliesTo: "ACTIVITY", isDefault: true }, include: { bands: true } }),
     prisma.curriculumTopic.findMany({ where: { classId: stream.classId, subjectId: subject.id }, orderBy: [{ term: "asc" }, { order: "asc" }, { name: "asc" }] }),
     prisma.term.findUnique({ where: { id: term.id }, select: { number: true } }),
-    prisma.commentTemplate.findMany({ where: { role: SKILL_ROLE, isActive: true }, orderBy: { createdAt: "asc" }, select: { text: true } }),
+    prisma.commentTemplate.findMany({ where: { role: { in: [SKILL_ROLE, REMARK_ROLE] }, isActive: true }, orderBy: { createdAt: "asc" }, select: { role: true, text: true } }),
   ]);
-  const skills = skillRows.map((x) => parseSkill(x.text));
+  const skills = skillRows.filter((x) => x.role === SKILL_ROLE).map((x) => parseSkill(x.text));
+  const phrases = skillRows.filter((x) => x.role === REMARK_ROLE).map((x) => x.text);
   // Curriculum topics for the "Add chapter" picker: this term's first, topics already used this term left out.
   const used = new Set(activities.map((a) => a.topicId).filter(Boolean));
   const termNo = termRow?.number ?? 0;
@@ -111,6 +112,7 @@ export async function ActivitySheet({
           bands={bands}
           subjectId={subject.id}
           skills={skills}
+          phrases={phrases}
           readOnly={readOnly}
           hidden={{ termId: term.id, streamId: stream.id, subjectId: subject.id }}
           rows={students.map((s) => ({

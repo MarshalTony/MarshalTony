@@ -9,7 +9,7 @@ import crypto from "node:crypto";
 import { PERMISSIONS, DEFAULT_ROLES, permissionModule } from "../src/lib/permissions";
 import { DEFAULT_PAPER_BANDS } from "../src/lib/uace";
 import ncdc from "./data/curriculum-topics.json";
-import { DEFAULT_SKILLS, SKILL_ROLE, skillText } from "../src/lib/generic-skills";
+import { DEFAULT_REMARKS, DEFAULT_SKILLS, REMARK_ROLE, SKILL_ROLE, skillText } from "../src/lib/generic-skills";
 
 const prisma = new PrismaClient();
 const d = (s: string) => new Date(`${s}T00:00:00.000Z`);
@@ -333,6 +333,13 @@ async function main() {
       await prisma.commentTemplate.createMany({ data: DEFAULT_SKILLS.map(([n, d]) => ({ role: SKILL_ROLE, minScore: 0, maxScore: 100, text: skillText(n, d) })) });
     await prisma.counter.create({ data: { key: "SEED_GENERIC_SKILLS_V1", value: DEFAULT_SKILLS.length } });
     console.log("Generic skills added to the comment bank.");
+  }
+  // Ready-made competency remarks teachers pick instead of typing (Comment Bank → Competency remarks): once.
+  if (!(await prisma.counter.findUnique({ where: { key: "SEED_REMARK_PHRASES_V1" } }))) {
+    if ((await prisma.commentTemplate.count({ where: { role: REMARK_ROLE } })) === 0)
+      await prisma.commentTemplate.createMany({ data: DEFAULT_REMARKS.map((text) => ({ role: REMARK_ROLE, minScore: 0, maxScore: 100, text })) });
+    await prisma.counter.create({ data: { key: "SEED_REMARK_PHRASES_V1", value: DEFAULT_REMARKS.length } });
+    console.log("Competency remark phrases added to the comment bank.");
   }
   console.log("Seed complete.");
 }

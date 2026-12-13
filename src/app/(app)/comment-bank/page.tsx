@@ -1,7 +1,7 @@
 import { prisma } from "@/lib/db";
 import { requirePage, can } from "@/server/auth";
-import { saveCommentTemplate, deleteCommentTemplate, saveSkill } from "@/server/actions/comment-bank";
-import { parseSkill, SKILL_ROLE } from "@/lib/generic-skills";
+import { saveCommentTemplate, deleteCommentTemplate, saveSkill, saveRemarkPhrase } from "@/server/actions/comment-bank";
+import { parseSkill, REMARK_ROLE, SKILL_ROLE } from "@/lib/generic-skills";
 import { CheckboxField, ConfirmAction, FormDialog, Grid, SelectField, TextAreaField, TextField } from "@/components/forms";
 import { Badge, Card, CardContent, CardHeader, CardTitle, PageHeader } from "@/components/ui/card";
 import { Table, THead, TH, TR, TD } from "@/components/data-table";
@@ -31,6 +31,14 @@ export default async function CommentBankPage() {
   );
 
   const skills = all.filter((t) => t.role === SKILL_ROLE).map((t) => ({ ...t, ...parseSkill(t.text) })).sort((a, b) => a.createdAt.getTime() - b.createdAt.getTime());
+  const phrases = all.filter((t) => t.role === REMARK_ROLE).sort((a, b) => a.createdAt.getTime() - b.createdAt.getTime());
+  const phraseForm = (t?: (typeof phrases)[number]) => (
+    <>
+      {t && <input type="hidden" name="id" value={t.id} />}
+      <TextField label="Remark" name="text" required maxLength={150} defaultValue={t?.text ?? ""} placeholder="e.g. Cooperates well with others." />
+      <CheckboxField name="isActive" label="In use (offered to teachers)" defaultChecked={t ? t.isActive : true} />
+    </>
+  );
   const skillForm = (t?: (typeof skills)[number]) => (
     <>
       {t && <input type="hidden" name="id" value={t.id} />}
@@ -77,6 +85,35 @@ export default async function CommentBankPage() {
             </Card>
           );
         })}
+        <Card>
+          <CardHeader className="flex flex-row flex-wrap items-center justify-between gap-2">
+            <CardTitle>Competency remarks to pick ({phrases.length})</CardTitle>
+            {edit && <FormDialog trigger="Add remark" title="New competency remark" action={saveRemarkPhrase} triggerSize="sm" triggerVariant="secondary">{phraseForm()}</FormDialog>}
+          </CardHeader>
+          <CardContent>
+            <p className="mb-3 text-sm text-slate-600">
+              Teachers who do not want to type pick these under a learner&apos;s competency remark (Enter Scores → Activity scores). Only remarks that are in use are offered.
+            </p>
+            <Table>
+              <THead><tr><TH>Remark</TH><TH>Status</TH>{edit && <TH />}</tr></THead>
+              <tbody>
+                {phrases.map((t) => (
+                  <TR key={t.id}>
+                    <TD>{t.text}</TD>
+                    <TD>{t.isActive ? <Badge color="green">In use</Badge> : <Badge>Off</Badge>}</TD>
+                    {edit && (
+                      <TD className="whitespace-nowrap text-right">
+                        <FormDialog trigger="Edit" title="Edit competency remark" action={saveRemarkPhrase} triggerVariant="ghost" triggerSize="sm">{phraseForm(t)}</FormDialog>
+                        <ConfirmAction action={deleteCommentTemplate} fields={{ id: t.id }} label="Delete" variant="ghost" confirm={`Delete "${t.text}"? Remarks already written are not affected.`} />
+                      </TD>
+                    )}
+                  </TR>
+                ))}
+                {phrases.length === 0 && <TR><TD colSpan={3} className="py-4 text-center text-slate-500">No remarks yet.</TD></TR>}
+              </tbody>
+            </Table>
+          </CardContent>
+        </Card>
         <Card>
           <CardHeader className="flex flex-row flex-wrap items-center justify-between gap-2">
             <CardTitle>Generic skills ({skills.length})</CardTitle>

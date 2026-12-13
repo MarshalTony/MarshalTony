@@ -3,7 +3,7 @@ import { z } from "zod";
 import { prisma } from "@/lib/db";
 import { action, zs, UserError } from "../action";
 import { audit } from "../audit";
-import { parseSkill, SKILL_ROLE, skillText } from "@/lib/generic-skills";
+import { parseSkill, REMARK_ROLE, SKILL_ROLE, skillText } from "@/lib/generic-skills";
 
 const ROLES = ["CLASS_TEACHER", "HEADTEACHER", "DOS"] as [string, ...string[]];
 const EDITORS = ["settings.manage", "reports.comment.head", "reports.comment.dos"] as const;
@@ -26,7 +26,7 @@ export const deleteCommentTemplate = action(
   async ({ id }, user) => {
     const t = await prisma.commentTemplate.delete({ where: { id } });
     await audit(user.id, "DELETE", "CommentTemplate", id, { role: t.role, text: t.text });
-    return { ok: true, message: t.role === SKILL_ROLE ? "Skill removed." : "Comment removed." };
+    return { ok: true, message: t.role === SKILL_ROLE ? "Skill removed." : t.role === REMARK_ROLE ? "Remark removed." : "Comment removed." };
   },
 );
 
@@ -44,5 +44,22 @@ export const saveSkill = action(
     const t = id ? await prisma.commentTemplate.update({ where: { id, role: SKILL_ROLE }, data: d }) : await prisma.commentTemplate.create({ data: d });
     await audit(user.id, id ? "UPDATE" : "CREATE", "CommentTemplate", t.id, d);
     return { ok: true, message: id ? "Skill updated." : "Skill added." };
+  },
+);
+
+/** A ready-made competency remark (Comment Bank → Competency remarks) teachers pick on Activity scores. */
+export const saveRemarkPhrase = action(
+  {
+    permission: [...EDITORS], revalidate: "/comment-bank",
+    schema: z.object({ id: zs.optId(), text: zs.str(150), isActive: zs.bool() }),
+  },
+  async ({ id, text, isActive }, user) => {
+    const others = await prisma.commentTemplate.findMany({ where: { role: REMARK_ROLE, ...(id ? { id: { not: id } } : {}) }, select: { text: true } });
+    const key = (x: string) => x.trim().replace(/[.;,\s]+$/, "").toLowerCase();
+    if (others.some((o) => key(o.text) === key(text))) throw new UserError("That remark is already in the list.");
+    const d = { role: REMARK_ROLE, minScore: 0, maxScore: 100, text, isActive };
+    const t = id ? await prisma.commentTemplate.update({ where: { id, role: REMARK_ROLE }, data: d }) : await prisma.commentTemplate.create({ data: d });
+    await audit(user.id, id ? "UPDATE" : "CREATE", "CommentTemplate", t.id, d);
+    return { ok: true, message: id ? "Remark updated." : "Remark added." };
   },
 );
