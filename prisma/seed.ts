@@ -9,6 +9,7 @@ import crypto from "node:crypto";
 import { PERMISSIONS, DEFAULT_ROLES, permissionModule } from "../src/lib/permissions";
 import { DEFAULT_PAPER_BANDS } from "../src/lib/uace";
 import ncdc from "./data/curriculum-topics.json";
+import { DEFAULT_SKILLS, SKILL_ROLE, skillText } from "../src/lib/generic-skills";
 
 const prisma = new PrismaClient();
 const d = (s: string) => new Date(`${s}T00:00:00.000Z`);
@@ -326,6 +327,13 @@ async function main() {
   }
 
   await seedCurriculumTopics();
+  // Generic skills for competency remarks (Comment Bank → Generic skills): once, so the school's edits and deletions stay.
+  if (!(await prisma.counter.findUnique({ where: { key: "SEED_GENERIC_SKILLS_V1" } }))) {
+    if ((await prisma.commentTemplate.count({ where: { role: SKILL_ROLE } })) === 0)
+      await prisma.commentTemplate.createMany({ data: DEFAULT_SKILLS.map(([n, d]) => ({ role: SKILL_ROLE, minScore: 0, maxScore: 100, text: skillText(n, d) })) });
+    await prisma.counter.create({ data: { key: "SEED_GENERIC_SKILLS_V1", value: DEFAULT_SKILLS.length } });
+    console.log("Generic skills added to the comment bank.");
+  }
   console.log("Seed complete.");
 }
 

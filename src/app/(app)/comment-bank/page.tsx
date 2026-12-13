@@ -1,6 +1,7 @@
 import { prisma } from "@/lib/db";
 import { requirePage, can } from "@/server/auth";
-import { saveCommentTemplate, deleteCommentTemplate } from "@/server/actions/comment-bank";
+import { saveCommentTemplate, deleteCommentTemplate, saveSkill } from "@/server/actions/comment-bank";
+import { parseSkill, SKILL_ROLE } from "@/lib/generic-skills";
 import { CheckboxField, ConfirmAction, FormDialog, Grid, SelectField, TextAreaField, TextField } from "@/components/forms";
 import { Badge, Card, CardContent, CardHeader, CardTitle, PageHeader } from "@/components/ui/card";
 import { Table, THead, TH, TR, TD } from "@/components/data-table";
@@ -26,6 +27,16 @@ export default async function CommentBankPage() {
       </Grid>
       <TextAreaField label="Comment" name="text" required rows={3} maxLength={500} defaultValue={t?.text ?? ""} hint="{name} is replaced with the student's first name, e.g. “Very good work, {name}. Keep it up.”" />
       <CheckboxField name="isActive" label="In use" defaultChecked={t ? t.isActive : true} />
+    </>
+  );
+
+  const skills = all.filter((t) => t.role === SKILL_ROLE).map((t) => ({ ...t, ...parseSkill(t.text) })).sort((a, b) => a.createdAt.getTime() - b.createdAt.getTime());
+  const skillForm = (t?: (typeof skills)[number]) => (
+    <>
+      {t && <input type="hidden" name="id" value={t.id} />}
+      <TextField label="Skill" name="name" required maxLength={60} defaultValue={t?.name ?? ""} placeholder="e.g. Teamwork skills" />
+      <TextAreaField label="What it means" name="description" rows={2} maxLength={200} defaultValue={t?.description ?? ""} placeholder="e.g. Working effectively with others to achieve common goals." />
+      <CheckboxField name="isActive" label="In use (offered to teachers)" defaultChecked={t ? t.isActive : true} />
     </>
   );
 
@@ -66,6 +77,36 @@ export default async function CommentBankPage() {
             </Card>
           );
         })}
+        <Card>
+          <CardHeader className="flex flex-row flex-wrap items-center justify-between gap-2">
+            <CardTitle>Generic skills ({skills.length})</CardTitle>
+            {edit && <FormDialog trigger="Add skill" title="New generic skill" action={saveSkill} triggerSize="sm" triggerVariant="secondary">{skillForm()}</FormDialog>}
+          </CardHeader>
+          <CardContent>
+            <p className="mb-3 text-sm text-slate-600">
+              Teachers tap a skill under a learner&apos;s competency remark (Enter Scores → Activity scores) to add it, e.g. <i>“…; shows teamwork skills.”</i> Only skills that are in use are offered.
+            </p>
+            <Table>
+              <THead><tr><TH>Skill</TH><TH>What it means</TH><TH>Status</TH>{edit && <TH />}</tr></THead>
+              <tbody>
+                {skills.map((t) => (
+                  <TR key={t.id}>
+                    <TD className="font-medium">{t.name}</TD>
+                    <TD className="text-slate-600">{t.description}</TD>
+                    <TD>{t.isActive ? <Badge color="green">In use</Badge> : <Badge>Off</Badge>}</TD>
+                    {edit && (
+                      <TD className="whitespace-nowrap text-right">
+                        <FormDialog trigger="Edit" title="Edit generic skill" action={saveSkill} triggerVariant="ghost" triggerSize="sm">{skillForm(t)}</FormDialog>
+                        <ConfirmAction action={deleteCommentTemplate} fields={{ id: t.id }} label="Delete" variant="ghost" confirm={`Delete "${t.name}"? Remarks already written are not affected.`} />
+                      </TD>
+                    )}
+                  </TR>
+                ))}
+                {skills.length === 0 && <TR><TD colSpan={4} className="py-4 text-center text-slate-500">No skills yet.</TD></TR>}
+              </tbody>
+            </Table>
+          </CardContent>
+        </Card>
       </div>
     </>
   );

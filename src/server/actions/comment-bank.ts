@@ -3,6 +3,7 @@ import { z } from "zod";
 import { prisma } from "@/lib/db";
 import { action, zs, UserError } from "../action";
 import { audit } from "../audit";
+import { parseSkill, SKILL_ROLE, skillText } from "@/lib/generic-skills";
 
 const ROLES = ["CLASS_TEACHER", "HEADTEACHER", "DOS"] as [string, ...string[]];
 const EDITORS = ["settings.manage", "reports.comment.head", "reports.comment.dos"] as const;
@@ -25,6 +26,23 @@ export const deleteCommentTemplate = action(
   async ({ id }, user) => {
     const t = await prisma.commentTemplate.delete({ where: { id } });
     await audit(user.id, "DELETE", "CommentTemplate", id, { role: t.role, text: t.text });
-    return { ok: true, message: "Comment removed." };
+    return { ok: true, message: t.role === SKILL_ROLE ? "Skill removed." : "Comment removed." };
+  },
+);
+
+/** A generic skill (Comment Bank → Generic skills): name + short description, offered in the competency-remark picker. */
+export const saveSkill = action(
+  {
+    permission: [...EDITORS], revalidate: "/comment-bank",
+    schema: z.object({ id: zs.optId(), name: zs.str(60), description: zs.optStr(200), isActive: zs.bool() }),
+  },
+  async ({ id, name, description, isActive }, user) => {
+    const text = skillText(name, description ?? "");
+    const others = await prisma.commentTemplate.findMany({ where: { role: SKILL_ROLE, ...(id ? { id: { not: id } } : {}) }, select: { text: true } });
+    if (others.some((o) => parseSkill(o.text).name.toLowerCase() === name.toLowerCase())) throw new UserError(`"${name}" is already in the list.`);
+    const d = { role: SKILL_ROLE, minScore: 0, maxScore: 100, text, isActive };
+    const t = id ? await prisma.commentTemplate.update({ where: { id, role: SKILL_ROLE }, data: d }) : await prisma.commentTemplate.create({ data: d });
+    await audit(user.id, id ? "UPDATE" : "CREATE", "CommentTemplate", t.id, d);
+    return { ok: true, message: id ? "Skill updated." : "Skill added." };
   },
 );

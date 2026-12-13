@@ -7,6 +7,7 @@ import type { ActionResult } from "@/server/action";
 import { activityAverage, bandFor, validActivityScore, type Band } from "@/lib/cbc";
 import { norm } from "@/lib/drafts";
 import { autoRemark } from "@/lib/competency-remark";
+import { addSkill } from "@/lib/generic-skills";
 
 type Row = { id: string; admissionNo: string; name: string; scores: Record<string, string>; remark: string };
 
@@ -15,12 +16,14 @@ type Row = { id: string; admissionNo: string; name: string; scores: Record<strin
  * the device until saved; the learner column stays visible when scrolling sideways; the save bar stays in reach.
  */
 export function ActivityGrid({
-  action, activities, rows, bands, hidden, readOnly, subjectId,
+  action, activities, rows, bands, hidden, readOnly, subjectId, skills = [],
 }: {
   action: (p: ActionResult | null, fd: FormData) => Promise<ActionResult>;
   activities: { id: string; title: string }[]; rows: Row[]; bands: Band[]; hidden: Record<string, string>; readOnly: boolean;
   /** Subject of the sheet — with the learner id it keeps automatic remarks the same as on the report card. */
   subjectId: string;
+  /** Generic skills (Comment Bank) a teacher can add to a remark. */
+  skills?: { name: string; description: string }[];
 }) {
   // Cells: "s:<activityId>_<studentId>" for scores, "r:<studentId>" for remarks.
   const server = React.useMemo(() => {
@@ -130,6 +133,14 @@ export function ActivityGrid({
                       placeholder={avg !== null ? "Empty = written automatically on the card" : "e.g. can present and critique the text"}
                       className={`h-11 w-full rounded border px-2 text-base sm:h-8 sm:text-xs disabled:bg-slate-100 ${norm(server[`r:${r.id}`] ?? "") !== norm(vals[`r:${r.id}`] ?? "") ? "border-amber-400 bg-amber-50/60" : "border-slate-300"}`}
                       aria-label={`Remark for ${r.name}`} />
+                    {!readOnly && skills.length > 0 && (
+                      <select value="" aria-label={`Add a generic skill to ${r.name}'s remark`}
+                        onChange={(e) => { const v = e.target.value; if (v) set(`r:${r.id}`, addSkill(vals[`r:${r.id}`] ?? "", v)); }}
+                        className="mt-1 h-9 w-full rounded border border-slate-200 bg-slate-50 px-1 text-xs text-slate-600 sm:h-7">
+                        <option value="">+ Add a skill…</option>
+                        {skills.map((sk) => <option key={sk.name} value={sk.name} title={sk.description}>{sk.name}</option>)}
+                      </select>
+                    )}
                   </td>
                 </tr>
               );

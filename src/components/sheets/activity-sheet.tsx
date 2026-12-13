@@ -3,6 +3,7 @@ import { addActivity, deleteActivity, renameActivity, saveActivityScores } from 
 import { ActivityGrid } from "@/components/activity-grid";
 import { ActionForm, ConfirmAction, FormDialog, SelectField, TextField } from "@/components/forms";
 import { termLabel } from "@/lib/curriculum";
+import { parseSkill, SKILL_ROLE } from "@/lib/generic-skills";
 import { uploadImport } from "@/server/actions/imports";
 import { Download } from "lucide-react";
 import { Button } from "@/components/ui/button";
@@ -19,7 +20,7 @@ export async function ActivitySheet({
   subject: { id: string; name: string };
   elevated: boolean;
 }) {
-  const [activities, students, scale, topics, termRow] = await Promise.all([
+  const [activities, students, scale, topics, termRow, skillRows] = await Promise.all([
     prisma.learningActivity.findMany({ where: { termId: term.id, classId: stream.classId, subjectId: subject.id }, orderBy: { order: "asc" }, include: { _count: { select: { scores: true } } } }),
     prisma.student.findMany({
       where: { streamId: stream.id, status: "ACTIVE", subjects: { some: { subjectId: subject.id, academicYearId: term.academicYearId } } },
@@ -29,7 +30,9 @@ export async function ActivitySheet({
     prisma.gradingScale.findFirst({ where: { level: "O_LEVEL", appliesTo: "ACTIVITY", isDefault: true }, include: { bands: true } }),
     prisma.curriculumTopic.findMany({ where: { classId: stream.classId, subjectId: subject.id }, orderBy: [{ term: "asc" }, { order: "asc" }, { name: "asc" }] }),
     prisma.term.findUnique({ where: { id: term.id }, select: { number: true } }),
+    prisma.commentTemplate.findMany({ where: { role: SKILL_ROLE, isActive: true }, orderBy: { createdAt: "asc" }, select: { text: true } }),
   ]);
+  const skills = skillRows.map((x) => parseSkill(x.text));
   // Curriculum topics for the "Add chapter" picker: this term's first, topics already used this term left out.
   const used = new Set(activities.map((a) => a.topicId).filter(Boolean));
   const termNo = termRow?.number ?? 0;
@@ -107,6 +110,7 @@ export async function ActivitySheet({
           activities={activities.map((a) => ({ id: a.id, title: a.title }))}
           bands={bands}
           subjectId={subject.id}
+          skills={skills}
           readOnly={readOnly}
           hidden={{ termId: term.id, streamId: stream.id, subjectId: subject.id }}
           rows={students.map((s) => ({
