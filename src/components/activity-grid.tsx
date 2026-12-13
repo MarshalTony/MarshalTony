@@ -6,6 +6,7 @@ import { useDraft } from "./use-draft";
 import type { ActionResult } from "@/server/action";
 import { activityAverage, bandFor, validActivityScore, type Band } from "@/lib/cbc";
 import { norm } from "@/lib/drafts";
+import { autoRemark } from "@/lib/competency-remark";
 
 type Row = { id: string; admissionNo: string; name: string; scores: Record<string, string>; remark: string };
 
@@ -14,10 +15,12 @@ type Row = { id: string; admissionNo: string; name: string; scores: Record<strin
  * the device until saved; the learner column stays visible when scrolling sideways; the save bar stays in reach.
  */
 export function ActivityGrid({
-  action, activities, rows, bands, hidden, readOnly,
+  action, activities, rows, bands, hidden, readOnly, subjectId,
 }: {
   action: (p: ActionResult | null, fd: FormData) => Promise<ActionResult>;
   activities: { id: string; title: string }[]; rows: Row[]; bands: Band[]; hidden: Record<string, string>; readOnly: boolean;
+  /** Subject of the sheet — with the learner id it keeps automatic remarks the same as on the report card. */
+  subjectId: string;
 }) {
   // Cells: "s:<activityId>_<studentId>" for scores, "r:<studentId>" for remarks.
   const server = React.useMemo(() => {
@@ -35,6 +38,22 @@ export function ActivityGrid({
   const filled = scoreKeys.filter((k) => vals[k].trim() !== "").length;
   const total = rows.length * activities.length;
   const refs = React.useRef<Record<string, HTMLInputElement | null>>({});
+  const [fillMsg, setFillMsg] = React.useState<string | null>(null);
+  const remarkFor = (rowId: string) => autoRemark(
+    activities.map((a) => { const x = validActivityScore(vals[`s:${a.id}_${rowId}`] ?? ""); return { title: a.title, score: typeof x === "number" ? x : null }; }),
+    bands, `${rowId}:${subjectId}`,
+  );
+  // Writes a remark (from the scores on screen) into every empty remark box; the teacher can edit, then Save.
+  function fillRemarks() {
+    let n = 0, noScore = 0;
+    for (const r of rows) {
+      if ((vals[`r:${r.id}`] ?? "").trim()) continue;
+      const text = remarkFor(r.id);
+      if (text) { set(`r:${r.id}`, text); n++; } else noScore++;
+    }
+    setFillMsg(n ? `${n} remark${n === 1 ? "" : "s"} written — check them, edit any you like, then Save.${noScore ? ` ${noScore} learner${noScore === 1 ? " has" : "s have"} no scores yet.` : ""}`
+      : noScore ? "Enter scores first — remarks are written from the scores." : "Every learner already has a remark.");
+  }
 
   return (
     <ActionForm action={action} hideSubmit>
@@ -49,7 +68,13 @@ export function ActivityGrid({
         <span>{filled} / {total} scores entered</span>
         {invalid > 0 && <span className="font-medium text-red-700">{invalid} invalid (must be 0–3)</span>}
         <span className="text-xs">Score each chapter out of 3 (one decimal, e.g. 2.5). Leave blank if not assessed. Enter ↵ moves down.</span>
+        {!readOnly && (
+          <button type="button" onClick={fillRemarks} className="ml-auto rounded-md border border-brand-300 bg-brand-50 px-3 py-1.5 text-xs font-medium text-brand-800 hover:bg-brand-100">
+            Fill empty remarks
+          </button>
+        )}
       </div>
+      {fillMsg && <p role="status" className="text-xs text-brand-800">{fillMsg}</p>}
       <div className="overflow-x-auto rounded-lg border border-slate-200 bg-white">
         <table className="w-full text-sm">
           <thead className="bg-slate-50 text-xs uppercase text-slate-500">
@@ -102,7 +127,9 @@ export function ActivityGrid({
                   <td className="p-2 text-center" title={band?.remark}>{band ? <span className="rounded bg-brand-50 px-1.5 py-0.5 text-xs font-semibold text-brand-800">{band.grade}</span> : "—"}</td>
                   <td className="p-1">
                     <input name={`r_${r.id}`} value={vals[`r:${r.id}`] ?? ""} onChange={(e) => set(`r:${r.id}`, e.target.value)} disabled={readOnly} maxLength={200}
-                      placeholder="e.g. can present and critique the text" className="h-11 w-full rounded border border-slate-300 px-2 text-base sm:h-8 sm:text-xs disabled:bg-slate-100" aria-label={`Remark for ${r.name}`} />
+                      placeholder={avg !== null ? "Empty = written automatically on the card" : "e.g. can present and critique the text"}
+                      className={`h-11 w-full rounded border px-2 text-base sm:h-8 sm:text-xs disabled:bg-slate-100 ${norm(server[`r:${r.id}`] ?? "") !== norm(vals[`r:${r.id}`] ?? "") ? "border-amber-400 bg-amber-50/60" : "border-slate-300"}`}
+                      aria-label={`Remark for ${r.name}`} />
                   </td>
                 </tr>
               );

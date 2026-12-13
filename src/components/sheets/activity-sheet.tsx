@@ -106,6 +106,7 @@ export async function ActivitySheet({
           action={saveActivityScores}
           activities={activities.map((a) => ({ id: a.id, title: a.title }))}
           bands={bands}
+          subjectId={subject.id}
           readOnly={readOnly}
           hidden={{ termId: term.id, streamId: stream.id, subjectId: subject.id }}
           rows={students.map((s) => ({

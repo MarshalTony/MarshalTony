@@ -30,7 +30,7 @@ export const HELP: [RegExp, HelpTopic][] = [
       "Type the marks. Use ABS for a learner who missed the exam. Changed boxes turn amber.",
       "Press Save. Your typing is kept on this device even if the internet goes off — save again when it is back.",
     ],
-    tips: ["You only see the classes and subjects you are allocated. Ask the DOS if one is missing.", "Prefer Excel? Download the template, fill it and upload it on the same page."],
+    tips: ["You only see the classes and subjects you are allocated. Ask the DOS if one is missing.", "Activity scores: Fill empty remarks writes a competency remark for each learner from their chapter scores (strongest and weakest topic) — edit any, then Save. Remarks left empty are written automatically on the report card.", "Prefer Excel? Download the template, fill it and upload it on the same page."],
   }],
   [/^\/exams\/sets/, {
     title: "Exam sets",

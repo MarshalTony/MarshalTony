@@ -12,6 +12,7 @@ import { issueTokens, qrPng, recordIssues } from "./verify";
 import { QrBlock } from "./qr-block";
 import { CardContinuationHeader, CardFrame, CardLetterhead } from "./card-letterhead";
 import { cardDate } from "@/lib/card-date";
+import { autoRemark } from "@/lib/competency-remark";
 import type { CardSnapshot } from "@/lib/report-verify";
 
 /**
@@ -115,7 +116,9 @@ export async function buildCbcPages(ctx: Ctx, studentIds: string[]) {
       const scores = list.map((a) => scoreOf.get(a.id) ?? null);
       const avg = activityAverage(scores);
       const band = bandFor(avg, idBands);
-      const remark = st.competencyRemarks.find((r) => r.subjectId === sub.id)?.remark ?? "";
+      // No remark saved by the teacher → written from the chapter scores (strongest / weakest topic).
+      const remark = st.competencyRemarks.find((r) => r.subjectId === sub.id)?.remark
+        ?? autoRemark(list.map((a, i) => ({ title: a.title, score: scores[i] })), idBands, `${st.id}:${sub.id}`) ?? "";
       return { sub, list, scores, avg, band, remark };
     });
     const summary = subjects.map((sub) => {
