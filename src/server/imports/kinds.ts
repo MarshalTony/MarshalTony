@@ -12,6 +12,7 @@ import { parseMarkInput, saveMarks, type MarkEntry } from "../exams/marks";
 import { validActivityScore } from "@/lib/cbc";
 import { assertMayEnter } from "../activities-access";
 import { studentName } from "@/lib/utils";
+import { normTopic, parseTerm } from "@/lib/curriculum";
 
 export type Ctx = Record<string, string>;
 export type CheckedRow = { rowNumber: number; values: Record<string, string>; errors: string[]; data?: any };
@@ -585,7 +586,76 @@ const unebResults: ImportKind = {
   },
 };
 
-export const IMPORT_KINDS: Record<string, ImportKind> = { students, staff, opening_balances: openingBalances, allocations, attendance, marks, activities, uneb_results: unebResults };
+// ---------------------------------------------------------------- Curriculum topics (NCDC syllabus)
+const curriculumTopics: ImportKind = {
+  title: "Curriculum topics (O-Level syllabus)",
+  permission: ["academics.manage"],
+  instructions: [
+    "One row per topic of the national curriculum, in the order taught. Class S1–S4, subject code or name as in Classes & Subjects.",
+    "Term = 1, 2 or 3 (blank = any term). A topic that already exists for the class and subject is updated (term, outcomes, order); nothing is deleted.",
+    "The template lists the topics already saved, so you can download it, correct it and upload it again.",
+  ],
+  columns: [
+    { key: "classCode", header: "Class", required: true, options: ["S1", "S2", "S3", "S4"] },
+    { key: "subject", header: "Subject", required: true, example: "BIO or Biology" },
+    { key: "term", header: "Term", example: "1", note: "1, 2 or 3; blank = any term" },
+    { key: "topic", header: "Topic", required: true, example: "Introduction to Biology" },
+    { key: "outcomes", header: "Learning outcomes", note: "Optional; separate outcomes with ; or new lines" },
+  ],
+  async templateRows() {
+    const rows = await prisma.curriculumTopic.findMany({
+      include: { schoolClass: { select: { code: true, order: true } }, subject: { select: { code: true, reportOrder: true, name: true } } },
+    });
+    rows.sort((a, b) => a.schoolClass.order - b.schoolClass.order || a.subject.reportOrder - b.subject.reportOrder || a.subject.name.localeCompare(b.subject.name) || (a.term ?? 9) - (b.term ?? 9) || a.order - b.order);
+    return rows.map((r) => ({ classCode: r.schoolClass.code, subject: r.subject.code, term: r.term ?? "", topic: r.name, outcomes: r.outcomes ?? "" }));
+  },
+  async check(rows) {
+    const [classes, subjects] = await Promise.all([
+      prisma.schoolClass.findMany({ where: { level: "O_LEVEL" } }), prisma.subject.findMany({ where: { level: "O_LEVEL" } }),
+    ]);
+    const seen = new Map<string, number>();
+    return rows.map((r) => {
+      const v = r.values;
+      const errors: string[] = [];
+      const cls = classes.find((c) => c.code.toUpperCase() === (v.classCode ?? "").trim().toUpperCase().replace(/^SENIOR\s*/, "S").replace(/\s|\./g, ""));
+      if (!cls) errors.push(`Unknown O-Level class "${v.classCode}" (use S1, S2, S3 or S4)`);
+      const want = (v.subject ?? "").trim().toLowerCase();
+      const sub = subjects.find((s) => s.code.toLowerCase() === want) ?? subjects.find((s) => s.name.toLowerCase() === want) ?? subjects.find((s) => (s.shortName ?? "").toLowerCase() === want);
+      if (!sub) errors.push(`Unknown O-Level subject "${v.subject}"`);
+      const term = parseTerm(v.term);
+      if (term === "invalid") errors.push(`Term "${v.term}" must be 1, 2, 3 or blank`);
+      const name = (v.topic ?? "").trim().replace(/\s+/g, " ");
+      if (!name) errors.push("Topic is empty");
+      if (name.length > 150) errors.push("Topic is longer than 150 characters");
+      const outcomes = (v.outcomes ?? "").split(/;|\n/).map((x) => x.trim()).filter(Boolean).join("\n");
+      if (outcomes.length > 3000) errors.push("Learning outcomes are too long (3000 characters)");
+      const key = `${cls?.id}|${sub?.id}|${normTopic(name)}`;
+      if (cls && sub && name) {
+        if (seen.has(key)) errors.push(`Same topic as row ${seen.get(key)}`);
+        else seen.set(key, r.rowNumber);
+      }
+      return { ...r, errors, data: errors.length ? undefined : { classId: cls!.id, subjectId: sub!.id, term, name, outcomes: outcomes || null } };
+    });
+  },
+  async commit(tx, rows) {
+    const existing = await tx.curriculumTopic.findMany({ select: { id: true, classId: true, subjectId: true, name: true } });
+    const byKey = new Map(existing.map((e) => [`${e.classId}|${e.subjectId}|${normTopic(e.name)}`, e.id]));
+    const orderIn = new Map<string, number>();
+    let created = 0, updated = 0;
+    for (const r of rows) {
+      const d = r.data as { classId: string; subjectId: string; term: number | null; name: string; outcomes: string | null };
+      const group = `${d.classId}|${d.subjectId}|${d.term}`;
+      const order = (orderIn.get(group) ?? 0) + 1;
+      orderIn.set(group, order);
+      const id = byKey.get(`${d.classId}|${d.subjectId}|${normTopic(d.name)}`);
+      if (id) { await tx.curriculumTopic.update({ where: { id }, data: { name: d.name, term: d.term, outcomes: d.outcomes, order } }); updated++; }
+      else { await tx.curriculumTopic.create({ data: { ...d, order } }); created++; }
+    }
+    return `${created} topic${created === 1 ? "" : "s"} added, ${updated} updated.`;
+  },
+};
+
+export const IMPORT_KINDS: Record<string, ImportKind> = { students, staff, opening_balances: openingBalances, allocations, attendance, marks, activities, uneb_results: unebResults, curriculum_topics: curriculumTopics };
 
 /** The columns of an import for its context (dynamic for activities). */
 export async function columnsOf(def: ImportKind, ctx: Ctx): Promise<Column[]> {

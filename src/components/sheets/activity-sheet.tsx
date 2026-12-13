@@ -1,7 +1,8 @@
 import { prisma } from "@/lib/db";
 import { addActivity, deleteActivity, renameActivity, saveActivityScores } from "@/server/actions/activities";
 import { ActivityGrid } from "@/components/activity-grid";
-import { ActionForm, ConfirmAction, FormDialog, TextField } from "@/components/forms";
+import { ActionForm, ConfirmAction, FormDialog, SelectField, TextField } from "@/components/forms";
+import { termLabel } from "@/lib/curriculum";
 import { uploadImport } from "@/server/actions/imports";
 import { Download } from "lucide-react";
 import { Button } from "@/components/ui/button";
@@ -18,7 +19,7 @@ export async function ActivitySheet({
   subject: { id: string; name: string };
   elevated: boolean;
 }) {
-  const [activities, students, scale] = await Promise.all([
+  const [activities, students, scale, topics, termRow] = await Promise.all([
     prisma.learningActivity.findMany({ where: { termId: term.id, classId: stream.classId, subjectId: subject.id }, orderBy: { order: "asc" }, include: { _count: { select: { scores: true } } } }),
     prisma.student.findMany({
       where: { streamId: stream.id, status: "ACTIVE", subjects: { some: { subjectId: subject.id, academicYearId: term.academicYearId } } },
@@ -26,7 +27,16 @@ export async function ActivitySheet({
       orderBy: [{ lastName: "asc" }, { firstName: "asc" }],
     }),
     prisma.gradingScale.findFirst({ where: { level: "O_LEVEL", appliesTo: "ACTIVITY", isDefault: true }, include: { bands: true } }),
+    prisma.curriculumTopic.findMany({ where: { classId: stream.classId, subjectId: subject.id }, orderBy: [{ term: "asc" }, { order: "asc" }, { name: "asc" }] }),
+    prisma.term.findUnique({ where: { id: term.id }, select: { number: true } }),
   ]);
+  // Curriculum topics for the "Add chapter" picker: this term's first, topics already used this term left out.
+  const used = new Set(activities.map((a) => a.topicId).filter(Boolean));
+  const termNo = termRow?.number ?? 0;
+  const topicOptions = topics
+    .filter((t) => !used.has(t.id))
+    .sort((a, b) => Number(b.term === termNo) - Number(a.term === termNo) || (a.term ?? 9) - (b.term ?? 9) || a.order - b.order)
+    .map((t) => ({ value: t.id, label: `${t.term === termNo ? "This term" : termLabel(t.term)} · ${t.name}` }));
   const bands: Band[] = scale ? scale.bands.map((b) => ({ grade: b.grade, minScore: Number(b.minScore), maxScore: Number(b.maxScore), remark: b.remark, description: b.description })) : DEFAULT_ACTIVITY_BANDS;
   const readOnly = !term.isCurrent && !elevated;
 
@@ -53,7 +63,15 @@ export async function ActivitySheet({
             <input type="hidden" name="termId" value={term.id} />
             <input type="hidden" name="classId" value={stream.classId} />
             <input type="hidden" name="subjectId" value={subject.id} />
-            <TextField label="Chapter / theme" name="title" required placeholder="e.g. Drama, Data collection, Weather and climate" hint="Applies to every stream of this class." />
+            {topicOptions.length > 0 ? (
+              <>
+                <SelectField label="Topic from the curriculum" name="topicId" options={topicOptions} placeholder="— choose a topic —" hint="The topics set for this class and subject (Academics → Curriculum topics)." />
+                <TextField label="…or type a chapter / theme" name="title" placeholder="Only if it is not in the list" hint="Applies to every stream of this class." />
+              </>
+            ) : (
+              <TextField label="Chapter / theme" name="title" required placeholder="e.g. Drama, Data collection, Weather and climate"
+                hint={topics.length ? "Every curriculum topic of this class is already a chapter this term. Applies to every stream of this class." : "Applies to every stream of this class. (No curriculum topics for this class and subject yet — the DOS adds them in Classes & Subjects → Curriculum topics.)"} />
+            )}
           </FormDialog>
         )}
       </div>

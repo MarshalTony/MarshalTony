@@ -8,14 +8,21 @@ import { assertMayEnter } from "../activities-access";
 import { can } from "../auth";
 
 export const addActivity = action(
-  { permission: ["marks.enter", "marks.enter.any"], schema: z.object({ termId: zs.id(), classId: zs.id(), subjectId: zs.id(), title: zs.str(120) }) },
-  async ({ termId, classId, subjectId, title }, user) => {
+  { permission: ["marks.enter", "marks.enter.any"], schema: z.object({ termId: zs.id(), classId: zs.id(), subjectId: zs.id(), topicId: zs.optId(), title: zs.optStr(120) }) },
+  async ({ termId, classId, subjectId, topicId, title: typed }, user) => {
     await assertMayEnter(user, termId, subjectId, { classId });
     const cls = await prisma.schoolClass.findUniqueOrThrow({ where: { id: classId } });
     if (cls.level !== "O_LEVEL") throw new UserError("Activities of Integration are recorded for O-Level classes.");
+    // A curriculum topic (Academics → Curriculum topics) gives the chapter its name; typing a name is still allowed.
+    const topic = topicId ? await prisma.curriculumTopic.findFirst({ where: { id: topicId, classId, subjectId } }) : null;
+    if (topicId && !topic) throw new UserError("That topic is not in this class's curriculum for the subject.");
+    const title = typed || topic?.name;
+    if (!title) throw new UserError("Choose a topic from the curriculum or type the chapter / theme.");
+    if (topic && (await prisma.learningActivity.findFirst({ where: { termId, classId, subjectId, topicId: topic.id } })))
+      throw new UserError(`"${topic.name}" is already a chapter this term.`);
     const last = await prisma.learningActivity.aggregate({ where: { termId, classId, subjectId }, _max: { order: true } });
-    const a = await prisma.learningActivity.create({ data: { termId, classId, subjectId, title, order: (last._max.order ?? 0) + 1, createdById: user.id } });
-    await audit(user.id, "ADD_ACTIVITY", "LearningActivity", a.id, { title, classId, subjectId, termId });
+    const a = await prisma.learningActivity.create({ data: { termId, classId, subjectId, title, topicId: topic?.id ?? null, order: (last._max.order ?? 0) + 1, createdById: user.id } });
+    await audit(user.id, "ADD_ACTIVITY", "LearningActivity", a.id, { title, topicId: topic?.id, classId, subjectId, termId });
     return { ok: true, message: `Chapter "${title}" added for the whole class.` };
   },
 );

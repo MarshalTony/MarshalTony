@@ -262,16 +262,17 @@ model SchoolClass {
   order        Int
   isActive     Boolean                @default(true)
 
-  streams       Stream[]
-  subjectRules  ClassSubject[]
-  students      Student[]
-  enrollments   Enrollment[]
-  examSubjects  ExamSubject[]
-  examClasses   ExamClass[]
-  feeStructures FeeStructure[]
-  materials     LearningMaterial[]
-  activities    LearningActivity[]
-  examSets      ExamSet[]
+  streams          Stream[]
+  subjectRules     ClassSubject[]
+  students         Student[]
+  enrollments      Enrollment[]
+  examSubjects     ExamSubject[]
+  examClasses      ExamClass[]
+  feeStructures    FeeStructure[]
+  materials        LearningMaterial[]
+  activities       LearningActivity[]
+  curriculumTopics CurriculumTopic[]
+  examSets         ExamSet[]
 }
 
 model Stream {
@@ -335,6 +336,7 @@ model Subject {
   assignments        Assignment[]
   materials          LearningMaterial[]
   teachingStaff      StaffSubject[]
+  curriculumTopics   CurriculumTopic[]
   activities         LearningActivity[]
   competencyRemarks  CompetencyRemark[]
 }
@@ -1706,20 +1708,41 @@ model UnebSubjectEntry {
 // ============================================================================
 
 model LearningActivity {
-  id          String          @id @default(cuid())
+  id          String           @id @default(cuid())
   termId      String
-  term        Term            @relation(fields: [termId], references: [id], onDelete: Restrict)
+  term        Term             @relation(fields: [termId], references: [id], onDelete: Restrict)
   classId     String
-  schoolClass SchoolClass     @relation(fields: [classId], references: [id], onDelete: Restrict)
+  schoolClass SchoolClass      @relation(fields: [classId], references: [id], onDelete: Restrict)
   subjectId   String
-  subject     Subject         @relation(fields: [subjectId], references: [id], onDelete: Restrict)
+  subject     Subject          @relation(fields: [subjectId], references: [id], onDelete: Restrict)
   title       String // chapter / theme, e.g. "Drama"
-  order       Int             @default(1)
+  topicId     String? // the curriculum topic this chapter assesses (Academics → Curriculum topics)
+  topic       CurriculumTopic? @relation(fields: [topicId], references: [id], onDelete: SetNull)
+  order       Int              @default(1)
   createdById String
-  createdAt   DateTime        @default(now())
+  createdAt   DateTime         @default(now())
   scores      ActivityScore[]
 
   @@index([termId, classId, subjectId])
+}
+
+/// A topic of the national (NCDC) curriculum for one O-Level class and subject, with the term it is taught in.
+model CurriculumTopic {
+  id          String             @id @default(cuid())
+  subjectId   String
+  subject     Subject            @relation(fields: [subjectId], references: [id], onDelete: Cascade)
+  classId     String
+  schoolClass SchoolClass        @relation(fields: [classId], references: [id], onDelete: Cascade)
+  term        Int? // 1–3; empty = any term
+  order       Int                @default(1)
+  name        String
+  outcomes    String? // learning outcomes, one per line
+  createdAt   DateTime           @default(now())
+  updatedAt   DateTime           @updatedAt
+  activities  LearningActivity[]
+
+  @@unique([subjectId, classId, name])
+  @@index([classId, subjectId])
 }
 
 model ActivityScore {

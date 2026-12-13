@@ -192,12 +192,30 @@ export const HELP: [RegExp, HelpTopic][] = [
     title: "Staff",
     steps: ["Search by name, staff number or position; filter by department or status.", "Register staff adds a person (leave Staff number blank for an automatic one).", "ID cards prints staff ID cards for the list."],
   }],
+  [/^\/academics\/topics/, {
+    title: "Curriculum topics",
+    steps: [
+      "Choose the class and subject; the topics of the syllabus are listed by term.",
+      "+ Add topic: type it as written in the NCDC syllabus, choose the term, and add learning outcomes if you wish.",
+      "Upload from Excel loads every class and subject at once (Class, Subject, Term, Topic, Learning outcomes). The template lists what is saved, so you can download, correct and upload again.",
+      "Teachers then pick these topics when they add an Activity of Integration chapter.",
+    ],
+  }],
+  [/^\/academics\/coverage/, {
+    title: "Topic coverage",
+    steps: [
+      "Choose the term and class.",
+      "Each subject shows its topics for the term: ✓ assessed (with the number of scores) or ○ not assessed yet, plus the subject teachers.",
+      "A chapter counts when the teacher picked the topic or gave the chapter the same name.",
+    ],
+  }],
   [/^\/academics/, {
     title: "Classes & Subjects",
     steps: [
       "Subjects by class: which subjects are compulsory or optional in each O-Level class.",
       "Allocation grid: tick which teacher teaches which subject in which stream — teachers only see what is allocated to them.",
       "Report order: the order subjects are printed on report cards.",
+      "Curriculum topics and Topic coverage: the syllabus topics per class and term, and which have been assessed.",
     ],
   }],
   [/^\/fees\/students\/[^/]+/, {
