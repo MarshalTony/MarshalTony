@@ -1,0 +1,2364 @@
+{
+ "source": "NCDC Lower Secondary Curriculum syllabi (ncdc.go.ug, O Level Curriculum (Revised, Competency-based)), read 2026-12-13",
+ "files": {
+  "AGR": "AGRIC_SYLLABUS_compressed.pdf",
+  "ART": "Art_and_Design_syllabus_compressed.pdf",
+  "BIO": "Biology_Syllabus_compressed.pdf",
+  "CHE": "CHEMISTRY-SYLLABUS_corrected_web-file.pdf",
+  "CRE": "CRE_syllabus_compressed.pdf",
+  "ENG": "ENGLISH_SYLLABUS_compressed.pdf",
+  "ENT": "ENTREPRENEURSHIP_SYLLABUS_compressed.pdf",
+  "HPE": "Olevel-History-syllabus-June-2023.pdf",
+  "ICT": "ICT_Syllabus.pdf",
+  "LIT": "LITERATURE_SYLLABUS.pdf",
+  "PE": "PHYSICAL_EDUCATION_Syllabus_compressed.pdf",
+  "PHY": "PHYSICS_Syllabus_compressed.pdf"
+ },
+ "topics": [
+  {
+   "class": "S1",
+   "subject": "AGR",
+   "term": 1,
+   "topic": "Introduction to Agriculture",
+   "outcomes": "Competency: The learner understands the sector and of the opportunities in agriculture for making a living in Uganda."
+  },
+  {
+   "class": "S1",
+   "subject": "AGR",
+   "term": 2,
+   "topic": "Farm Tools, Equipment and Implements",
+   "outcomes": "Competency: The learner uses measurement tools, farm tools, equipment, and implements properly and safely in agricultural activities."
+  },
+  {
+   "class": "S1",
+   "subject": "AGR",
+   "term": 3,
+   "topic": "Soil Science",
+   "outcomes": "Competency: The learner understands how soil is formed from rocks through the process of weathering."
+  },
+  {
+   "class": "S1",
+   "subject": "AGR",
+   "term": 3,
+   "topic": "Vegetable Growing",
+   "outcomes": "Competency: The learner selects a suitable vegetable for a locality and carries out all the processes required in order to grow and market the vegetable."
+  },
+  {
+   "class": "S2",
+   "subject": "AGR",
+   "term": 1,
+   "topic": "Cereal Growing",
+   "outcomes": "Competency: The learner understands the basic parts of a plant and their functions; appreciates the growth requirements of crop plants, and grows cereals successfully."
+  },
+  {
+   "class": "S2",
+   "subject": "AGR",
+   "term": 1,
+   "topic": "Root and Stem Tuber Growing",
+   "outcomes": "Competency: The learner grows and processes root and stem tubers for the market."
+  },
+  {
+   "class": "S2",
+   "subject": "AGR",
+   "term": 1,
+   "topic": "Legume and Oil Seed Growing",
+   "outcomes": "Competency: The learner grows and stores legumes and oil seeds for the market."
+  },
+  {
+   "class": "S2",
+   "subject": "AGR",
+   "term": 2,
+   "topic": "Domestic Animal Rearing",
+   "outcomes": "Competency: The learner rears and markets a domestic animal profitably."
+  },
+  {
+   "class": "S2",
+   "subject": "AGR",
+   "term": 2,
+   "topic": "Poultry Rearing (optional)",
+   "outcomes": null
+  },
+  {
+   "class": "S2",
+   "subject": "AGR",
+   "term": 2,
+   "topic": "Fish and Aquaponics Farming (optional)",
+   "outcomes": null
+  },
+  {
+   "class": "S2",
+   "subject": "AGR",
+   "term": 2,
+   "topic": "Rabbit Rearing (optional)",
+   "outcomes": null
+  },
+  {
+   "class": "S2",
+   "subject": "AGR",
+   "term": 2,
+   "topic": "Goat Rearing (optional)",
+   "outcomes": null
+  },
+  {
+   "class": "S2",
+   "subject": "AGR",
+   "term": 3,
+   "topic": "Perennial Crop Production",
+   "outcomes": "Competency: The learner produces and markets perennial crops profitably."
+  },
+  {
+   "class": "S2",
+   "subject": "AGR",
+   "term": 3,
+   "topic": "Beverage Production",
+   "outcomes": null
+  },
+  {
+   "class": "S2",
+   "subject": "AGR",
+   "term": 3,
+   "topic": "Fruit Crop Production (optional)",
+   "outcomes": null
+  },
+  {
+   "class": "S2",
+   "subject": "AGR",
+   "term": 3,
+   "topic": "Agro Forestry/Watershed/Permaculture Production (optional)",
+   "outcomes": null
+  },
+  {
+   "class": "S3",
+   "subject": "AGR",
+   "term": 1,
+   "topic": "Cattle Production",
+   "outcomes": "Competency: The learner selects desirable cattle for production and breeding and carries out all processes involved in their rearing."
+  },
+  {
+   "class": "S3",
+   "subject": "AGR",
+   "term": 2,
+   "topic": "Livestock Feed Making",
+   "outcomes": "Competency: The learner makes animal feeds based on nutritional requirements, using feed ingredients available for maximum nutrition and optimal economic production."
+  },
+  {
+   "class": "S3",
+   "subject": "AGR",
+   "term": 2,
+   "topic": "Pasture Management or Conservation",
+   "outcomes": "Competency: The learner identifies, establishes, manages, and conserves nutritive pasture."
+  },
+  {
+   "class": "S3",
+   "subject": "AGR",
+   "term": 2,
+   "topic": "Hydroponics Farming",
+   "outcomes": "Competency: The learner identifies, establishes, manages, and produces crops using hydroponic systems."
+  },
+  {
+   "class": "S3",
+   "subject": "AGR",
+   "term": 3,
+   "topic": "Financial Services and Money in Agriculture",
+   "outcomes": "Competency: The learner understands the importance of prudent financial management and uses knowledge and skills to manage financial resources effectively."
+  },
+  {
+   "class": "S3",
+   "subject": "AGR",
+   "term": 3,
+   "topic": "Farm Buildings and Farm Structures",
+   "outcomes": "Competency: The learner establishes a cost effective and functional farm building and farm structure."
+  },
+  {
+   "class": "S4",
+   "subject": "AGR",
+   "term": 1,
+   "topic": "Value Addition to Domestic Milk Products",
+   "outcomes": "Competency: The learner demonstrates hygienic milk handling, processing and milk safety."
+  },
+  {
+   "class": "S4",
+   "subject": "AGR",
+   "term": 1,
+   "topic": "Value Addition to Domestic Meat Products",
+   "outcomes": "Competency: The learner understands and follows safe and hygienic procedures when handling and processing meat."
+  },
+  {
+   "class": "S4",
+   "subject": "AGR",
+   "term": 1,
+   "topic": "Biotechnology and Biosafety in Agriculture",
+   "outcomes": "Competency: The learner should be able to appreciate the emerging trends in agricultural production and their implications."
+  },
+  {
+   "class": "S4",
+   "subject": "AGR",
+   "term": 2,
+   "topic": "Land Tenure System",
+   "outcomes": "Competency: The learner appreciates land reforms in Uganda."
+  },
+  {
+   "class": "S4",
+   "subject": "AGR",
+   "term": 2,
+   "topic": "Cooperatives and Self-help Groups in Agriculture",
+   "outcomes": "Competency: The learner organizes and participates in farmers’ organisations."
+  },
+  {
+   "class": "S4",
+   "subject": "AGR",
+   "term": 3,
+   "topic": "Value Addition to Agro Wastes and By-products",
+   "outcomes": "Competency: The learner manufactures biofuels and handmade paper to preserve the environment."
+  },
+  {
+   "class": "S4",
+   "subject": "AGR",
+   "term": 3,
+   "topic": "Value Addition to Vegetables",
+   "outcomes": "Competency: The learner processes vegetables for sale."
+  },
+  {
+   "class": "S4",
+   "subject": "AGR",
+   "term": 3,
+   "topic": "Value Addition to Fruits",
+   "outcomes": "Competency: The learner processes and markets quality fruit products."
+  },
+  {
+   "class": "S1",
+   "subject": "ART",
+   "term": 1,
+   "topic": "Appreciation of Art and Design",
+   "outcomes": "Competency: The learner appreciates the value of art and design."
+  },
+  {
+   "class": "S1",
+   "subject": "ART",
+   "term": 1,
+   "topic": "Exploring Space, Line and Shape",
+   "outcomes": "Competency: The learner should be able to applies the element of space, line and shape to create artworks."
+  },
+  {
+   "class": "S1",
+   "subject": "ART",
+   "term": 1,
+   "topic": "Exploring the Natural Environment",
+   "outcomes": "Competency: The learner creatively make uses of the natural environment to make drawings."
+  },
+  {
+   "class": "S1",
+   "subject": "ART",
+   "term": 1,
+   "topic": "Introduction to Graphic Design",
+   "outcomes": "Competency: The learner understands vocabulary associated with the principles, practices and techniques of Graphic Design."
+  },
+  {
+   "class": "S1",
+   "subject": "ART",
+   "term": 1,
+   "topic": "Multi Media: Collage",
+   "outcomes": "Competency: The learner develops and presents artistic ideas through collage."
+  },
+  {
+   "class": "S1",
+   "subject": "ART",
+   "term": 2,
+   "topic": "Introduction to Fabric Decoration and Print Making",
+   "outcomes": "Competency: The learner creates images/patterns for Print Making and Fabric decoration."
+  },
+  {
+   "class": "S1",
+   "subject": "ART",
+   "term": 2,
+   "topic": "Introduction to Pottery",
+   "outcomes": "Competency: The learner creatively uses clay to make pottery products."
+  },
+  {
+   "class": "S1",
+   "subject": "ART",
+   "term": 2,
+   "topic": "Crafts from the Natural Environment: Basketry I",
+   "outcomes": "Competency: The learner makes functional crafts within the social-economic and African cultural context."
+  },
+  {
+   "class": "S1",
+   "subject": "ART",
+   "term": 3,
+   "topic": "Crafts from the Natural Environment: Basketry II",
+   "outcomes": "Competency: The learner makes functional crafts within the social-economic and African cultural context."
+  },
+  {
+   "class": "S1",
+   "subject": "ART",
+   "term": 3,
+   "topic": "Ancient Art: Pre-historic Rock Art of Europe and Uganda",
+   "outcomes": "Competency: The learner appreciates the historical art periods and movements and the development of aesthetic concepts from the Ancient world."
+  },
+  {
+   "class": "S1",
+   "subject": "ART",
+   "term": 3,
+   "topic": "Ancient Egyptian Art",
+   "outcomes": "Competency: The learner examines the social, technological and cultural development in ancient Egypt."
+  },
+  {
+   "class": "S2",
+   "subject": "ART",
+   "term": 1,
+   "topic": "Exploring the Material Environment",
+   "outcomes": "Competency: The learner applies the elements and principles of art during drawing and painting tasks."
+  },
+  {
+   "class": "S2",
+   "subject": "ART",
+   "term": 1,
+   "topic": "The Graphic Art Language",
+   "outcomes": "Competency: The learner applies knowledge and skills acquired in basic graphic design to create graphical images that communicate ideas."
+  },
+  {
+   "class": "S2",
+   "subject": "ART",
+   "term": 1,
+   "topic": "Multi Media: Mosaic Art",
+   "outcomes": "Competency: The learner explores and experiments with a variety of natural and man-made materials to create Mosaic art."
+  },
+  {
+   "class": "S2",
+   "subject": "ART",
+   "term": 2,
+   "topic": "Introduction to Print Making",
+   "outcomes": "Competency: The learner applies theory and skill of printing to produce an artwork."
+  },
+  {
+   "class": "S2",
+   "subject": "ART",
+   "term": 2,
+   "topic": "Sculpture in the Round",
+   "outcomes": "Competency: The learner explores and experiments with clay to produce sculpture products."
+  },
+  {
+   "class": "S2",
+   "subject": "ART",
+   "term": 2,
+   "topic": "Production and Presentation of Art",
+   "outcomes": "Competency: The learner demonstrates an understanding of some of the ways in which art works can be presented."
+  },
+  {
+   "class": "S2",
+   "subject": "ART",
+   "term": 3,
+   "topic": "Introduction to Painting",
+   "outcomes": "Competency: The learner demonstrates an understanding of using colour to express artistic ideas."
+  },
+  {
+   "class": "S2",
+   "subject": "ART",
+   "term": 3,
+   "topic": "Ancient Greek Art",
+   "outcomes": "Competency: The learner demonstrates an understanding of the ancient Greek Art."
+  },
+  {
+   "class": "S2",
+   "subject": "ART",
+   "term": 3,
+   "topic": "Ancient Roman Art",
+   "outcomes": "Competency: The learner understands the developments of Ancient Roman Art from a social and cultural context."
+  },
+  {
+   "class": "S3",
+   "subject": "ART",
+   "term": 1,
+   "topic": "Exploring the Cultural Environment",
+   "outcomes": "Competency: The learner uses the cultural environment to create artworks and communicate messages, ideas."
+  },
+  {
+   "class": "S3",
+   "subject": "ART",
+   "term": 1,
+   "topic": "Brand Identity Symbols",
+   "outcomes": "Competency: The learner creates and develops identification symbols relating to a given theme."
+  },
+  {
+   "class": "S3",
+   "subject": "ART",
+   "term": 1,
+   "topic": "Poster Designing",
+   "outcomes": "Competency: The learner applies knowledge and skills of graphic design to create posters."
+  },
+  {
+   "class": "S3",
+   "subject": "ART",
+   "term": 1,
+   "topic": "Pottery",
+   "outcomes": "Competency: The learner uses clay to form ceramic artworks."
+  },
+  {
+   "class": "S3",
+   "subject": "ART",
+   "term": 2,
+   "topic": "Techniques in Fabric Decoration",
+   "outcomes": "Competency: The learner applies ideas, knowledge and skills of fabric decorations to create art."
+  },
+  {
+   "class": "S3",
+   "subject": "ART",
+   "term": 2,
+   "topic": "Study of the Human Figure",
+   "outcomes": "Competency: The learner presents the human figure drawings."
+  },
+  {
+   "class": "S3",
+   "subject": "ART",
+   "term": 2,
+   "topic": "Product and Packaging Design",
+   "outcomes": "Competency: The learner creates products and packaging designs."
+  },
+  {
+   "class": "S3",
+   "subject": "ART",
+   "term": 2,
+   "topic": "Relief Sculpture",
+   "outcomes": "Competency: The learner uses clay to form relief sculpture."
+  },
+  {
+   "class": "S3",
+   "subject": "ART",
+   "term": 3,
+   "topic": "Drawing from Landscape",
+   "outcomes": "Competency: The learner draws and paints depicting the rule of perspective."
+  },
+  {
+   "class": "S3",
+   "subject": "ART",
+   "term": 3,
+   "topic": "Carving",
+   "outcomes": "Competency: The learner applies knowledge and skills acquired to create a sculpture through carving."
+  },
+  {
+   "class": "S3",
+   "subject": "ART",
+   "term": 3,
+   "topic": "Renaissance Art",
+   "outcomes": "Competency: The learner critically examines, interprets, and evaluates Renaissance art."
+  },
+  {
+   "class": "S3",
+   "subject": "ART",
+   "term": 3,
+   "topic": "West and Central African Art",
+   "outcomes": "Competency: The learner appreciates the Art of the West and Central Africa."
+  },
+  {
+   "class": "S4",
+   "subject": "ART",
+   "term": 1,
+   "topic": "The Human Figure",
+   "outcomes": "Competency: The learner makes drawings based on observing the human body."
+  },
+  {
+   "class": "S4",
+   "subject": "ART",
+   "term": 1,
+   "topic": "Textile Printing",
+   "outcomes": "Competency: The learner designs surface decorations suitable for fabrics."
+  },
+  {
+   "class": "S4",
+   "subject": "ART",
+   "term": 1,
+   "topic": "Illustrations",
+   "outcomes": "Competency: The learner creates illustrations based on the interpretation of the given phenomena."
+  },
+  {
+   "class": "S4",
+   "subject": "ART",
+   "term": 1,
+   "topic": "Art from the 19th Century to the Present in East Africa",
+   "outcomes": "Competency: The learner understands the trend/ development of art in East Africa."
+  },
+  {
+   "class": "S4",
+   "subject": "ART",
+   "term": 2,
+   "topic": "Batik Making",
+   "outcomes": "Competency: The learner applies creative process to make batik works."
+  },
+  {
+   "class": "S4",
+   "subject": "ART",
+   "term": 2,
+   "topic": "Figurative Painting",
+   "outcomes": "Competency: The learner expresses themselves through figurative painting."
+  },
+  {
+   "class": "S4",
+   "subject": "ART",
+   "term": 2,
+   "topic": "Publication Designing",
+   "outcomes": "Competency: The learner makes publication designs."
+  },
+  {
+   "class": "S4",
+   "subject": "ART",
+   "term": 2,
+   "topic": "Contemporary Art in Uganda",
+   "outcomes": "Competency: The learner understands of the process on contemporary Ugandan art in the social and cultural context."
+  },
+  {
+   "class": "S4",
+   "subject": "ART",
+   "term": 3,
+   "topic": "Applique and Patchwork",
+   "outcomes": "Competency: The learner makes fabric decorations using waste fabrics."
+  },
+  {
+   "class": "S4",
+   "subject": "ART",
+   "term": 3,
+   "topic": "Understanding Composition",
+   "outcomes": "Competency: The learner arranges, draws or paints objects of a picture in a pleasant composition."
+  },
+  {
+   "class": "S4",
+   "subject": "ART",
+   "term": 3,
+   "topic": "Tie and Dye",
+   "outcomes": "Competency: The learner decorates fabrics using Tie and Dye techniques."
+  },
+  {
+   "class": "S4",
+   "subject": "ART",
+   "term": 3,
+   "topic": "Making and Presenting a Portfolio",
+   "outcomes": "Competency: The learner presents art works in a portfolio for public viewing."
+  },
+  {
+   "class": "S1",
+   "subject": "BIO",
+   "term": 1,
+   "topic": "Introduction to Biology",
+   "outcomes": "Competency: The learner understands biology as a study of life and that all living organisms experience common life processes."
+  },
+  {
+   "class": "S1",
+   "subject": "BIO",
+   "term": 1,
+   "topic": "Cells",
+   "outcomes": "Competency: The learner appreciates the cell as the basic unit of living organisms including how the structures of different specialized cells are related to their functions."
+  },
+  {
+   "class": "S1",
+   "subject": "BIO",
+   "term": 1,
+   "topic": "Classification",
+   "outcomes": "Competency: The learner understands that classification is the sorting out of living things based on their similarities."
+  },
+  {
+   "class": "S1",
+   "subject": "BIO",
+   "term": 2,
+   "topic": "The Five Kingdoms of Living Organisms",
+   "outcomes": "Competency: The learner knows the key characteristics of the five kingdoms of living organisms and is able to identify examples of organisms from each kingdom."
+  },
+  {
+   "class": "S1",
+   "subject": "BIO",
+   "term": 2,
+   "topic": "Viruses",
+   "outcomes": "Competency: The learner understands the characteristics of viruses, their means of infection and transmission as well as the symptoms of some key examples."
+  },
+  {
+   "class": "S1",
+   "subject": "BIO",
+   "term": 3,
+   "topic": "Insects",
+   "outcomes": "Competency: The learner understands the characteristics of insects, relates structures to their functions in some common insects, and appreciates that insects have a direct or indirect effect on the well-being of other organisms."
+  },
+  {
+   "class": "S1",
+   "subject": "BIO",
+   "term": 3,
+   "topic": "Flowering Plants",
+   "outcomes": "Competency: The learner understands that different parts of flowering plants carry out different functions, and understands how the parts are suited to their functions."
+  },
+  {
+   "class": "S2",
+   "subject": "BIO",
+   "term": 1,
+   "topic": "Physical and Chemical Properties of Soil",
+   "outcomes": "Competency: The learner knows that different soil types are made of different components and the balance of these components determines the properties of the soil."
+  },
+  {
+   "class": "S2",
+   "subject": "BIO",
+   "term": 1,
+   "topic": "Soil Erosion and Conservation",
+   "outcomes": "Competency: The learner knows how and why soil fertility should be maintained for the soil to continue to be useful to living organisms."
+  },
+  {
+   "class": "S2",
+   "subject": "BIO",
+   "term": 2,
+   "topic": "Nutrition Types and Nutrient Compounds",
+   "outcomes": "Competency: The learner understands that organisms have different nutritional requirements, and that humans have different requirements; depending on age and other factors."
+  },
+  {
+   "class": "S2",
+   "subject": "BIO",
+   "term": 2,
+   "topic": "Nutrition in Green Plants",
+   "outcomes": "Competency: The learner understands that plants are autotrophic, carrying out photosynthesis to make complex food molecules from light energy, water, and carbon dioxide."
+  },
+  {
+   "class": "S2",
+   "subject": "BIO",
+   "term": 2,
+   "topic": "Nutrition in Mammals",
+   "outcomes": "Competency: The learner knows that animals are heterotrophic; obtaining their nutrients from existing plant or animal sources."
+  },
+  {
+   "class": "S2",
+   "subject": "BIO",
+   "term": 3,
+   "topic": "Transport in Plants",
+   "outcomes": "Competency: The learner appreciates how substances enter and exit from cells and knows the transport processes in plants, the structures involved, and their functions."
+  },
+  {
+   "class": "S2",
+   "subject": "BIO",
+   "term": 3,
+   "topic": "Transport in Animals",
+   "outcomes": "Competency: The learner appreciates that animals have special systems for the efficient transport of materials around their bodies, and understand the principles of how these systems operate."
+  },
+  {
+   "class": "S3",
+   "subject": "BIO",
+   "term": 1,
+   "topic": "Gaseous Exchange",
+   "outcomes": "Competency: The learner knows the functions of, and is able to recognize the similarities and differences of, gas exchange surfaces in different organisms."
+  },
+  {
+   "class": "S3",
+   "subject": "BIO",
+   "term": 1,
+   "topic": "Aerobic and Anaerobic Respiration",
+   "outcomes": "Competency: The learner appreciates that the energy living organisms use is obtained from food through aerobic or anaerobic respiration."
+  },
+  {
+   "class": "S3",
+   "subject": "BIO",
+   "term": 1,
+   "topic": "Excretion in Animals",
+   "outcomes": "Competency: The learner understands that different organs excrete different waste products, and is able to relate the organs of excretion in the human body to their functions."
+  },
+  {
+   "class": "S3",
+   "subject": "BIO",
+   "term": 2,
+   "topic": "Chemical Coordination in Humans",
+   "outcomes": "Competency: The learner appreciates that there are organs in the body that secrete chemicals called hormones, which play vital roles in coordinating body functions."
+  },
+  {
+   "class": "S3",
+   "subject": "BIO",
+   "term": 2,
+   "topic": "Nervous Coordination in Humans",
+   "outcomes": "Competency: The learner appreciates that nerve impulses are forms of communication between receptor and effector organs and that impulses are affected/interrupted by chemicals found in drugs and alcohol."
+  },
+  {
+   "class": "S3",
+   "subject": "BIO",
+   "term": 2,
+   "topic": "Receptor Organs in Man",
+   "outcomes": "Competency: The learner appreciates that the sensory organs (eye and ear) detect stimuli, and enable the body to respond and function properly."
+  },
+  {
+   "class": "S3",
+   "subject": "BIO",
+   "term": 3,
+   "topic": "Locomotion in Mammals",
+   "outcomes": "Competency: The learner understands how muscles and the skeleton interact to produce movement in mammals."
+  },
+  {
+   "class": "S3",
+   "subject": "BIO",
+   "term": 3,
+   "topic": "Growth in Plants and Animals",
+   "outcomes": "Competency: The learner understands how, throughout its life, an organism goes through changes in size."
+  },
+  {
+   "class": "S3",
+   "subject": "BIO",
+   "term": 3,
+   "topic": "Development in Plants and Animals",
+   "outcomes": "Competency: The learner understands that organisms develop specialized cells, tissues, and organs as they grow leading to changes in structure and function."
+  },
+  {
+   "class": "S4",
+   "subject": "BIO",
+   "term": 1,
+   "topic": "Asexual Reproduction in Plants (Vegetative Reproduction)",
+   "outcomes": "Competency: The learner appreciates that some parts of a plant can develop into new independent plants."
+  },
+  {
+   "class": "S4",
+   "subject": "BIO",
+   "term": 1,
+   "topic": "Sexual Reproduction in Plants",
+   "outcomes": "Competency: The learner understands that the flower is the specialized organ in which all events of a plant’s sexual reproduction occur, leading to the formation of an embryo located in the seed."
+  },
+  {
+   "class": "S4",
+   "subject": "BIO",
+   "term": 1,
+   "topic": "Sexual Reproduction in Humans",
+   "outcomes": "Competency: The learner understands that sexual reproduction involves two parents with specialized reproductive systems."
+  },
+  {
+   "class": "S4",
+   "subject": "BIO",
+   "term": 2,
+   "topic": "Inheritance",
+   "outcomes": "Competency: The learner appreciates that transmission of characteristics is from parents to offspring through a process known as heredity."
+  },
+  {
+   "class": "S4",
+   "subject": "BIO",
+   "term": 2,
+   "topic": "Variation and Selection",
+   "outcomes": "Competency: The learner understands that variation is as a result of changes in the genetic make-up of an organism."
+  },
+  {
+   "class": "S4",
+   "subject": "BIO",
+   "term": 2,
+   "topic": "Concept of Ecology",
+   "outcomes": "Competency: The learner understands the concepts of communities, habitats, and ecosystems."
+  },
+  {
+   "class": "S4",
+   "subject": "BIO",
+   "term": 2,
+   "topic": "Food Chains and Food Webs",
+   "outcomes": "Competency: The learner appreciates the interdependence of organisms in a given ecosystem."
+  },
+  {
+   "class": "S4",
+   "subject": "BIO",
+   "term": 3,
+   "topic": "Associations in Biological Communities",
+   "outcomes": "Competency: The learner appreciates that organisms naturally interact in different ways with one another in a given habitat."
+  },
+  {
+   "class": "S4",
+   "subject": "BIO",
+   "term": 3,
+   "topic": "Humans and the Natural Environment",
+   "outcomes": "Competency: The learner appreciates that Uganda has different natural resources, that our activities have an impact on these resources, and recognises the reasons why countries have committed to global sustainable development goals."
+  },
+  {
+   "class": "S1",
+   "subject": "CHE",
+   "term": 1,
+   "topic": "Chemistry and Society",
+   "outcomes": "Competency: The learner assesses the application of chemistry in our everyday life and its contribution to our economy."
+  },
+  {
+   "class": "S1",
+   "subject": "CHE",
+   "term": 1,
+   "topic": "Experimental Chemistry",
+   "outcomes": "Competency: The learner understands that chemistry is a process of evidence-based enquiry involving the collection of evidence about the natural world, the identification of trends and patterns in the evidence and the development of theories that help us explain the evidence."
+  },
+  {
+   "class": "S1",
+   "subject": "CHE",
+   "term": 1,
+   "topic": "States and Changes of States of Matter",
+   "outcomes": "Competency: The learner uses knowledge of the arrangement and motion of particles to explain the properties of solids, liquids, and gases."
+  },
+  {
+   "class": "S1",
+   "subject": "CHE",
+   "term": 1,
+   "topic": "Using Materials",
+   "outcomes": "Competency: The Learner explores how materials are used and relates these uses to their molecular structures."
+  },
+  {
+   "class": "S1",
+   "subject": "CHE",
+   "term": 2,
+   "topic": "Temporary and Permanent Changes",
+   "outcomes": "Competency: The learner recognises occurrence of temporary and permanent changes, and their importance in everyday life."
+  },
+  {
+   "class": "S1",
+   "subject": "CHE",
+   "term": 2,
+   "topic": "Mixtures, Elements and Compounds",
+   "outcomes": "Competency: The learner recognises the characteristics of mixtures and compounds."
+  },
+  {
+   "class": "S1",
+   "subject": "CHE",
+   "term": 3,
+   "topic": "Air",
+   "outcomes": "Competency: The learner appreciates that air is a mixture of gases in which oxygen is the active constituent, and he/she can describe processes that may affect air quality."
+  },
+  {
+   "class": "S1",
+   "subject": "CHE",
+   "term": 3,
+   "topic": "Water",
+   "outcomes": "Competency: The learner investigates evaporation and condensation as natural processes essential for replenishing supplies of fresh water in the water cycle."
+  },
+  {
+   "class": "S1",
+   "subject": "CHE",
+   "term": 3,
+   "topic": "Rocks and Minerals",
+   "outcomes": "Competency: The learner appreciates that rocks are composed of different minerals and these determine the properties of the rocks."
+  },
+  {
+   "class": "S2",
+   "subject": "CHE",
+   "term": 1,
+   "topic": "Acids and Alkalis",
+   "outcomes": "Competency: The learner appreciates the properties and importance of acids, alkalis/bases and salts in everyday life."
+  },
+  {
+   "class": "S2",
+   "subject": "CHE",
+   "term": 1,
+   "topic": "Salts",
+   "outcomes": "Competency: The learner appreciates that acids and alkalis form salts."
+  },
+  {
+   "class": "S2",
+   "subject": "CHE",
+   "term": 1,
+   "topic": "The Periodic Table",
+   "outcomes": "Competency: The learner investigates the diversity of the elements in the Periodic Table."
+  },
+  {
+   "class": "S2",
+   "subject": "CHE",
+   "term": 2,
+   "topic": "Carbon in the Environment",
+   "outcomes": "Competency: The learner investigates the diversity of carbon compounds in the environment."
+  },
+  {
+   "class": "S2",
+   "subject": "CHE",
+   "term": 3,
+   "topic": "The Reactivity Series",
+   "outcomes": "Competency: The learner evaluates data on reactivity in order to arrange metallic elements according to their reactivity."
+  },
+  {
+   "class": "S3",
+   "subject": "CHE",
+   "term": 1,
+   "topic": "Carbon in Life",
+   "outcomes": "Competency: The learner appreciates the diversity of organic carbon compounds including the alkanes, alkenes, alcohols, and fatty acids."
+  },
+  {
+   "class": "S3",
+   "subject": "CHE",
+   "term": 1,
+   "topic": "Structures and Bonds",
+   "outcomes": "Competency: The learner appreciates how atoms are composed of fundamental particles, and how molecules and compounds are composed of atoms."
+  },
+  {
+   "class": "S3",
+   "subject": "CHE",
+   "term": 2,
+   "topic": "Formulae, Stoichiometry and Mole Concept",
+   "outcomes": "Competency: The learner uses formulae and equations to determine quantities of matter."
+  },
+  {
+   "class": "S3",
+   "subject": "CHE",
+   "term": 2,
+   "topic": "Properties and Structures of Substances",
+   "outcomes": "Competency: The learner appreciates that in a chemical reaction, starting materials or reactants interact to form products."
+  },
+  {
+   "class": "S3",
+   "subject": "CHE",
+   "term": 3,
+   "topic": "Fossil Fuels",
+   "outcomes": "Competency: The learner understands the origins of fossil fuels and appreciates their importance as an energy resource."
+  },
+  {
+   "class": "S3",
+   "subject": "CHE",
+   "term": 3,
+   "topic": "Chemical Reactions",
+   "outcomes": "Competency: The learner understands the effects of external conditions on the rate of reaction and how this can be explained in terms of a kinetic particle model."
+  },
+  {
+   "class": "S4",
+   "subject": "CHE",
+   "term": 1,
+   "topic": "Oxidation and Reduction Reactions",
+   "outcomes": "Competency: The learner understands oxidation and reduction in terms of gain or loss of oxygen and in terms of electron transfer, and he/she appreciates that the two processes always occur together."
+  },
+  {
+   "class": "S4",
+   "subject": "CHE",
+   "term": 1,
+   "topic": "Industrial Processes",
+   "outcomes": "Competency: The learner appreciates the principles behind some industrial processes and the importance of the products formed."
+  },
+  {
+   "class": "S4",
+   "subject": "CHE",
+   "term": 2,
+   "topic": "Trends in the Periodic Table",
+   "outcomes": "Competency: The learner appreciates the diversity of properties of elements and how these properties change across the periods and groups of the Periodic Table."
+  },
+  {
+   "class": "S4",
+   "subject": "CHE",
+   "term": 2,
+   "topic": "Energy Changes During Chemical Reactions",
+   "outcomes": "Competency: The learner appreciates that in any chemical reaction, energy --- usually in the form of heat --- is lost or gained."
+  },
+  {
+   "class": "S4",
+   "subject": "CHE",
+   "term": 3,
+   "topic": "Chemicals for Consumers",
+   "outcomes": "Competency: The learner appreciates that the products used in everyday life exist as chemicals and some of them can be prepared at home or in the laboratory."
+  },
+  {
+   "class": "S4",
+   "subject": "CHE",
+   "term": 3,
+   "topic": "Nuclear Processes",
+   "outcomes": "Competency: The learner understands atomic structure and the nuclear processes by which energy is released."
+  },
+  {
+   "class": "S1",
+   "subject": "CRE",
+   "term": 1,
+   "topic": "Worship",
+   "outcomes": "Competency: The Learner understands worship and how it is derived from the Holy books and can relate the different forms of worship to daily Life."
+  },
+  {
+   "class": "S1",
+   "subject": "CRE",
+   "term": 2,
+   "topic": "Christian Rituals and Celebrations",
+   "outcomes": "Competency: The Learner understands religious rituals and celebrations as a means of promoting unity, love and commitment to God."
+  },
+  {
+   "class": "S1",
+   "subject": "CRE",
+   "term": 3,
+   "topic": "Values in Christianity, Islam and African Traditional Religion",
+   "outcomes": "Competency: The learner appreciates the beliefs and moral practices in other religions to develop tolerance to other faiths in order to live in harmony with them in a diverse world."
+  },
+  {
+   "class": "S2",
+   "subject": "CRE",
+   "term": 1,
+   "topic": "Respect for Human Life",
+   "outcomes": "Competency: Learner understands how religions promote respect for human life by fostering the values of tolerance, respect, fairness, harmony and peaceful co-existence."
+  },
+  {
+   "class": "S2",
+   "subject": "CRE",
+   "term": 2,
+   "topic": "Marriage",
+   "outcomes": "Competency: The Learner appreciates the importance of marriage and how it fosters the values of love, honesty, respect, harmony and generosity."
+  },
+  {
+   "class": "S2",
+   "subject": "CRE",
+   "term": 3,
+   "topic": "Family",
+   "outcomes": "Competency: The Learner understands how the family promotes the values of responsibility unity, loyalty, generosity and harmony as derived from Christianity and African traditional society."
+  },
+  {
+   "class": "S3",
+   "subject": "CRE",
+   "term": 1,
+   "topic": "Work",
+   "outcomes": "Competency: The Learner understands the religious teachings on the value of work, appreciating its importance and developing a positive attitude towards work."
+  },
+  {
+   "class": "S3",
+   "subject": "CRE",
+   "term": 2,
+   "topic": "Wealth and Development",
+   "outcomes": "Competency: The learner explores the ways through which wealth can be acquired and the Christian perspective of wealth development."
+  },
+  {
+   "class": "S3",
+   "subject": "CRE",
+   "term": 3,
+   "topic": "Leisure",
+   "outcomes": "Competency: The learner understands the importance of leisure to an individual and society so that they choose the right leisure activities."
+  },
+  {
+   "class": "S4",
+   "subject": "CRE",
+   "term": 1,
+   "topic": "Peace",
+   "outcomes": "Competency: The learner understands peaceful methods of resolving conflict and maintaining harmony in society."
+  },
+  {
+   "class": "S4",
+   "subject": "CRE",
+   "term": 2,
+   "topic": "Justice",
+   "outcomes": "Competency: The Learner understands the value of a just society and the value of fairness in society."
+  },
+  {
+   "class": "S4",
+   "subject": "CRE",
+   "term": 3,
+   "topic": "Conflict Resolution",
+   "outcomes": "Competency: The learner understands the value of resolving conflicts in order to maintain peace in society and value tolerance as a way of avoiding conflicts in society."
+  },
+  {
+   "class": "S1",
+   "subject": "ENG",
+   "term": 1,
+   "topic": "Personal Life and Family",
+   "outcomes": "Competency: The Learner narrates experiences, reads and responds to stories about personal and family life."
+  },
+  {
+   "class": "S1",
+   "subject": "ENG",
+   "term": 1,
+   "topic": "Finding Information",
+   "outcomes": "Competency: The learner finds the information they need, carries out surveys, interprets oral and recorded materials and reads including use of information from different sources for a variety of purposes."
+  },
+  {
+   "class": "S1",
+   "subject": "ENG",
+   "term": 1,
+   "topic": "Food",
+   "outcomes": "Competency: The learner discusses the types of food grown in different parts of the country and how they can be prepared for consumption, and expresses personal likes and dislikes and appreciates mealtime etiquette."
+  },
+  {
+   "class": "S1",
+   "subject": "ENG",
+   "term": 2,
+   "topic": "At the Market",
+   "outcomes": "Competency: The learner listens to recordings, holds conversations and writes about a visit made to the market, and uses the language in advertisements."
+  },
+  {
+   "class": "S1",
+   "subject": "ENG",
+   "term": 2,
+   "topic": "Children at Work",
+   "outcomes": "Competency: The learner discusses the types of work found in different areas and settings and different work experiences, and engage in a debate on a motion related to child labour."
+  },
+  {
+   "class": "S1",
+   "subject": "ENG",
+   "term": 2,
+   "topic": "Environment and Pollution",
+   "outcomes": "Competency: The learner carries out research and talks about the environment and pollution, and suggests ways of reducing pollution."
+  },
+  {
+   "class": "S1",
+   "subject": "ENG",
+   "term": 3,
+   "topic": "Urban and Rural Life",
+   "outcomes": "Competency: The learner listens to and reads factual texts for information to support their arguments in discussions/ debates and write creatively on the topic of urban and rural life."
+  },
+  {
+   "class": "S1",
+   "subject": "ENG",
+   "term": 3,
+   "topic": "Travel",
+   "outcomes": "Competency: The learners reads and listens to information about travel and tourism carries out simulation exercises and role-plays related to travel."
+  },
+  {
+   "class": "S1",
+   "subject": "ENG",
+   "term": 3,
+   "topic": "Experience of Secondary School",
+   "outcomes": "Competency: The learner talks about personal experiences of primary education and the first year of secondary school as a new student."
+  },
+  {
+   "class": "S2",
+   "subject": "ENG",
+   "term": 1,
+   "topic": "Modern Communication Technology",
+   "outcomes": "Competency: The learner communicates using telephones and other electronic methods of communication and shares own experiences of modern technology."
+  },
+  {
+   "class": "S2",
+   "subject": "ENG",
+   "term": 1,
+   "topic": "Celebrations",
+   "outcomes": "Competency: The learner talks and writes about the different types of celebrations and writes plans, invitations and accounts."
+  },
+  {
+   "class": "S2",
+   "subject": "ENG",
+   "term": 1,
+   "topic": "Parents and Children",
+   "outcomes": "Competency: The learner understands parent-child relationships and discusses how to relate with own parents, and understands the language and body language of apology."
+  },
+  {
+   "class": "S2",
+   "subject": "ENG",
+   "term": 2,
+   "topic": "Anti-corruption",
+   "outcomes": "Competency: The learner identifies different types of corruption and talks about its dangers."
+  },
+  {
+   "class": "S2",
+   "subject": "ENG",
+   "term": 2,
+   "topic": "Human Rights, Gender and Responsibilities",
+   "outcomes": "Competency: The learner talks and writes about human rights and gender, listens to speeches and debate related topics."
+  },
+  {
+   "class": "S2",
+   "subject": "ENG",
+   "term": 2,
+   "topic": "Tourism, Maps and Giving Directions",
+   "outcomes": "Competency: The learner gives and follows directions to a given tourist site; research, read and talk about a visit; and understand the importance of tourism."
+  },
+  {
+   "class": "S2",
+   "subject": "ENG",
+   "term": 3,
+   "topic": "Leisure",
+   "outcomes": "Competency: The learner reads and talks about leisure and discusses how to use their free time profitably."
+  },
+  {
+   "class": "S2",
+   "subject": "ENG",
+   "term": 3,
+   "topic": "Appearance and Grooming",
+   "outcomes": "Competency: The learner gives and follows directions to a given tourist site; research, read and talk about a visit; and understand the importance of tourism."
+  },
+  {
+   "class": "S3",
+   "subject": "ENG",
+   "term": 1,
+   "topic": "Childhood Memories",
+   "outcomes": "Competency: The learner recalls, narrates and writes about their childhood memories using habitual past tense and link words."
+  },
+  {
+   "class": "S3",
+   "subject": "ENG",
+   "term": 1,
+   "topic": "School Clubs",
+   "outcomes": "Competency: The learner names the clubs that can be formed in schools and discusses their importance, objectives and different roles, and writes about specific purposes in the business operation of clubs."
+  },
+  {
+   "class": "S3",
+   "subject": "ENG",
+   "term": 2,
+   "topic": "Integrity",
+   "outcomes": "Competency: The learner identifies behaviour that demonstrates honesty and integrity and appreciates the qualities for self."
+  },
+  {
+   "class": "S3",
+   "subject": "ENG",
+   "term": 2,
+   "topic": "Identity Crisis",
+   "outcomes": "Competency: The learner develops self-esteem, and appreciates positively who he/she is based on cultural background and personal qualities and celebrates the personal uniqueness and that of others."
+  },
+  {
+   "class": "S3",
+   "subject": "ENG",
+   "term": 2,
+   "topic": "Relationships and Emotions",
+   "outcomes": "Competency: The learner describes relationships with different people and understands/learns language to express their emotions."
+  },
+  {
+   "class": "S3",
+   "subject": "ENG",
+   "term": 2,
+   "topic": "Patriotism",
+   "outcomes": "Competency: The learner defines the concept of patriotism; identifies, talks and reads about tenets of patriotism; appreciate their country and discusses how it can be developed/improved."
+  },
+  {
+   "class": "S3",
+   "subject": "ENG",
+   "term": 3,
+   "topic": "Further Education",
+   "outcomes": "Competency: The learner talks about the benefits of continuing their studies to higher levels of education, how to qualify for admission to courses in higher and further educational establishments and the entry-level requirements of different types of jobs."
+  },
+  {
+   "class": "S3",
+   "subject": "ENG",
+   "term": 3,
+   "topic": "Banking/Money",
+   "outcomes": "Competency: The learner acquires the language used in managing money and banking and handles different situations related to money and banking."
+  },
+  {
+   "class": "S4",
+   "subject": "ENG",
+   "term": 1,
+   "topic": "Leadership",
+   "outcomes": "Competency: The learner participates freely in discussions about leadership in different settings."
+  },
+  {
+   "class": "S4",
+   "subject": "ENG",
+   "term": 1,
+   "topic": "The Media",
+   "outcomes": "Competency: The learner listens to broadcast news, talks, discusses, and reads printed media to extract information for writing materials for different media."
+  },
+  {
+   "class": "S4",
+   "subject": "ENG",
+   "term": 1,
+   "topic": "Culture",
+   "outcomes": "Competency: The learner identifies and appreciates their own culture and compares it with other cultures."
+  },
+  {
+   "class": "S4",
+   "subject": "ENG",
+   "term": 2,
+   "topic": "Choosing a Career",
+   "outcomes": "Competency: The learner participates freely in discussions about leadership in different settings."
+  },
+  {
+   "class": "S4",
+   "subject": "ENG",
+   "term": 2,
+   "topic": "Applying for a Job",
+   "outcomes": "Competency: The learner understands job requirements in advertisements, writes a letter to apply for a job and knows how to present oneself in a job interview."
+  },
+  {
+   "class": "S4",
+   "subject": "ENG",
+   "term": 3,
+   "topic": "Globalisation",
+   "outcomes": "Competency: The learner understands and appreciates the concept of globalization and expresses opinions on texts of various kinds."
+  },
+  {
+   "class": "S1",
+   "subject": "HPE",
+   "term": 1,
+   "topic": "Finding Out About Our Past",
+   "outcomes": "Competency: The learner understands different methods of finding out about the past, and appreciate the importance of historical sites."
+  },
+  {
+   "class": "S1",
+   "subject": "HPE",
+   "term": 1,
+   "topic": "The Origin of Man",
+   "outcomes": "Competency: The learner understands the theories about the origin of man using a series of accounts."
+  },
+  {
+   "class": "S1",
+   "subject": "HPE",
+   "term": 1,
+   "topic": "Migration and Settlement into East Africa since 1000 AD",
+   "outcomes": "Competency: The learner understands the origins of their own families, as a result of migration and settlement of people in East Africa."
+  },
+  {
+   "class": "S1",
+   "subject": "HPE",
+   "term": 2,
+   "topic": "Culture and Key Ethnic Groups in East Africa",
+   "outcomes": "Competency: The learner understands the concept of culture and the people relations in East Africa."
+  },
+  {
+   "class": "S1",
+   "subject": "HPE",
+   "term": 2,
+   "topic": "State Formation in East Africa",
+   "outcomes": "Competency: The learner appreciates the organisation of centralised and non-centralised states in East Africa."
+  },
+  {
+   "class": "S1",
+   "subject": "HPE",
+   "term": 2,
+   "topic": "Religions in East Africa",
+   "outcomes": "Competency: The learner understands the influence and impact of religions in East Africa."
+  },
+  {
+   "class": "S1",
+   "subject": "HPE",
+   "term": 2,
+   "topic": "Local and External Trade Contacts in East Africa before 1880",
+   "outcomes": "Competency: The Learner understands the pre-colonial trade contacts and connects them to the colonial trade systems in East Africa."
+  },
+  {
+   "class": "S1",
+   "subject": "HPE",
+   "term": 3,
+   "topic": "Scramble, Partition and Colonization of East Africa",
+   "outcomes": "Competency: The learner understands the causes, methods and impact of the colonisation of East Africa."
+  },
+  {
+   "class": "S1",
+   "subject": "HPE",
+   "term": 3,
+   "topic": "Response to the Establishment of Colonial Rule in East Africa",
+   "outcomes": "Competency: The learner understands how East African communities reacted against colonial rule in both primary and secondary responses."
+  },
+  {
+   "class": "S2",
+   "subject": "HPE",
+   "term": 1,
+   "topic": "The Colonial Administrative Systems in East Africa",
+   "outcomes": "Competency: The learner understands the nature and impact of colonial administrative systems on the peoples of East Africa."
+  },
+  {
+   "class": "S2",
+   "subject": "HPE",
+   "term": 1,
+   "topic": "The Colonial Economy in East Africa",
+   "outcomes": "Competency: The learner understands the impact of road network and general colonial economy in East Africa."
+  },
+  {
+   "class": "S2",
+   "subject": "HPE",
+   "term": 2,
+   "topic": "World Wars and Their Impact in East Africa",
+   "outcomes": "Competency: The learner understands the impact of World Wars in East Africa."
+  },
+  {
+   "class": "S2",
+   "subject": "HPE",
+   "term": 2,
+   "topic": "Struggle for Independence in East Africa",
+   "outcomes": "Competency: The learner understands the causes and results of independence struggles in East Africa."
+  },
+  {
+   "class": "S2",
+   "subject": "HPE",
+   "term": 2,
+   "topic": "Post Independence Socio-economic Challenges in East Africa",
+   "outcomes": "Competency: The learner understands and evaluates the challenges faced by East African states after independence."
+  },
+  {
+   "class": "S2",
+   "subject": "HPE",
+   "term": 3,
+   "topic": "Civil Society and Non-government Organisations in East Africa",
+   "outcomes": "Competency: The learner understands the civil society organisations (CSOs) and non-governmental organisations (NGOs) and their roles and challenges they face in promoting community welfare."
+  },
+  {
+   "class": "S2",
+   "subject": "HPE",
+   "term": 3,
+   "topic": "Changing Land Tenure System in East Africa",
+   "outcomes": "Competency: The learner understands and evaluates issues of land ownership and management in Uganda."
+  },
+  {
+   "class": "S2",
+   "subject": "HPE",
+   "term": 3,
+   "topic": "Key Personalities in the History of East Africa before Independence",
+   "outcomes": "Competency: The learner understands and appreciates the nationalists who struggled for the independence of East African states."
+  },
+  {
+   "class": "S3",
+   "subject": "HPE",
+   "term": 1,
+   "topic": "The Structure of Government",
+   "outcomes": "Competency: The learner understands the structures for the governments of East Africa and how they operate."
+  },
+  {
+   "class": "S3",
+   "subject": "HPE",
+   "term": 1,
+   "topic": "The Local Government Systems in Uganda",
+   "outcomes": "Competency: The learner understands the relationship between the central government and the decentralised systems of government in Uganda."
+  },
+  {
+   "class": "S3",
+   "subject": "HPE",
+   "term": 1,
+   "topic": "Constitutionalism in Uganda",
+   "outcomes": "Competency: The learners understands the rule of law in the constitution of Uganda roles, principles and issues related to parliament, the constitution, the judiciary, citizenship, political parties, elections, how they relate to a democratic government."
+  },
+  {
+   "class": "S3",
+   "subject": "HPE",
+   "term": 1,
+   "topic": "Democracy and Leadership in East Africa",
+   "outcomes": "Competency: The learner understands the roles played by different types of leaders at all levels of society in helping communities and resolving conflicts."
+  },
+  {
+   "class": "S3",
+   "subject": "HPE",
+   "term": 2,
+   "topic": "The Role of the United Nations in Development and its Impact on Uganda",
+   "outcomes": "Competency: The learner understands the role of UN in pursuing peace and development of member states."
+  },
+  {
+   "class": "S3",
+   "subject": "HPE",
+   "term": 2,
+   "topic": "The Evolution of Human Rights in Uganda",
+   "outcomes": "Competency: The learner understands the rule of law and basic human rights, and their importance to a peaceful society and their own lives in order to evaluate the benefits of the United Nations Universal Declaration of Human Rights."
+  },
+  {
+   "class": "S3",
+   "subject": "HPE",
+   "term": 2,
+   "topic": "The Post-Independence Liberation Struggles in Uganda",
+   "outcomes": "Competency: The learner understands and evaluates the causes and the results of continued struggles of independence after 1962."
+  },
+  {
+   "class": "S3",
+   "subject": "HPE",
+   "term": 3,
+   "topic": "Patriotism in Uganda",
+   "outcomes": "Competency: The learner understands the various meanings of patriotism and how it is practiced in Uganda."
+  },
+  {
+   "class": "S3",
+   "subject": "HPE",
+   "term": 3,
+   "topic": "Key Contributors to Nation Building in the Post-colonial Uganda",
+   "outcomes": "Competency: The learner understands and evaluates the influence of key personalities in history of Uganda since independence."
+  },
+  {
+   "class": "S4",
+   "subject": "HPE",
+   "term": 1,
+   "topic": "Lessons from World Economic Transformations",
+   "outcomes": "Competency: The learner understands the world economic revolutions of selected countries from the Cold War period to present times."
+  },
+  {
+   "class": "S4",
+   "subject": "HPE",
+   "term": 1,
+   "topic": "Evolution of Pan-Africanism",
+   "outcomes": "Competency: The learner understands the composition and the influence of Pan Africanism in African politics."
+  },
+  {
+   "class": "S4",
+   "subject": "HPE",
+   "term": 2,
+   "topic": "Neo-colonialism in East Africa",
+   "outcomes": "Competency: The learner understands the influence of neo-colonialism in East Africa."
+  },
+  {
+   "class": "S4",
+   "subject": "HPE",
+   "term": 2,
+   "topic": "Globalisation",
+   "outcomes": "Competency: The learner understands the role of globalisation in the development of East Africa."
+  },
+  {
+   "class": "S4",
+   "subject": "HPE",
+   "term": 3,
+   "topic": "The Struggle and Liberation of South Africa",
+   "outcomes": "Competency: The learner understands the colonial history of South Africa and steps towards attainment of South African independence."
+  },
+  {
+   "class": "S4",
+   "subject": "HPE",
+   "term": 3,
+   "topic": "Peace and Conflict Resolution in East Africa",
+   "outcomes": "Competency: The learner applies critical thinking and analysis of causes for conflicts in communities and resolutions in East Africa."
+  },
+  {
+   "class": "S4",
+   "subject": "HPE",
+   "term": 3,
+   "topic": "Topical Reviews",
+   "outcomes": "Competency: The learner understands the topics covered and the importance of learning History and Political Education."
+  },
+  {
+   "class": "S1",
+   "subject": "ICT",
+   "term": 1,
+   "topic": "Introduction to ICT",
+   "outcomes": "Competency: The learner understands the concept of ICT and the related terminologies, its benefits and the required safety precautions."
+  },
+  {
+   "class": "S1",
+   "subject": "ICT",
+   "term": 2,
+   "topic": "Computer Hardware and System Startup",
+   "outcomes": "Competency: The learner understands the importance of the physical devices of a computer system and uses them in everyday life."
+  },
+  {
+   "class": "S1",
+   "subject": "ICT",
+   "term": 2,
+   "topic": "File and Folder Management",
+   "outcomes": "Competency: The learner understands the different types of storage media to store information following the structure of files, folders and directories."
+  },
+  {
+   "class": "S1",
+   "subject": "ICT",
+   "term": 3,
+   "topic": "Word Processing I",
+   "outcomes": "Competency: The learner uses a Word processing software (e.g. MS Word) to create, edit and print documents."
+  },
+  {
+   "class": "S2",
+   "subject": "ICT",
+   "term": 1,
+   "topic": "Spread Sheet I",
+   "outcomes": "Competency: The learner uses spreadsheet software (e.g. MS Excel) to create, save, edit and print spreadsheets."
+  },
+  {
+   "class": "S2",
+   "subject": "ICT",
+   "term": 2,
+   "topic": "Electronic Presentation",
+   "outcomes": "Competency: The learner uses presentation software (e.g. MS PowerPoint) to prepare, deliver and print presentations."
+  },
+  {
+   "class": "S2",
+   "subject": "ICT",
+   "term": 3,
+   "topic": "Information Access and Sharing",
+   "outcomes": "Competency: The learner uses a computer and internet to access and share information."
+  },
+  {
+   "class": "S2",
+   "subject": "ICT",
+   "term": 3,
+   "topic": "Health and Safety",
+   "outcomes": "Competency: The learner appreciates the various health problems associated with regular use of computers/ICT systems and how they can be avoided."
+  },
+  {
+   "class": "S3",
+   "subject": "ICT",
+   "term": 1,
+   "topic": "Word Processing II",
+   "outcomes": "Competency: The learner uses advanced word processing features to enhance document outlook."
+  },
+  {
+   "class": "S3",
+   "subject": "ICT",
+   "term": 2,
+   "topic": "Spreadsheet II",
+   "outcomes": "Competency: The learner processes data using advanced spreadsheet features for quick and easy interrogation."
+  },
+  {
+   "class": "S3",
+   "subject": "ICT",
+   "term": 2,
+   "topic": "Electronic Publication",
+   "outcomes": "Competency: The learner uses desktop publishing software (e.g. MS Publisher) to design and produce simple publications such as business cards, flyers, calendars, invitation cards, letterheads and certificates."
+  },
+  {
+   "class": "S3",
+   "subject": "ICT",
+   "term": 3,
+   "topic": "Database Management Systems",
+   "outcomes": "Competency: The learner uses a Database Management System (DBMS) programme (e.g. MS Access) to manage data."
+  },
+  {
+   "class": "S4",
+   "subject": "ICT",
+   "term": 1,
+   "topic": "Web Design",
+   "outcomes": "Competency: The learner uses a web authoring software (e.g. HTML Editor, Dreamweaver, FrontPage, Expression web Designer) to design and publish personal, family and company websites."
+  },
+  {
+   "class": "S4",
+   "subject": "ICT",
+   "term": 1,
+   "topic": "Electronic Waste Management",
+   "outcomes": "Competency: The learner appreciates the importance of proper e-waste management and the roles of different stakeholders."
+  },
+  {
+   "class": "S4",
+   "subject": "ICT",
+   "term": 2,
+   "topic": "Basic Software Management",
+   "outcomes": "Competency: The learner manages software that enables a computer to function properly."
+  },
+  {
+   "class": "S4",
+   "subject": "ICT",
+   "term": 3,
+   "topic": "System and Data Security",
+   "outcomes": "Competency: The learner uses security applications to safeguard computer systems."
+  },
+  {
+   "class": "S1",
+   "subject": "PE",
+   "term": 1,
+   "topic": "Introduction to PE",
+   "outcomes": "Competency: The learner understands Physical Education and knows its benefit to an individual as well as the society."
+  },
+  {
+   "class": "S1",
+   "subject": "PE",
+   "term": 1,
+   "topic": "Safety and First Aid",
+   "outcomes": "Competency: The learner knows when and how to perform first aid on basic injuries incurred at school and at home."
+  },
+  {
+   "class": "S1",
+   "subject": "PE",
+   "term": 1,
+   "topic": "Body Conditioning",
+   "outcomes": "Competency: The learner understands his/her body and performs warm-up and cool down exercises as key safety precautions for performance of physical activities stills."
+  },
+  {
+   "class": "S1",
+   "subject": "PE",
+   "term": 1,
+   "topic": "Movement Concepts",
+   "outcomes": "Competency: The learner performs gymnastic movement activities to improve body coordination, body awareness and space awareness during physical performance."
+  },
+  {
+   "class": "S1",
+   "subject": "PE",
+   "term": 2,
+   "topic": "Exercise, Rest and Hygiene",
+   "outcomes": "Competency: The learner understands the relevance of exercise, rest and hygiene to leave a healthy lifestyle."
+  },
+  {
+   "class": "S1",
+   "subject": "PE",
+   "term": 2,
+   "topic": "Basic Running Skills",
+   "outcomes": "Competency: The learner understands running activities and uses them to work with and offer safe support to others especially at their different levels of development."
+  },
+  {
+   "class": "S1",
+   "subject": "PE",
+   "term": 2,
+   "topic": "Basic Skills in Rounders",
+   "outcomes": "Competency: The learner creates improvised equipment for rounders and performs basic techniques of the game with consideration of rules as well as safety."
+  },
+  {
+   "class": "S1",
+   "subject": "PE",
+   "term": 3,
+   "topic": "Skills Development and Diet",
+   "outcomes": "Competency: The learner appreciates various types of skill exercises and the dietary requirements for a physically active person."
+  },
+  {
+   "class": "S1",
+   "subject": "PE",
+   "term": 3,
+   "topic": "Basic Skills of Netball",
+   "outcomes": "Competency: The learner creates improvised Netball equipment and performs basic techniques of the game with consideration of safety."
+  },
+  {
+   "class": "S1",
+   "subject": "PE",
+   "term": 3,
+   "topic": "Basic Skills of Volleyball",
+   "outcomes": "Competency: The learner creates improvised Volleyball equipment and performs basic techniques of the game with consideration of safety."
+  },
+  {
+   "class": "S2",
+   "subject": "PE",
+   "term": 1,
+   "topic": "Factors in Performance of Physical Activities",
+   "outcomes": "Competency: The learner understands the factors that relate to performance in physical activities."
+  },
+  {
+   "class": "S2",
+   "subject": "PE",
+   "term": 1,
+   "topic": "Physical Fitness",
+   "outcomes": "Competency: The learner understands physical fitness and performs exercises that can be used to develop physical fitness for lifelong well-being."
+  },
+  {
+   "class": "S2",
+   "subject": "PE",
+   "term": 1,
+   "topic": "Basic Skills in Educational Gymnastics",
+   "outcomes": "Competency: The learner performs various gymnastic skills individually or with partners in a safe environment."
+  },
+  {
+   "class": "S2",
+   "subject": "PE",
+   "term": 2,
+   "topic": "Agreeable and Disagreeable Behaviour",
+   "outcomes": "Competency: The learner understands the agreeable and disagreeable behaviour in society and in the field of physical performance and sports."
+  },
+  {
+   "class": "S2",
+   "subject": "PE",
+   "term": 2,
+   "topic": "Basic Jumping Skills",
+   "outcomes": "Competency: The learner performs jumping skills with consideration of safety and understands how they can be applied in one’s daily life."
+  },
+  {
+   "class": "S2",
+   "subject": "PE",
+   "term": 2,
+   "topic": "Basic Throwing Skills",
+   "outcomes": "Competency: The learner performs throwing skills with consideration of safety and understands how they can be applied in one’s daily."
+  },
+  {
+   "class": "S2",
+   "subject": "PE",
+   "term": 3,
+   "topic": "Leisure and Recreation",
+   "outcomes": "Competency: The learner understands the relation between leisure and recreation and illustrates the ways one can spend their leisure time without being idle and disorderly."
+  },
+  {
+   "class": "S2",
+   "subject": "PE",
+   "term": 3,
+   "topic": "Basic Skills in Handball",
+   "outcomes": "Competency: The learner creates improvised equipment for Handball, performs basic skills in handball and applies the acquired skills in a game situation."
+  },
+  {
+   "class": "S2",
+   "subject": "PE",
+   "term": 3,
+   "topic": "Basic Skills in Soccer",
+   "outcomes": "Competency: The learner creates improvised equipment for Soccer, performs basic skills and applies the acquired skills in a game situation."
+  },
+  {
+   "class": "S3",
+   "subject": "PE",
+   "term": 1,
+   "topic": "The Body and Physical Activities",
+   "outcomes": "Competency: The learner understands the functions of the body systems in relation to performance of physical activities and knows how motivation can influence one’s performance in physical activities."
+  },
+  {
+   "class": "S3",
+   "subject": "PE",
+   "term": 1,
+   "topic": "Development of Running Skills",
+   "outcomes": "Competency: The learner applies Running skills and techniques during performance as well as in other physical activities in daily life."
+  },
+  {
+   "class": "S3",
+   "subject": "PE",
+   "term": 1,
+   "topic": "Basic Skills in Basketball",
+   "outcomes": "Competency: The learner creates improvised equipment for Basketball, performs basic skills and applies the acquired skills in a game situation."
+  },
+  {
+   "class": "S3",
+   "subject": "PE",
+   "term": 1,
+   "topic": "Basic Skills in Rugby",
+   "outcomes": "Competency: The learner creates improvised equipment for Rugby, performs basic skills and applies the acquired skills in a game situation."
+  },
+  {
+   "class": "S3",
+   "subject": "PE",
+   "term": 1,
+   "topic": "Basic Skills in Hockey",
+   "outcomes": "Competency: The learner creates improvised equipment for Hockey, performs basic skills and applies the acquired skills in a game situation."
+  },
+  {
+   "class": "S3",
+   "subject": "PE",
+   "term": 1,
+   "topic": "Basic Skills in Cricket",
+   "outcomes": "Competency: The learner creates improvised equipment for Cricket, performs basic skills and applies the acquired skills in a game situation."
+  },
+  {
+   "class": "S3",
+   "subject": "PE",
+   "term": 1,
+   "topic": "Basic Skills in Badminton",
+   "outcomes": "Competency: The learner creates improvised equipment for Badminton, performs basic skills and applies the acquired skills in a game situation."
+  },
+  {
+   "class": "S3",
+   "subject": "PE",
+   "term": 1,
+   "topic": "Basic Skills of Table Tennis",
+   "outcomes": "Competency: The learner creates improvised equipment for Table tennis, performs basic skills and applies the acquired skills in a game situation."
+  },
+  {
+   "class": "S3",
+   "subject": "PE",
+   "term": 2,
+   "topic": "Media and Sports",
+   "outcomes": "Competency: The learner understands the relationship between sports and media so as to make analyses of contemporary issues in sports."
+  },
+  {
+   "class": "S3",
+   "subject": "PE",
+   "term": 2,
+   "topic": "Basic Steps of Aerobics",
+   "outcomes": "Competency: The learner performs basic Aerobics skills and appreciates its the importance as a form of exercise that keeps the body active and healthy."
+  },
+  {
+   "class": "S3",
+   "subject": "PE",
+   "term": 2,
+   "topic": "Water Safety and Basic Swimming Skills",
+   "outcomes": "Competency: The learner performs water safety and basic swimming skills that can be used for one’s wellbeing."
+  },
+  {
+   "class": "S3",
+   "subject": "PE",
+   "term": 2,
+   "topic": "Development of Jumping Skills",
+   "outcomes": "Competency: The learner applies jumping skills and techniques to perform at events in athletics as well as in other physical activities in daily life."
+  },
+  {
+   "class": "S3",
+   "subject": "PE",
+   "term": 3,
+   "topic": "PE and Sports at National and International Level",
+   "outcomes": "Competency: The learner understands the historical trend, development and organization of Physical Education and sports at national and international level."
+  },
+  {
+   "class": "S3",
+   "subject": "PE",
+   "term": 3,
+   "topic": "Fitness Testing and Training",
+   "outcomes": "Competency: The learner performs fitness activities and understands how to test and train for ones’ wellbeing."
+  },
+  {
+   "class": "S3",
+   "subject": "PE",
+   "term": 3,
+   "topic": "Intermediate Skills in Rugby",
+   "outcomes": "Competency: The learner performs intermediate skills in Rugby, designs simple training sessions and applies the skills acquired in a game situation."
+  },
+  {
+   "class": "S3",
+   "subject": "PE",
+   "term": 3,
+   "topic": "Intermediate Skills in Hockey",
+   "outcomes": "Competency: The learner performs intermediate skills in Hockey, designs simple training sessions and applies the skills acquired in a game situation."
+  },
+  {
+   "class": "S3",
+   "subject": "PE",
+   "term": 3,
+   "topic": "Intermediate Skills in Cricket",
+   "outcomes": "Competency: The learner performs intermediate skills in Cricket, designs simple training sessions and applies the skills acquired in a game situation."
+  },
+  {
+   "class": "S3",
+   "subject": "PE",
+   "term": 3,
+   "topic": "Intermediate Skills in Basketball",
+   "outcomes": "Competency: The learner performs intermediate skills in Basketball, designs simple training sessions and applies the skills acquired in a game situation."
+  },
+  {
+   "class": "S3",
+   "subject": "PE",
+   "term": 3,
+   "topic": "Intermediate Skills in Badminton",
+   "outcomes": "Competency: The learner performs intermediate skills in Badminton, designs simple training sessions and applies the skills acquired in a game situation."
+  },
+  {
+   "class": "S3",
+   "subject": "PE",
+   "term": 3,
+   "topic": "Intermediate Skills in Table Tennis",
+   "outcomes": "Competency: The learner performs intermediate skills in Table tennis, designs simple training sessions and applies the skills acquired in a game situation."
+  },
+  {
+   "class": "S4",
+   "subject": "PE",
+   "term": 1,
+   "topic": "Health, Physical Activity and Stress Management",
+   "outcomes": "Competency: The learner understands the importance of physical exercises in maintaining a stress free and healthy body and mind."
+  },
+  {
+   "class": "S4",
+   "subject": "PE",
+   "term": 1,
+   "topic": "Intermediate Skills in Aerobics",
+   "outcomes": "Competency: The learner performs intermediate aerobics skills, and applies these skills in designing and conducting sessions for healthy living."
+  },
+  {
+   "class": "S4",
+   "subject": "PE",
+   "term": 1,
+   "topic": "Swimming Techniques",
+   "outcomes": "Competency: The learner performs various swimming strokes and observes safety measure while in water."
+  },
+  {
+   "class": "S4",
+   "subject": "PE",
+   "term": 1,
+   "topic": "Development of Throwing Skills",
+   "outcomes": "Competency: The learner applies throwing skills and techniques to perform the throwing events in athletics as well as in other physical activities in daily life."
+  },
+  {
+   "class": "S4",
+   "subject": "PE",
+   "term": 2,
+   "topic": "Access to Sports",
+   "outcomes": "Competency: The learner understands the relevance of improved and equal access to sports."
+  },
+  {
+   "class": "S4",
+   "subject": "PE",
+   "term": 2,
+   "topic": "Physical Education and Sports for Peace and Development",
+   "outcomes": "Competency: The learner understands the role of PE and sport in promoting Peace and Development."
+  },
+  {
+   "class": "S4",
+   "subject": "PE",
+   "term": 2,
+   "topic": "Variation in Aerobics Sessions",
+   "outcomes": "Competency: The learner performs aerobics sessions using steps and moves from traditional dances and manages an aerobics session."
+  },
+  {
+   "class": "S4",
+   "subject": "PE",
+   "term": 2,
+   "topic": "Lifesaving Techniques in Swimming",
+   "outcomes": "Competency: The learner performs the life saving techniques and applies these techniques while observing their own safety in water."
+  },
+  {
+   "class": "S4",
+   "subject": "PE",
+   "term": 3,
+   "topic": "Practical Assessment in Physical Education",
+   "outcomes": "Competency: The learner displays understanding and skills acquired form the practical activities in Athletics, Aesthetics and Games."
+  },
+  {
+   "class": "S1",
+   "subject": "PHY",
+   "term": 1,
+   "topic": "Introduction to Physics",
+   "outcomes": "Competency: The learner should be able to understand the importance of Physics and safe laboratory practice."
+  },
+  {
+   "class": "S1",
+   "subject": "PHY",
+   "term": 1,
+   "topic": "Measurements in Physics",
+   "outcomes": "Competency: The learner should be able to estimate and measure length, area, volume, mass, density, and time and express them using appropriate units."
+  },
+  {
+   "class": "S1",
+   "subject": "PHY",
+   "term": 2,
+   "topic": "States of Matter",
+   "outcomes": "Competency: The learner should be able to use the knowledge of the arrangement and motion of particles to explain the properties of solids, liquids, gases and plasma."
+  },
+  {
+   "class": "S1",
+   "subject": "PHY",
+   "term": 2,
+   "topic": "The Effects of Forces",
+   "outcomes": "Competency: The learner should be able to explore the nature and types of force and describe how forces move or change the shape of objects, and understand some common applications of forces."
+  },
+  {
+   "class": "S1",
+   "subject": "PHY",
+   "term": 2,
+   "topic": "Temperature Measurements",
+   "outcomes": "Competency: Appreciate that temperature change is a result of heat effects in a body and that daily temperature changes have an effect on our lives."
+  },
+  {
+   "class": "S1",
+   "subject": "PHY",
+   "term": 3,
+   "topic": "Heat Transfer",
+   "outcomes": "Competency: The learner should be able to explain the modes of heat transfer and their applications to daily life."
+  },
+  {
+   "class": "S1",
+   "subject": "PHY",
+   "term": 3,
+   "topic": "Expansion of Solids, Liquids and Gases",
+   "outcomes": "Competency: The learner should be able to explain the effect of heat on the expansion of solids, liquids, and gases and explore their applications."
+  },
+  {
+   "class": "S1",
+   "subject": "PHY",
+   "term": 3,
+   "topic": "Nature of Light; Reflection at Plane Surfaces",
+   "outcomes": "Competency: The learner should investigate how some objects emit light resulting in light and shade, while other objects, such as a mirror, simply reflect light, and understand the applications of light/shade and reflection."
+  },
+  {
+   "class": "S2",
+   "subject": "PHY",
+   "term": 1,
+   "topic": "Work, Energy and Power",
+   "outcomes": "Competency: Understand and use the relationship between energy, work done, force, and power in the operation of simple machines."
+  },
+  {
+   "class": "S2",
+   "subject": "PHY",
+   "term": 1,
+   "topic": "Turning Effect of Forces, Centre of Gravity and Stability",
+   "outcomes": "Competency: The learner should be able to investigate the relation between turning effect of forces and stability of bodies."
+  },
+  {
+   "class": "S2",
+   "subject": "PHY",
+   "term": 2,
+   "topic": "Pressure in Solids and Fluids",
+   "outcomes": "Competency: The learner should be able to explain pressure in solids and fluids and identify their applications in everyday life."
+  },
+  {
+   "class": "S2",
+   "subject": "PHY",
+   "term": 2,
+   "topic": "Mechanical Properties of Materials; Hooke’s Law",
+   "outcomes": "Competency: The learner should investigate and understand how the mechanical properties of different materials are related to their applications."
+  },
+  {
+   "class": "S2",
+   "subject": "PHY",
+   "term": 2,
+   "topic": "Reflection of Light by Curved Surfaces",
+   "outcomes": "Competency: The learner should understand how concave and convex mirrors form images, and also be able to describe the uses of these mirrors in everyday life."
+  },
+  {
+   "class": "S2",
+   "subject": "PHY",
+   "term": 3,
+   "topic": "Magnets and Magnetic Field",
+   "outcomes": "Competency: The learner should investigate and understand the properties of magnets and explain how the Earth behaves as a magnet."
+  },
+  {
+   "class": "S2",
+   "subject": "PHY",
+   "term": 3,
+   "topic": "Electrostatics",
+   "outcomes": "Competency: The learner should understand electrostatics and use electrostatics to explain lightning and other phenomena."
+  },
+  {
+   "class": "S2",
+   "subject": "PHY",
+   "term": 3,
+   "topic": "The Solar System",
+   "outcomes": "Competency: The learner should understand the relative movement of the earth and moon in relation to the sun and explain the consequences for the Earth."
+  },
+  {
+   "class": "S3",
+   "subject": "PHY",
+   "term": 1,
+   "topic": "Linear and Non-linear Motion",
+   "outcomes": "Competency: The learner should be able to devise activities to measure distance and short time intervals, and he/she should be able to use the data to calculate the speed and acceleration of a moving object and explain their implications."
+  },
+  {
+   "class": "S3",
+   "subject": "PHY",
+   "term": 1,
+   "topic": "Refraction, Dispersion, and Colour",
+   "outcomes": "Competency: The learner should be able to understand the phenomenon of refraction and its effects."
+  },
+  {
+   "class": "S3",
+   "subject": "PHY",
+   "term": 2,
+   "topic": "Lenses and Optical Instruments",
+   "outcomes": "Competency: The learner should be able to understand that lenses refract light to form images and these lenses can be applied in different optical instruments."
+  },
+  {
+   "class": "S3",
+   "subject": "PHY",
+   "term": 2,
+   "topic": "General Wave Properties",
+   "outcomes": "Competency: The learner should be able to investigate the properties of transverse and longitudinal wave forms and explain how waves transmit energy."
+  },
+  {
+   "class": "S3",
+   "subject": "PHY",
+   "term": 2,
+   "topic": "Sound Waves",
+   "outcomes": "Competency: The learner should be able to describe the nature of sound waves and how they are transmitted by vibrations in a medium."
+  },
+  {
+   "class": "S3",
+   "subject": "PHY",
+   "term": 3,
+   "topic": "Heat Quantities and Vapours",
+   "outcomes": "Competency: The learner should be able to explain heat capacity and latent heat, and know common applications."
+  },
+  {
+   "class": "S3",
+   "subject": "PHY",
+   "term": 3,
+   "topic": "Stars and Galaxies",
+   "outcomes": "Competency: The learner should be able to understand the life-cycle of stars and the source of their energy."
+  },
+  {
+   "class": "S3",
+   "subject": "PHY",
+   "term": 3,
+   "topic": "Satellites and Communication",
+   "outcomes": "Competency: The learner should be able to explain what artificial satellites are and how they are applied in space exploration and other fields."
+  },
+  {
+   "class": "S4",
+   "subject": "PHY",
+   "term": 1,
+   "topic": "Introduction to Current Electricity",
+   "outcomes": "Competency: Learners should appreciate that electric current is the transfer of charge through a conductor, either by electrons or by ions."
+  },
+  {
+   "class": "S4",
+   "subject": "PHY",
+   "term": 1,
+   "topic": "Voltage, Resistance and Ohm’s Law",
+   "outcomes": "Competency: The learner should understand the concept of electrical resistance and apply Ohm’s law."
+  },
+  {
+   "class": "S4",
+   "subject": "PHY",
+   "term": 1,
+   "topic": "Electromagnetic Effects",
+   "outcomes": "Competency: The learner should know and understand how magnetic fields interact with electric fields and the applications of this phenomenon."
+  },
+  {
+   "class": "S4",
+   "subject": "PHY",
+   "term": 2,
+   "topic": "Electric Energy Distribution and Consumption",
+   "outcomes": "Competency: The learner should be able to describe how electric energy is distributed and consumed in order to ensure electric power saving and safety."
+  },
+  {
+   "class": "S4",
+   "subject": "PHY",
+   "term": 2,
+   "topic": "Atomic Models",
+   "outcomes": "Competency: The learner should be able to appreciate the different atomic models and how they are used to explain the basic structure of atoms."
+  },
+  {
+   "class": "S4",
+   "subject": "PHY",
+   "term": 3,
+   "topic": "Nuclear Processes",
+   "outcomes": "Competency: The learner should understand how nuclear processes occur, their uses, and the dangers associated with them."
+  },
+  {
+   "class": "S4",
+   "subject": "PHY",
+   "term": 3,
+   "topic": "Digital Electronics",
+   "outcomes": "Competency: Learners should understand how electronic components combine in digital circuits."
+  },
+  {
+   "class": "S1",
+   "subject": "ENT",
+   "term": 1,
+   "topic": "Introduction to Entrepreneurship Education",
+   "outcomes": "Competency: The learner appreciates the importance of studying Entrepreneurship Education and demonstrates characteristics of an Entrepreneur."
+  },
+  {
+   "class": "S1",
+   "subject": "ENT",
+   "term": 2,
+   "topic": "Businesses in Uganda",
+   "outcomes": "Competency: The learner participates in business operations in Uganda."
+  },
+  {
+   "class": "S1",
+   "subject": "ENT",
+   "term": 2,
+   "topic": "Business Ideas and Business Opportunities",
+   "outcomes": "Competency: The learner selects a business opportunity from the environment and conducts a market survey."
+  },
+  {
+   "class": "S1",
+   "subject": "ENT",
+   "term": 3,
+   "topic": "Business Start-up Process",
+   "outcomes": "Competency: The learner follows the steps involved in starting a business, saves money and invests in a profitable venture."
+  },
+  {
+   "class": "S1",
+   "subject": "ENT",
+   "term": 3,
+   "topic": "Introduction to Government Revenue",
+   "outcomes": null
+  },
+  {
+   "class": "S2",
+   "subject": "ENT",
+   "term": 1,
+   "topic": "Legal Forms of Business Ownership",
+   "outcomes": "Competency: The learner compares the forms of business ownership and selects a suitable one."
+  },
+  {
+   "class": "S2",
+   "subject": "ENT",
+   "term": 1,
+   "topic": "Production in Business",
+   "outcomes": "Competency: The learner produces quality products for sale."
+  },
+  {
+   "class": "S2",
+   "subject": "ENT",
+   "term": 2,
+   "topic": "Marketing in a Small Business Enterprise",
+   "outcomes": "Competency: The learner markets and sells products."
+  },
+  {
+   "class": "S2",
+   "subject": "ENT",
+   "term": 3,
+   "topic": "Money and Financial Institutions",
+   "outcomes": "Competency: The learner appreciates the importance of money and financial institutions in conducting business."
+  },
+  {
+   "class": "S2",
+   "subject": "ENT",
+   "term": 3,
+   "topic": "Taxation",
+   "outcomes": null
+  },
+  {
+   "class": "S3",
+   "subject": "ENT",
+   "term": 1,
+   "topic": "Business Planning",
+   "outcomes": "Competency: The learner prepares a business plan for a selected business."
+  },
+  {
+   "class": "S3",
+   "subject": "ENT",
+   "term": 2,
+   "topic": "Introduction to Principles of Accounting",
+   "outcomes": "Competency: The learner uses relevant books of original entry to process financial information gathered from source documents."
+  },
+  {
+   "class": "S3",
+   "subject": "ENT",
+   "term": 3,
+   "topic": "Introduction to Principles of Accounting (continued)",
+   "outcomes": "Competency: The learner uses relevant books of original entry to process financial information gathered from source documents."
+  },
+  {
+   "class": "S3",
+   "subject": "ENT",
+   "term": 3,
+   "topic": "Tax Administration",
+   "outcomes": null
+  },
+  {
+   "class": "S4",
+   "subject": "ENT",
+   "term": 1,
+   "topic": "Insurance",
+   "outcomes": "Competency: The learner knows and uses insurance services."
+  },
+  {
+   "class": "S4",
+   "subject": "ENT",
+   "term": 2,
+   "topic": "International Trade",
+   "outcomes": "Competency: The learner identifies and exploits business opportunities on the international market."
+  },
+  {
+   "class": "S4",
+   "subject": "ENT",
+   "term": 3,
+   "topic": "Tax Compliance",
+   "outcomes": null
+  },
+  {
+   "class": "S4",
+   "subject": "ENT",
+   "term": 3,
+   "topic": "Basic Tax Computations",
+   "outcomes": null
+  },
+  {
+   "class": "S1",
+   "subject": "LIT",
+   "term": null,
+   "topic": "Oral Literature",
+   "outcomes": "Competency: The learner applies the techniques of oral literature and persuasive speaking creatively. (Senior 1 & 2, terms 1–3.)"
+  },
+  {
+   "class": "S1",
+   "subject": "LIT",
+   "term": null,
+   "topic": "Poetry",
+   "outcomes": "Competency: The learner understands form and structure in poetry, responds to poetic techniques and thinks critically about a poem’s meaning. (Senior 1 & 2, terms 1–3.)"
+  },
+  {
+   "class": "S1",
+   "subject": "LIT",
+   "term": null,
+   "topic": "Drama",
+   "outcomes": "Competency: The learner understands basic dramatic terms and techniques, and can assess their application in a performance. (Senior 1 & 2, terms 1–3.)"
+  },
+  {
+   "class": "S1",
+   "subject": "LIT",
+   "term": null,
+   "topic": "Prose",
+   "outcomes": "Competency: The learner responds to a variety of prose, demonstrating understanding and creativity with regard to literary techniques. (Senior 1 & 2, terms 1–3.)"
+  },
+  {
+   "class": "S2",
+   "subject": "LIT",
+   "term": null,
+   "topic": "Oral Literature",
+   "outcomes": "Competency: The learner applies the techniques of oral literature and persuasive speaking creatively. (Senior 1 & 2, terms 1–3.)"
+  },
+  {
+   "class": "S2",
+   "subject": "LIT",
+   "term": null,
+   "topic": "Poetry",
+   "outcomes": "Competency: The learner understands form and structure in poetry, responds to poetic techniques and thinks critically about a poem’s meaning. (Senior 1 & 2, terms 1–3.)"
+  },
+  {
+   "class": "S2",
+   "subject": "LIT",
+   "term": null,
+   "topic": "Drama",
+   "outcomes": "Competency: The learner understands basic dramatic terms and techniques, and can assess their application in a performance. (Senior 1 & 2, terms 1–3.)"
+  },
+  {
+   "class": "S2",
+   "subject": "LIT",
+   "term": null,
+   "topic": "Prose",
+   "outcomes": "Competency: The learner responds to a variety of prose, demonstrating understanding and creativity with regard to literary techniques. (Senior 1 & 2, terms 1–3.)"
+  },
+  {
+   "class": "S3",
+   "subject": "LIT",
+   "term": null,
+   "topic": "Poetry",
+   "outcomes": "Competency: The learner gains a deeper understanding of poetic techniques and employs them in performance and their own poetic writing. (Senior 3 & 4, terms 1–3.)"
+  },
+  {
+   "class": "S3",
+   "subject": "LIT",
+   "term": null,
+   "topic": "Drama",
+   "outcomes": "Competency: The learner deepens their understanding and analysis of how plays create an impact on an audience, and can apply these techniques in writing and performance. (Senior 3 & 4, terms 1–3.)"
+  },
+  {
+   "class": "S3",
+   "subject": "LIT",
+   "term": null,
+   "topic": "Prose",
+   "outcomes": "Competency: The learner identifies and analyses the literary techniques used to convey setting, character, plot and theme, and applies them in their own creative writing. (Senior 3 & 4, terms 1–3.)"
+  },
+  {
+   "class": "S4",
+   "subject": "LIT",
+   "term": null,
+   "topic": "Poetry",
+   "outcomes": "Competency: The learner gains a deeper understanding of poetic techniques and employs them in performance and their own poetic writing. (Senior 3 & 4, terms 1–3.)"
+  },
+  {
+   "class": "S4",
+   "subject": "LIT",
+   "term": null,
+   "topic": "Drama",
+   "outcomes": "Competency: The learner deepens their understanding and analysis of how plays create an impact on an audience, and can apply these techniques in writing and performance. (Senior 3 & 4, terms 1–3.)"
+  },
+  {
+   "class": "S4",
+   "subject": "LIT",
+   "term": null,
+   "topic": "Prose",
+   "outcomes": "Competency: The learner identifies and analyses the literary techniques used to convey setting, character, plot and theme, and applies them in their own creative writing. (Senior 3 & 4, terms 1–3.)"
+  }
+ ]
+}

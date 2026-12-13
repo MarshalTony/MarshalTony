@@ -8,6 +8,7 @@ import bcrypt from "bcryptjs";
 import crypto from "node:crypto";
 import { PERMISSIONS, DEFAULT_ROLES, permissionModule } from "../src/lib/permissions";
 import { DEFAULT_PAPER_BANDS } from "../src/lib/uace";
+import ncdc from "./data/curriculum-topics.json";
 
 const prisma = new PrismaClient();
 const d = (s: string) => new Date(`${s}T00:00:00.000Z`);
@@ -324,7 +325,40 @@ async function main() {
     console.log("Report-card comment bank created.");
   }
 
+  await seedCurriculumTopics();
   console.log("Seed complete.");
+}
+
+/**
+ * NCDC lower-secondary syllabus topics (prisma/data/curriculum-topics.json, read from the official syllabi on ncdc.go.ug).
+ * Loaded ONCE (marker Counter "SEED_NCDC_TOPICS_V1"), and only into a class × subject that has no topics yet,
+ * so the school's own topics and later deletions are never overwritten.
+ */
+export async function seedCurriculumTopics() {
+  const MARK = "SEED_NCDC_TOPICS_V1";
+  if (await prisma.counter.findUnique({ where: { key: MARK } })) return;
+  const [classes, subjects, existing] = await Promise.all([
+    prisma.schoolClass.findMany({ where: { level: "O_LEVEL" }, select: { id: true, code: true } }),
+    prisma.subject.findMany({ where: { level: "O_LEVEL" }, select: { id: true, code: true } }),
+    prisma.curriculumTopic.groupBy({ by: ["classId", "subjectId"], _count: true }),
+  ]);
+  const cls = new Map(classes.map((c) => [c.code.toUpperCase(), c.id]));
+  const sub = new Map(subjects.map((s) => [s.code.toUpperCase(), s.id]));
+  const has = new Set(existing.map((e) => `${e.classId}|${e.subjectId}`));
+  const order = new Map<string, number>();
+  const data: { classId: string; subjectId: string; term: number | null; order: number; name: string; outcomes: string | null }[] = [];
+  for (const t of ncdc.topics as { class: string; subject: string; term: number | null; topic: string; outcomes: string | null }[]) {
+    const classId = cls.get(t.class), subjectId = sub.get(t.subject);
+    if (!classId || !subjectId || has.has(`${classId}|${subjectId}`)) continue;
+    const g = `${classId}|${subjectId}|${t.term}`;
+    order.set(g, (order.get(g) ?? 0) + 1);
+    data.push({ classId, subjectId, term: t.term, order: order.get(g)!, name: t.topic, outcomes: t.outcomes });
+  }
+  await prisma.$transaction([
+    prisma.curriculumTopic.createMany({ data, skipDuplicates: true }),
+    prisma.counter.create({ data: { key: MARK, value: data.length } }),
+  ]);
+  console.log(`NCDC curriculum topics loaded: ${data.length}.`);
 }
 
 function pickTerm(today: Date) {
