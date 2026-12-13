@@ -1,4 +1,5 @@
 import "server-only";
+import { cardDate } from "@/lib/card-date";
 import React from "react";
 import { Svg, Line, Polyline, Circle } from "@react-pdf/renderer";
 import { prisma } from "@/lib/db";
@@ -156,7 +157,7 @@ export async function renderProgressive(t: Target): Promise<{ pdf: Buffer; count
           </Text>
           {term.endDate || term.nextTermStart ? (
             <Text style={{ marginTop: 6, textAlign: "center", fontFamily: "Helvetica-Bold", fontSize: 8.5 }}>
-              Term ends {term.endDate.toISOString().slice(0, 10).split("-").reverse().join("/")}{term.nextTermStart ? ` · Next term begins ${term.nextTermStart.toISOString().slice(0, 10).split("-").reverse().join("/")}` : ""}
+              Term ends {cardDate(term.endDate)}{term.nextTermStart ? ` · Next term begins ${cardDate(term.nextTermStart)}` : ""}
             </Text>
           ) : null}
           <Text fixed style={{ position: "absolute", bottom: 14, left: 28, right: 28, fontSize: 7, color: C.grey, textAlign: "center" }}>{b.name} · Progressive report · printed {new Date().toLocaleDateString("en-GB", { timeZone: "Africa/Kampala" })}</Text>

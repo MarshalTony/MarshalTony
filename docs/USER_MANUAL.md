@@ -45,6 +45,8 @@ At the top of **Students** are buttons with counts: **Active · Suspended · Lef
 
 **Student profile → Results history:** every exam's average across all subjects (as on the report card), grade, change since the previous exam, class and stream positions, a chart of progress and a subject-by-subject table for the last six exams.
 
+**How report cards look:** both cards (S1–S4 and S5–S6) have the same rounded border and letterhead — crest on the left, school details in the middle, the learner's photo on the right. Page 2 of the S1–S4 card repeats the learner's name, Reg Number, class and term at the top, so a page that gets separated still shows whose it is. Dates are printed as *27 Nov 2026*.
+
 
 **Dashboard → My class:** for each stream you are class teacher of — how many learners have **reported this term** (click to confirm them) and how many of **your comments** are written for the latest exam (click to write them), plus whether **today's register** is taken (or *Register not taken today — take it now*) and *Class list*.
 

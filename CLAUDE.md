@@ -4,7 +4,7 @@ Loaded automatically into every Claude Code session (and kept across context com
 **Keep it current:** after each feature, update "Feature inventory", "Live data state" and "Pending"
 in the same commit. No secrets here (no passwords, keys or connection strings).
 
-_Last updated: 2026-12-12 — S5–S6 combination follows the subjects; nightly backups; old vercel.app redirects._
+_Last updated: 2026-12-13 — report cards: one letterhead/frame, learner details on CBC page 2, dates "27 Nov 2026"; S5–S6 combination follows the subjects; nightly backups._
 
 ## 1. What this is
 
@@ -61,7 +61,7 @@ See `docs/ARCHITECTURE.md`, `docs/SECURITY.md`, `docs/DEPLOYMENT.md`, `docs/API.
 - Dev server: `npx next dev -p 3000`. Demo data: `npm run db:demo` (demo users and their password are in `prisma/demo-data.ts`;
   `teacher1` = Okello Peter, class teacher of S1 A, English everywhere; also `bursar`, `librarian`).
   Local admin password can be reset with a bcrypt update in a scratch script (never commit it).
-- Checks before every commit: `npx tsc --noEmit`, `npx next lint`, `npx vitest run` (227 tests at last count:
+- Checks before every commit: `npx tsc --noEmit`, `npx next lint`, `npx vitest run` (229 tests at last count:
   unit in `tests/unit`, DB integration in `tests/integration`). Acceptance suite: `npm run test:acceptance`.
 - Browser verification with Playwright (pre-installed; `require('playwright')`), scripts kept in the scratchpad
   (they are not in the repo). Log in, drive the page, save PDFs and render them with `pdftoppm`/`pdftotext` to check.
@@ -96,6 +96,7 @@ Migrations (all additive after init): `init`, `financial_immutability`, `subject
 - **S5–S6 (A-Level) have no Activities of Integration**; their papers are out of 100. New exams ask for an O-Level max (80 for EOT) and an A-Level max (100).
 - **A-Level papers:** every A-Level subject has **2 papers** (P/1, P/2; Sub-ICT S/1, S/2) except **General Paper and Sub-Maths (1 paper, S/1)** — `Subject.paperCount`, `Mark.paper` (unique exam×student×subject×paper). Marks entered per paper (tabs on the marks sheet, `?paper=`; Excel template per paper).
   Results combine papers (mean; missing/ABS paper = 0 once another has a mark; `combinePapers`) and A-Level subject grade/points come from paper grades (`src/lib/uace.ts`, engine `override`).
+- **One look for both report cards** (owner 2026-12-13, design fixes 1/3/4/5): shared `CardFrame` (rounded border) + `CardLetterhead` (crest left, school details centred, photo right, double rule, title) in `src/server/reports/card-letterhead.tsx`; S1–S4 page 2 starts with `CardContinuationHeader` (small crest, school name, *Page 2 of 2*, Name / Reg Number / Class / Term) so a separated page still says whose it is; A-Level header cells 24pt high so *PAPER GRADE* wraps; every card date via `cardDate` (`src/lib/card-date.ts`, "27 Nov 2026", also on the progressive report). Still open: overall average/grade (and position?) on the S1–S4 card — ask the owner.
 - **S5–S6 report card = the school's A-Level format** (`src/server/reports/report-card-alevel.tsx`, from the owner's schoolmonitorug sample): per paper a column for every exam of the term up to the printed one (B.O.T, E.O.T…),
   AVERAGE (missing exam = 0, rounded half up), PAPER GRADE D1–F9 (bands: scale appliesTo `PAPER`), GRADE A–F, COMMENT (paper band remark), INITIAL (subject teacher), TOTAL POINTS, grading scale, points key, comments, dates, crest watermark.
   Rules adopted (DOS to confirm): principal = worst paper (≤D2 A6, C3 B5, C4 C4, C5 D3, C6 E2, P7–P8 O1, F9 F0); subsidiary O1 if every paper ≤C6 else F0.

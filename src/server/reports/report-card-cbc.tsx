@@ -10,6 +10,8 @@ import { to80 } from "@/lib/exam-sets";
 import { oLevelSetScores } from "../exams/exam-sets";
 import { issueTokens, qrPng, recordIssues } from "./verify";
 import { QrBlock } from "./qr-block";
+import { CardContinuationHeader, CardFrame, CardLetterhead } from "./card-letterhead";
+import { cardDate } from "@/lib/card-date";
 import type { CardSnapshot } from "@/lib/report-verify";
 
 /**
@@ -33,7 +35,6 @@ type Ctx = {
   school: { name: string; poBox: string | null; address: string | null; phone: string | null; altPhone: string | null; website: string | null; email: string | null; altEmail: string | null; motto: string | null; reportFooter: string | null };
 };
 
-const iso = (d: Date | null) => (d ? d.toISOString().slice(0, 10) : "—");
 /** BOT → B.O.T, MOT → M.T (as the school writes them). */
 const dotted = (code: string) => (code === "MOT" ? "M.T" : code === "BOT" || code === "EOT" ? code.split("").join(".") : code);
 const classLabel = (code: string, stream: string) => `${code.replace(/^S(\d)$/, "S.$1")} ${stream}`;
@@ -75,11 +76,7 @@ export async function buildCbcPages(ctx: Ctx, studentIds: string[]) {
       <Image src={watermark} style={{ width: 360, height: 360, objectFit: "contain" }} />
     </View>
   ) : null;
-  // Local format as printed on the school's card: +256 772 314 931 → 0772314931
-  const local = (p: string) => p.replace(/\s/g, "").replace(/^\+?256/, "0");
-  const phones = [school.phone, school.altPhone].filter(Boolean).map((p) => local(p!)).join("/");
   const range = (n: number) => (Number.isInteger(n) ? n.toFixed(1) : String(n));
-  const emails = [school.email, school.altEmail].filter(Boolean).join("/");
 
   // QR verification: one token per student × exam; what is printed is recorded as the official copy.
   // Days present this term (Attendance → Take register), when "Show attendance summary" is on.
@@ -155,31 +152,11 @@ export async function buildCbcPages(ctx: Ctx, studentIds: string[]) {
       <React.Fragment key={st.id}>
         <Page size="A4" style={t.page}>
           <Watermark />
-          {/* Letterhead */}
-          <View style={[t.row, { borderTopWidth: 0.6, borderLeftWidth: 0.6, borderColor: ink, paddingTop: 6 }]}>
-            <View style={{ width: 95, alignItems: "center", justifyContent: "flex-start", paddingTop: 10 }}>
-              {b.logo ? <Image src={b.logo} style={{ width: 85, height: 85, objectFit: "contain" }} /> : null}
-            </View>
-            <View style={{ flex: 1, alignItems: "center", paddingRight: ctx.photos ? 0 : 30 }}>
-              <Text style={[t.b, { fontSize: 15, marginBottom: 6 }]}>{school.name.toUpperCase()}</Text>
-              {school.poBox || school.address ? <Text style={[t.b, { fontSize: 11 }]}>Address: {(school.poBox || school.address)!.toUpperCase()}</Text> : null}
-              {phones ? <Text style={[t.b, { fontSize: 11 }]}>TEL:{phones}.</Text> : null}
-              {school.website ? <Text style={[t.b, { fontSize: 11 }]}>Website: {school.website}</Text> : null}
-              {emails ? <Text style={[t.b, { fontSize: 11 }]}>Email: {emails}</Text> : null}
-              {school.motto ? <Text style={{ fontSize: 8, marginTop: 3 }}>&quot;{school.motto.toUpperCase()}&quot;</Text> : null}
-            </View>
-            {ctx.photos ? (
-              <View style={{ width: 95, alignItems: "center", justifyContent: "flex-start", paddingTop: 6, paddingRight: 6 }}>
-                {photo ? <Image src={photo} style={{ width: 70, height: 84, objectFit: "cover" }} /> : null}
-              </View>
-            ) : null}
-          </View>
-          <View style={{ borderLeftWidth: 0.6, borderColor: ink, paddingTop: 8, paddingBottom: 6, alignItems: "center" }}>
-            <Text style={[t.b, { fontSize: 12 }]}>STUDENT&apos;S ACADEMIC REPORT TERM {exam.term.number} {exam.term.academicYear.name}</Text>
-            <Text style={{ fontSize: 11, marginTop: 6 }}>
-              <Text style={t.b}>Term: </Text>{exam.term.number}  <Text style={t.b}>Class: </Text>  {classLabel(cls.code, stream.name)}          <Text style={t.b}>Gender: </Text>  {st.gender === "MALE" ? "Male" : "Female"}       <Text style={t.b}>Year: </Text>  {exam.term.academicYear.name}
-            </Text>
-          </View>
+          <CardFrame>
+          <CardLetterhead b={b} school={school} photo={photo} photoSlot={!!ctx.photos} title={`STUDENT'S ACADEMIC REPORT TERM ${exam.term.number} ${exam.term.academicYear.name}`} />
+          <Text style={{ fontSize: 10.5, marginTop: 6, marginBottom: 2, textAlign: "center" }}>
+            <Text style={t.b}>Term: </Text>{exam.term.number}     <Text style={t.b}>Class: </Text>{classLabel(cls.code, stream.name)}     <Text style={t.b}>Gender: </Text>{st.gender === "MALE" ? "Male" : "Female"}     <Text style={t.b}>Year: </Text>{exam.term.academicYear.name}
+          </Text>
 
           {/* Student details */}
           <View style={[t.table, { marginTop: 6 }]}>
@@ -219,11 +196,16 @@ export async function buildCbcPages(ctx: Ctx, studentIds: string[]) {
             ))}
             <View style={t.row}>{C("100%", "LO= Learning Outcomes", { alignItems: "center" })}</View>
           </View>
+          </CardFrame>
         </Page>
 
         <Page size="A4" style={t.page}>
           <Watermark />
-          <Text style={[t.b, { fontSize: 14, textAlign: "center", textDecoration: "underline", marginBottom: classSets ? 4 : 14 }]}>Summary of {exam.examType.name} Performance, {exam.term.academicYear.name}</Text>
+          <CardFrame>
+          <CardContinuationHeader b={b} schoolName={school.name} page="Page 2 of 2" rows={[
+            ["Name", name], ["Reg Number", st.admissionNo.replace(/\//g, "")], ["Class", classLabel(cls.code, stream.name)], ["Term", `Term ${exam.term.number}, ${exam.term.academicYear.name}`],
+          ]} />
+          <Text style={[t.b, { fontSize: 14, textAlign: "center", textDecoration: "underline", marginBottom: classSets ? 4 : 12 }]}>Summary of {exam.examType.name} Performance, {exam.term.academicYear.name}</Text>
           {classSets ? <Text style={{ textAlign: "center", marginBottom: 10, fontSize: 9 }}>Exam score = average of {classSets.map((e) => dotted(e.code)).join(" and ")} (each out of 80)</Text> : null}
           <View style={t.table}>
             {classSets ? (
@@ -284,11 +266,12 @@ export async function buildCbcPages(ctx: Ctx, studentIds: string[]) {
 
           {attLine(st.id) ? <Text style={{ marginTop: 16, textAlign: "center" }}><Text style={t.b}>Attendance this term: </Text>{attLine(st.id)}</Text> : null}
           <Text style={{ marginTop: 22, textAlign: "center" }}>
-            <Text style={t.b}>This Term has ended On </Text><Text style={{ fontFamily: "Helvetica-BoldOblique" }}>{iso(exam.term.endDate)}</Text>
-            <Text style={t.b}> Next Term Begins On </Text><Text style={{ fontFamily: "Helvetica-BoldOblique" }}>{iso(exam.term.nextTermStart)}</Text>
+            <Text style={t.b}>This Term has ended On </Text><Text style={{ fontFamily: "Helvetica-BoldOblique" }}>{cardDate(exam.term.endDate)}</Text>
+            <Text style={t.b}> Next Term Begins On </Text><Text style={{ fontFamily: "Helvetica-BoldOblique" }}>{cardDate(exam.term.nextTermStart)}</Text>
           </Text>
           {school.reportFooter ? <Text style={{ marginTop: 12, textAlign: "center", color: "#d40000", fontFamily: "Helvetica-Oblique" }}>{school.reportFooter}</Text> : null}
           <View style={{ marginTop: 14 }}><QrBlock png={qr} token={token} /></View>
+          </CardFrame>
         </Page>
       </React.Fragment>
     ));

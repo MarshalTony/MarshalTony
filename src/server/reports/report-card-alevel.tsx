@@ -9,6 +9,8 @@ import { loadSetSwitches } from "../exams/exam-sets";
 import { pickSets } from "@/lib/exam-sets";
 import { issueTokens, qrPng, recordIssues } from "./verify";
 import { QrBlock } from "./qr-block";
+import { CardFrame, CardLetterhead } from "./card-letterhead";
+import { cardDate } from "@/lib/card-date";
 import type { CardSnapshot } from "@/lib/report-verify";
 import { gradeSubject, initials, paperLabel, SUBJECT_POINTS, termAverage } from "@/lib/uace";
 
@@ -33,7 +35,6 @@ type Ctx = {
   photos: Map<string, Buffer>;
 };
 
-const dmy = (d: Date | null) => (d ? `${String(d.getUTCDate()).padStart(2, "0")}/${String(d.getUTCMonth() + 1).padStart(2, "0")}/${d.getUTCFullYear()}` : "—");
 const dotted = (code: string) => (code === "MOT" ? "M.T" : code === "BOT" || code === "EOT" ? code.split("").join(".") : code); // BOT → B.O.T, MOT → M.T
 const classLabel = (code: string, stream: string) => `${code.replace(/^S(\d)$/, "S.$1")} ${stream}`;
 const subAbbrev = (s: { code: string; shortName: string | null }) => s.shortName || (s.code === "S-MTC" ? "SM" : s.code === "S-ICT" ? "ICT" : s.code);
@@ -68,9 +69,6 @@ export async function buildALevelPages(ctx: Ctx, studentIds: string[]) {
   ]);
   const headSig = await loadHeadSignature();
   const markOf = new Map(marks.map((m) => [`${m.examId}:${m.studentId}:${m.subjectId}:${m.paper}`, m]));
-  const local = (p: string) => p.replace(/\s/g, "").replace(/^\+?256/, "0");
-  const phones = [school.phone, school.altPhone].filter(Boolean).map((p) => local(p!)).join("/");
-  const emails = [school.email, school.altEmail].filter(Boolean).join("/");
   const title = `${exam.examType.name.toUpperCase()} ${exam.term.number} ${exam.term.academicYear.name}`; // e.g. END OF TERM 3 2026
 
   // QR verification: one token per student × exam; what is printed is recorded as the official copy.
@@ -149,11 +147,11 @@ export async function buildALevelPages(ctx: Ctx, studentIds: string[]) {
     const C = (w: number, children: React.ReactNode, extra: Record<string, unknown> = {}) => (
       <View style={[t.cell, { width: w, height: ROW_H, flexShrink: 0 }, extra as object] as any}><Text>{children}</Text></View>
     );
-    const H = (w: number, label: string) => C(w, label, { ...t.b, height: 15, alignItems: "center" });
+    const H = (w: number, label: string) => C(w, label, { ...t.b, height: 24, alignItems: "center", justifyContent: "center", textAlign: "center" });
 
     pages.set(st.id, (
       <Page key={st.id} size="A4" style={t.page}>
-        <View style={{ borderWidth: 1, borderColor: ink, borderRadius: 8, padding: 8, flexGrow: 1 }}>
+        <CardFrame>
           {/* Crest watermark */}
           {b.logo ? (
             <View fixed style={{ position: "absolute", top: 210, left: 110, width: 330, height: 330, opacity: 0.09 }}>
@@ -161,25 +159,7 @@ export async function buildALevelPages(ctx: Ctx, studentIds: string[]) {
             </View>
           ) : null}
 
-          {/* Letterhead */}
-          <View style={t.row}>
-            <View style={{ width: 90, alignItems: "center", paddingTop: 6 }}>
-              {b.logo ? <Image src={b.logo} style={{ width: 80, height: 80, objectFit: "contain" }} /> : null}
-            </View>
-            <View style={{ flex: 1, alignItems: "center" }}>
-              <Text style={[t.b, { fontSize: 15, marginBottom: 4 }]}>{school.name.toUpperCase()}</Text>
-              {school.poBox || school.address ? <Text style={[t.b, { fontSize: 10 }]}>Address: {(school.poBox || school.address)!.toUpperCase()}</Text> : null}
-              {phones ? <Text style={[t.b, { fontSize: 10 }]}>Tel:{phones}.</Text> : null}
-              {school.website ? <Text style={[t.b, { fontSize: 10 }]}>Website: {school.website}</Text> : null}
-              {emails ? <Text style={[t.b, { fontSize: 10 }]}>Email: {emails}</Text> : null}
-              {school.motto ? <Text style={{ fontSize: 10, marginTop: 3 }}>&quot;{school.motto.toUpperCase()}&quot;</Text> : null}
-              <Text style={[t.b, { fontSize: 10, marginTop: 8 }]}>{title}</Text>
-            </View>
-            <View style={{ width: 90, alignItems: "center", paddingTop: 6 }}>
-              {photo ? <Image src={photo} style={{ width: 66, height: 78, objectFit: "cover" }} /> : null}
-            </View>
-          </View>
-          <View style={{ borderTopWidth: 1, borderBottomWidth: 1, borderColor: ink, height: 3, marginTop: 6 }} />
+          <CardLetterhead b={b} school={school} photo={photo} title={title} />
 
           {/* Student details */}
           <View style={[t.row, { marginTop: 12, marginBottom: 8, fontSize: 10 }]}>
@@ -280,10 +260,10 @@ export async function buildALevelPages(ctx: Ctx, studentIds: string[]) {
 
           {attLine(st.id) ? <Text style={{ marginTop: 14, textAlign: "center", fontSize: 9 }}><Text style={t.b}>Attendance this term: </Text>{attLine(st.id)}</Text> : null}
           <Text style={[t.b, { marginTop: 18, textAlign: "center", fontSize: 9 }]}>
-            This Term has ended On: <Text style={{ fontFamily: "Helvetica-BoldOblique" }}>{dmy(exam.term.endDate)}</Text> Next Term Begins On: <Text style={{ fontFamily: "Helvetica-BoldOblique" }}>{dmy(exam.term.nextTermStart)}</Text>
+            This Term has ended On: <Text style={{ fontFamily: "Helvetica-BoldOblique" }}>{cardDate(exam.term.endDate)}</Text> Next Term Begins On: <Text style={{ fontFamily: "Helvetica-BoldOblique" }}>{cardDate(exam.term.nextTermStart)}</Text>
           </Text>
           {school.reportFooter ? <Text style={{ marginTop: 10, textAlign: "center", color: "#d40000", fontFamily: "Helvetica-Oblique", fontSize: 9 }}>{school.reportFooter}</Text> : null}
-        </View>
+        </CardFrame>
       </Page>
     ));
   }
