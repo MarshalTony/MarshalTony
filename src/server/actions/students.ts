@@ -13,6 +13,7 @@ import { classSubjectStatus } from "../class-subjects";
 import { combinationFromSubjects, combinationMismatches, loadComboCache, moveToStream, streamForCombination } from "../combination-stream";
 import { pickStream } from "@/lib/combination-stream";
 import { contactRowSchema, saveParentContacts as saveContacts } from "../parent-contacts";
+import { applyPromoteAll } from "../promote-all";
 
 const studentFields = {
   admissionNo: upperOpt(30),
@@ -219,6 +220,23 @@ export const promoteStudents = action(
       return counts;
     }, { timeout: 60_000 });
     return { ok: true, message: `Done: ${summary.PROMOTE} promoted, ${summary.REPEAT} repeating, ${summary.GRADUATE} graduated.` };
+  },
+);
+
+/** Whole school at once (Students → Manage → Promote → Promote all classes). Same rules as the preview on that page. */
+export const promoteAllStudents = action(
+  {
+    permission: "students.manage",
+    revalidate: "/students",
+    schema: z.object({ toYearId: zs.id(), planKey: z.string().min(8).max(64), continueToNextLevel: zs.bool(), streamMap: z.string().max(20000).optional() }),
+  },
+  async ({ toYearId, planKey, continueToNextLevel, streamMap }, user) => {
+    const map = z.record(z.string().max(40)).parse(streamMap ? JSON.parse(streamMap) : {});
+    const r = await prisma.$transaction(
+      (tx) => applyPromoteAll(tx, user.id, toYearId, planKey, { continueToNextLevel, streamMap: map }),
+      { timeout: 55_000, maxWait: 10_000 },
+    );
+    return { ok: true, message: `Done: ${r.promoted} students moved up into ${r.toYear}${r.completed ? `, ${r.completed} completed school` : ""}.` };
   },
 );
 

@@ -77,7 +77,10 @@ export default async function StudentsPage({ searchParams }: { searchParams: Pro
               { href: "/students/groups", label: "Clubs & Houses", hint: "Members of each house and club", icon: <Flag /> },
               { href: "/students/confirm", label: "Confirm students", hint: "Who has reported this term", icon: <UserCheck /> },
               { href: `/students/clearance${classQ}`, label: "Clearance & leaving", hint: "Clearance board and leaving documents", icon: <ClipboardCheck /> },
-              ...(manage ? [{ href: "/students/promote", label: "Promote", hint: "Move classes up to the new year", icon: <ArrowUpCircle /> }] : []),
+              ...(manage ? [
+                { href: "/students/promote/all", label: "Promote all classes", hint: "Move the whole school up one class at once", icon: <ArrowUpCircle /> },
+                { href: "/students/promote", label: "Promote one class", hint: "Promote, repeat or graduate class by class", icon: <ArrowUpCircle /> },
+              ] : []),
             ]} />
             {(manage || can(user, "students.import")) && (
               <MenuButton label="Add students" icon={<UserPlus />} variant="default" items={[
