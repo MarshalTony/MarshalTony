@@ -1,9 +1,11 @@
+import Link from "next/link";
 import { prisma } from "@/lib/db";
 import { requirePage } from "@/server/auth";
 import { promoteStudents } from "@/server/actions/students";
 import { PromotionTable } from "@/components/promotion-table";
 import { FilterBar } from "@/components/filters";
 import { Alert, PageHeader } from "@/components/ui/card";
+import { Button } from "@/components/ui/button";
 import { sp, type SP } from "@/components/data-table";
 import { studentName } from "@/lib/utils";
 
@@ -31,7 +33,11 @@ export default async function PromotePage({ searchParams }: { searchParams: Prom
   const futureYears = years.filter((y) => y.id !== current?.id);
   return (
     <>
-      <PageHeader title="Promote students" description="Move a class into the next academic year. Previous class records are kept as history." />
+      <PageHeader
+        title="Promote students"
+        description="Move a class into the next academic year. Previous class records are kept as history."
+        actions={<Button asChild><Link href="/students/promote/all">Promote all classes</Link></Button>}
+      />
       {futureYears.length === 0 && <Alert tone="warn" className="mb-4">Create the next academic year in Settings → Years & terms first.</Alert>}
       <FilterBar filters={[
         { name: "classId", label: "From class", options: classes.map((c) => ({ value: c.id, label: c.name })) },
