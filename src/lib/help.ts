@@ -143,6 +143,7 @@ export const HELP: [RegExp, HelpTopic][] = [
   [/^\/students\/quick/, {
     title: "Quick registration",
     steps: ["Choose the class and stream.", "Type one student per row (surname, first name, sex are enough) or paste columns from Excel into the first Surname box.", "Press Register — nothing is saved if a row has a problem; the problem rows are listed."],
+    tips: ["Home district, Sub-county, Parish and Village (LC 1) are at the end of each row: the boxes suggest names from Uganda's list; any capitals are fine and the county is filled in on saving."],
   }],
   [/^\/students\/photos/, {
     title: "Student photos",
@@ -163,6 +164,7 @@ export const HELP: [RegExp, HelpTopic][] = [
   [/^\/students\/bulk/, {
     title: "Bulk edit",
     steps: ["Filter the class, change cells directly in the table (subjects, house, day/boarding…).", "S5–S6: tick the subjects and the combination follows (e.g. Literature, Entrepreneurship, Geography + Sub-ICT → LEG/ICT), with the Arts or Sciences stream.", "Press Save changes — only the changed rows are saved."],
+    tips: ["The last columns are the home: district, sub-county, parish, village (LC 1) — the boxes suggest names from Uganda's list and the county is filled in on saving. Learners from outside Uganda: change the country on their Edit page."],
   }],
   [/^\/students\/[^/]+/, {
     title: "Student profile",
@@ -230,6 +232,7 @@ export const HELP: [RegExp, HelpTopic][] = [
   [/^\/imports/, {
     title: "Excel imports",
     steps: ["Choose what to import and download the template — keep the column headings.", "Fill it in Excel and upload it. Every row is checked first; problems are listed with the row number.", "Nothing is saved until you confirm."],
+    tips: ["Student import: the Home columns (country, district, county, sub-county, parish, village) are optional — names are matched to Uganda's list in any capitals, and ones not in the list are kept as written."],
   }],
   [/^\/settings/, {
     title: "Settings",

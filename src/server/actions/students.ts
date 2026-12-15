@@ -14,7 +14,8 @@ import { combinationFromSubjects, combinationMismatches, loadComboCache, moveToS
 import { pickStream } from "@/lib/combination-stream";
 import { contactRowSchema, saveParentContacts as saveContacts } from "../parent-contacts";
 import { applyPromoteAll } from "../promote-all";
-import { normalizeHome } from "@/lib/home-location";
+import { HOME_TEXT_KEYS, normalizeHome } from "@/lib/home-location";
+import { matchUgandaHome } from "../geo-ug";
 
 const studentFields = {
   admissionNo: upperOpt(30),
@@ -380,6 +381,9 @@ const bulkRow = z.object({
   combinationId: z.string().max(40).optional().default(""),
   houseId: z.string().max(40).optional().default(""),
   electives: z.array(z.string().max(40)).max(60),
+  homeDistrict: z.string().max(80).optional().default(""), homeCounty: z.string().max(80).optional().default(""),
+  homeSubCounty: z.string().max(80).optional().default(""), homeParish: z.string().max(80).optional().default(""),
+  homeVillage: z.string().max(80).optional().default(""),
 });
 
 /**
@@ -443,6 +447,8 @@ export const bulkUpdateStudents = action(
         const data = {
           lastName: r.lastName, firstName: r.firstName, otherNames: r.otherNames || null, gender: r.gender, residence: r.residence, dateOfBirth: dob,
           linNumber: r.linNumber || null, schoolPayCode: r.schoolPayCode || null, combinationId, houseId: r.houseId || null,
+          // Home (Uganda): only when one of its boxes changed — typed names take the list's spelling, the county is filled in.
+          ...(HOME_TEXT_KEYS.some((k) => (r[k] ?? "").trim() !== (b[k] ?? "")) ? matchUgandaHome(r).home : {}),
         };
         const str = (v: unknown) => (v instanceof Date ? v.toISOString().slice(0, 10) : String(v ?? ""));
         const changed = (Object.keys(data) as (keyof typeof data)[]).filter((k) => str(b[k]) !== str(data[k]));

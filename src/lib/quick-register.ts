@@ -3,9 +3,10 @@
 export type QuickRow = {
   lastName: string; firstName: string; otherNames: string; gender: string; residence: string; dateOfBirth: string;
   linNumber: string; houseId: string; combinationId: string; guardianName: string; guardianPhone: string; guardianEmail: string;
+  homeDistrict: string; homeSubCounty: string; homeParish: string; homeVillage: string;
 };
 
-export const QUICK_COLUMNS = ["lastName", "firstName", "otherNames", "gender", "residence", "dateOfBirth", "linNumber", "guardianName", "guardianPhone", "guardianEmail"] as const;
+export const QUICK_COLUMNS = ["lastName", "firstName", "otherNames", "gender", "residence", "dateOfBirth", "linNumber", "guardianName", "guardianPhone", "guardianEmail", "homeDistrict", "homeSubCounty", "homeParish", "homeVillage"] as const;
 
 const clean = (s: string | undefined) => (s ?? "").replace(/\s+/g, " ").trim();
 
@@ -45,6 +46,7 @@ export function normaliseQuickRow(r: QuickRow): QuickRow {
     gender: parseSex(r.gender), residence: parseResidence(r.residence), dateOfBirth: parseDob(r.dateOfBirth),
     linNumber: clean(r.linNumber).toUpperCase(), houseId: clean(r.houseId), combinationId: clean(r.combinationId),
     guardianName: clean(r.guardianName), guardianPhone: clean(r.guardianPhone).replace(/[\s()-]/g, ""), guardianEmail: clean(r.guardianEmail ?? "").toLowerCase(),
+    homeDistrict: clean(r.homeDistrict), homeSubCounty: clean(r.homeSubCounty), homeParish: clean(r.homeParish), homeVillage: clean(r.homeVillage),
   };
 }
 

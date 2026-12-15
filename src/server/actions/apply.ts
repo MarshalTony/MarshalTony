@@ -6,6 +6,7 @@ import { saveUpload } from "../storage";
 import { clientInfo } from "../request";
 import { audit } from "../audit";
 import { UPLOAD_LIMIT } from "@/lib/applications";
+import { normalizeHome } from "@/lib/home-location";
 
 /** Public: a parent submits an online application (no sign-in). */
 export async function submitApplicationAction(_prev: ActionResult | null, fd: FormData): Promise<ActionResult> {
@@ -42,7 +43,7 @@ export async function submitApplicationAction(_prev: ActionResult | null, fd: Fo
     const app = await prisma.$transaction((tx) => createApplication(tx, {
       entryYear: settings.entryYear, classId: cls.id, combinationId: v.classCode === "S5" ? v.combinationId : null, residence: v.residence,
       lastName: v.lastName, firstName: v.firstName, otherNames: v.otherNames, gender: v.gender, dateOfBirth: v.dateOfBirth,
-      nationality: v.nationality, religion: v.religion, linNumber: v.linNumber, homeAddress: v.homeAddress, previousSchool: v.previousSchool,
+      nationality: v.nationality, religion: v.religion, linNumber: v.linNumber, homeAddress: v.homeAddress, ...normalizeHome(v), previousSchool: v.previousSchool,
       examIndexNo: v.examIndexNo, examYear: v.examYear ?? null, examAggregate: v.classCode === "S1" ? v.examAggregate ?? null : null, examResults: v.examResults,
       medicalInfo: v.medicalInfo, guardianName: v.guardianName, guardianRelationship: v.guardianRelationship, guardianPhone: v.guardianPhone,
       guardianAltPhone: v.guardianAltPhone, guardianEmail: v.guardianEmail, guardianOccupation: v.guardianOccupation,

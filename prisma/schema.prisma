@@ -1936,6 +1936,13 @@ model AdmissionApplication {
   religion             String?
   linNumber            String?
   homeAddress          String?
+  homeCountry          String?             @default("Uganda")
+  homeDistrict         String?
+  homeCounty           String?
+  homeSubCounty        String?
+  homeParish           String?
+  homeVillage          String?
+  homeVillageId        Int?
   previousSchool       String
   examIndexNo          String?
   examYear             Int?

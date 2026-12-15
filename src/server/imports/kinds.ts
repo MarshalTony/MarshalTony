@@ -13,6 +13,8 @@ import { validActivityScore } from "@/lib/cbc";
 import { assertMayEnter } from "../activities-access";
 import { studentName } from "@/lib/utils";
 import { normTopic, parseTerm } from "@/lib/curriculum";
+import { UGANDA, normalizeHome } from "@/lib/home-location";
+import { matchUgandaHome } from "../geo-ug";
 
 export type Ctx = Record<string, string>;
 export type CheckedRow = { rowNumber: number; values: Record<string, string>; errors: string[]; data?: any };
@@ -52,6 +54,7 @@ const students: ImportKind = {
     "Leave Admission No blank to generate one automatically.",
     "Class is the class code (S1–S6); Stream is the stream name as set up in Settings (e.g. A).",
     "If a guardian with the same name and phone already exists the student is linked to them.",
+    "Home: Home Country blank = Uganda. District, sub-county, parish and village are matched to Uganda's list (any capitals; county is filled in when it can be worked out); names not in the list are kept as written.",
   ],
   columns: [
     { key: "admissionNo", header: "Admission No", note: "Leave blank to auto-generate" },
@@ -74,6 +77,12 @@ const students: ImportKind = {
     { key: "guardianRelationship", header: "Relationship", options: ["Father", "Mother", "Guardian", "Sponsor", "Other"] },
     { key: "guardianEmail", header: "Guardian Email" },
     { key: "medicalInfo", header: "Medical Info" },
+    { key: "homeCountry", header: "Home Country", note: "Blank = Uganda" },
+    { key: "homeDistrict", header: "Home District", example: "Bushenyi" },
+    { key: "homeCounty", header: "Home County", note: "Can be left blank" },
+    { key: "homeSubCounty", header: "Home Sub-county", example: "Kyamuhunga" },
+    { key: "homeParish", header: "Home Parish" },
+    { key: "homeVillage", header: "Home Village (LC 1)" },
   ],
   async check(rows) {
     const [classes, combos, existing] = await Promise.all([
@@ -113,9 +122,14 @@ const students: ImportKind = {
       const key = `${(v.lastName ?? "").toUpperCase()}|${(v.firstName ?? "").toUpperCase()}|${v.dateOfBirth ?? ""}`;
       if (v.dateOfBirth && people.has(key)) errors.push(`Same name and date of birth as row ${people.get(key)}`);
       else people.set(key, r.rowNumber);
+      const country = (v.homeCountry ?? "").trim() || UGANDA;
+      const home = country.toLowerCase() === UGANDA.toLowerCase()
+        ? matchUgandaHome(v).home
+        : normalizeHome({ homeCountry: country });
       return {
         ...r, errors,
         data: errors.length ? undefined : {
+          ...home,
           admissionNo, lastName: v.lastName, firstName: v.firstName, otherNames: v.otherNames || null, gender, dateOfBirth: dob, admissionDate,
           classId: cls!.id, streamId: stream!.id, residence, combinationId: combo?.id ?? null, previousSchool: v.previousSchool || null,
           unebIndexNo: v.unebIndexNo || null, linNumber: v.linNumber || null, schoolPayCode: v.schoolPayCode || null, medicalInfo: v.medicalInfo || null,

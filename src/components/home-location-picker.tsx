@@ -18,7 +18,7 @@ const lower = (s: string) => s.toLowerCase();
  * each list narrowed by the one before. "Not in the list" at any level lets the office type that level and the ones
  * below (e.g. a new district). Writes hidden inputs homeCountry … homeVillage and homeVillageId.
  */
-export function HomeLocationPicker({ value }: { value?: Partial<HomeLocation> | null }) {
+export function HomeLocationPicker({ value, className = "sm:col-span-3" }: { value?: Partial<HomeLocation> | null; className?: string }) {
   const v = value ?? {};
   const startCountry = v.homeCountry && !(COUNTRIES as readonly string[]).includes(v.homeCountry) ? "Other" : (v.homeCountry ?? UGANDA);
   const [country, setCountry] = React.useState<string>(startCountry);
@@ -78,7 +78,7 @@ export function HomeLocationPicker({ value }: { value?: Partial<HomeLocation> | 
 
   const savedCountry = country === "Other" ? otherCountry.trim() || "Other" : country;
   return (
-    <div className="space-y-3 sm:col-span-3">
+    <div className={`space-y-3 ${className}`}>
       <input type="hidden" name="homeCountry" value={savedCountry} />
       {LEVELS.map((l, i) => <input key={l.key} type="hidden" name={l.key} value={uganda ? names[i] : ""} />)}
       <input type="hidden" name="homeVillageId" value={uganda && villageId ? String(villageId) : ""} />

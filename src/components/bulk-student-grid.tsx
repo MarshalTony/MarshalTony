@@ -4,18 +4,26 @@ import { ActionForm, SubmitButton } from "./forms";
 import { Button } from "./ui/button";
 import type { ActionResult } from "@/server/action";
 import { resolveCombination } from "@/lib/combination-from-subjects";
+import { UGANDA } from "@/lib/home-location";
+import { useUgandaPlaces } from "./use-uganda-places";
 
 export type BulkRow = {
   id: string; admissionNo: string; lastName: string; firstName: string; otherNames: string;
   gender: "MALE" | "FEMALE"; dateOfBirth: string; streamId: string; residence: "DAY" | "BOARDING";
   linNumber: string; schoolPayCode: string; combinationId: string; houseId: string; electives: string[];
+  homeCountry: string; homeDistrict: string; homeCounty: string; homeSubCounty: string; homeParish: string; homeVillage: string;
 };
+const HOME_COLS = [
+  { key: "homeDistrict", head: "Home district", level: 1 }, { key: "homeSubCounty", head: "Sub-county", level: 2 },
+  { key: "homeParish", head: "Parish", level: 3 }, { key: "homeVillage", head: "Village (LC 1)", level: 4 },
+] as const;
 type Opt = { value: string; label: string };
 
 const same = (a: BulkRow, b: BulkRow) =>
   a.lastName === b.lastName && a.firstName === b.firstName && a.otherNames === b.otherNames && a.gender === b.gender && a.dateOfBirth === b.dateOfBirth &&
   a.streamId === b.streamId && a.residence === b.residence && a.linNumber === b.linNumber && a.schoolPayCode === b.schoolPayCode &&
-  a.combinationId === b.combinationId && a.houseId === b.houseId && [...a.electives].sort().join() === [...b.electives].sort().join();
+  a.combinationId === b.combinationId && a.houseId === b.houseId && a.homeDistrict === b.homeDistrict && a.homeCounty === b.homeCounty &&
+  a.homeSubCounty === b.homeSubCounty && a.homeParish === b.homeParish && a.homeVillage === b.homeVillage && [...a.electives].sort().join() === [...b.electives].sort().join();
 
 const cellInput = "h-7 rounded border border-slate-300 px-1.5 text-xs focus:border-brand-500 focus:outline-none";
 const cellSelect = "h-7 rounded border border-slate-300 bg-white px-1 text-xs";
@@ -41,6 +49,12 @@ export function BulkStudentGrid({
   const dirty = rows.filter((r) => !same(r, baseBy.get(r.id)!));
   const invalid = rows.filter((r) => !r.lastName.trim() || !r.firstName.trim());
   const set = (id: string, patch: Partial<BulkRow>) => setRows((rs) => rs.map((r) => (r.id === id ? { ...r, ...patch } : r)));
+  const places = useUgandaPlaces();
+  const { want } = places;
+  React.useEffect(() => { want(rows.map((r) => r.homeDistrict)); }, [rows, want]);
+  // A new district or sub-county: the county is worked out again on Save.
+  const setHome = (id: string, key: (typeof HOME_COLS)[number]["key"], v: string) =>
+    set(id, key === "homeDistrict" || key === "homeSubCounty" ? { [key]: v, homeCounty: "" } : { [key]: v });
   // S5–S6: the combination follows the ticked subjects (an existing one, or a new one the server adds on Save), and the stream its category.
   const subjectMeta = React.useMemo(() => electives.filter((e) => e.code && e.category).map((e) => ({ id: e.id, code: e.code!, name: e.name ?? e.title, category: e.category! })), [electives]);
   const comboList = React.useMemo(() => (combinations ?? []).map((c) => ({ id: c.value, code: c.label, subjectIds: c.subjectIds, category: c.category ?? null })), [combinations]);
@@ -139,6 +153,7 @@ export function BulkStudentGrid({
                   <button type="button" className="rounded px-1 font-semibold text-brand-700 hover:bg-brand-50" onClick={() => columnAll(e.id)}>{e.label}</button>
                 </th>
               ))}
+              {HOME_COLS.map((c) => <th key={c.key} className="p-1.5 text-left">{c.head}</th>)}
             </tr>
           </thead>
           <tbody>
@@ -196,11 +211,23 @@ export function BulkStudentGrid({
                       <input type="checkbox" aria-label={`${r.lastName} ${r.firstName} takes ${e.title}`} checked={r.electives.includes(e.id)} onChange={(ev) => toggleElective(r.id, e.id, ev.target.checked)} />
                     </td>
                   ))}
+                  {r.homeCountry && r.homeCountry !== UGANDA ? (
+                    <td colSpan={HOME_COLS.length} className="p-1.5 text-slate-500" title="Change the country on the student's Edit page">{r.homeCountry}</td>
+                  ) : HOME_COLS.map((c) => (
+                    <td key={c.key} className="p-1">
+                      <input
+                        aria-label={`${r.lastName} ${r.firstName} ${c.head}`}
+                        list={places.listFor(c.level, { district: r.homeDistrict, subCounty: r.homeSubCounty, parish: r.homeParish }) || undefined}
+                        className={`${cellInput} ${c.level === 4 ? "w-28" : "w-24"}`} value={r[c.key]} onChange={(e) => setHome(r.id, c.key, e.target.value)}
+                      />
+                    </td>
+                  ))}
                 </tr>
               );
             })}
           </tbody>
         </table>
+        {places.renderLists()}
       </div>
     </ActionForm>
   );
