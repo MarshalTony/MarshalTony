@@ -1,6 +1,7 @@
 // Always render on request: the school name/logo/colour come from the database and can change.
 export const dynamic = "force-dynamic";
 
+import { InstallAppButton } from "@/components/install-app-button";
 import { getSchool } from "@/server/school";
 import { SchoolLogo } from "@/components/logo";
 import { ThemeStyle } from "@/components/theme-style";
@@ -48,6 +49,7 @@ export default async function AuthLayout({ children }: { children: React.ReactNo
               <b>New student?</b> Apply for admission to S1 or S5 ({apps.entryYear}) →
             </a>
           )}
+          <InstallAppButton variant="link" />
           {support && <p className="mt-6 text-center text-sm text-slate-600">{support}</p>}
           {(postal || school.email) && (
             <p className="mt-3 text-center text-xs text-slate-500 lg:hidden">

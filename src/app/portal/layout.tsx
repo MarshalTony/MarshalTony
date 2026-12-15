@@ -1,3 +1,4 @@
+import { InstallAppButton } from "@/components/install-app-button";
 import Link from "next/link";
 import { LogOut, KeyRound } from "lucide-react";
 import { getCurrentUser } from "@/server/auth";
@@ -27,7 +28,7 @@ export default async function PortalLayout({ children }: { children: React.React
           <form action={logoutAction}><button className="rounded p-1.5 hover:bg-white/10" aria-label="Sign out"><LogOut className="h-5 w-5" /></button></form>
         </div>
       </header>
-      <main className="mx-auto max-w-5xl p-4 sm:p-6">{children}</main>
+      <main className="mx-auto max-w-5xl p-4 sm:p-6"><div className="mb-4 empty:hidden"><InstallAppButton appName="the school portal" /></div>{children}</main>
     </div>
   );
 }

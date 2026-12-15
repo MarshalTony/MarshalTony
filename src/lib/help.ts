@@ -10,6 +10,7 @@ export const HELP: [RegExp, HelpTopic][] = [
       "Teachers: “My mark sheets” shows how many marks you have entered for each class and subject; “My class” shows today's register and your report comments.",
       "Office and DOS: “Today's register” and “Examinations this term” show what is done and what is still missing.",
       "Use the menu on the left (☰ on a phone) for everything else.",
+      "On a phone: the blue card “Put the school system on your home screen” adds an icon to the phone (Android: tap Add; iPhone: Share → Add to Home Screen). The sign-in page has the same button.",
     ],
   }],
   [/^\/attendance/, {

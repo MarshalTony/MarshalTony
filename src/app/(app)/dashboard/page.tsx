@@ -16,6 +16,7 @@ import { fmtDateTime, ugx } from "@/lib/utils";
 import { kampalaTime, kampalaToday, weekdayOf } from "@/lib/register";
 import { audiencesOf, quickTasksFor } from "@/lib/quick-tasks";
 import { QuickTasks } from "@/components/quick-tasks";
+import { InstallAppButton } from "@/components/install-app-button";
 import type { CurrentUser } from "@/server/auth";
 import { absentees, registerForDate } from "@/server/register";
 
@@ -34,6 +35,7 @@ export default async function Dashboard() {
     <>
       <PageHeader title={`Welcome, ${user.fullName}`} description={term ? `${term.academicYear.name} · ${term.name} (${term.startDate.toISOString().slice(0, 10)} to ${term.endDate.toISOString().slice(0, 10)})` : "No current term set"} />
       <div className="space-y-6">
+        <InstallAppButton />
         <Tasks user={user} termId={term?.id} />
         {showTeacher && <TeacherSection staffId={user.staffId!} termId={term?.id} />}
         {can(user, "attendance.view") && <RegisterSection />}
