@@ -3,7 +3,8 @@ import { prisma } from "@/lib/db";
 import { getCurrentUser, can } from "@/server/auth";
 import { studentWhere, MISSING_OPTIONS } from "@/server/queries/students";
 import { renderClassList, LAYOUTS, COLUMNS, CONTACT_COLUMNS, type Column, type Layout } from "@/server/reports/class-list";
-import { pdfResponse } from "@/server/http";
+import { pdfResponse, xlsxResponse } from "@/server/http";
+import { renderClassListXlsx } from "@/server/reports/class-list-xlsx";
 import { audit } from "@/server/audit";
 import { studentName } from "@/lib/utils";
 
@@ -16,7 +17,7 @@ const LAYOUT_TITLE: Record<Layout, string> = {
 /**
  * Printable class lists from the Students filters (same query parameters as /students), plus:
  * layout, cols (nominal), blank (number of empty columns), labels (comma-separated headings),
- * title, sort (name | adm | stream), landscape (1).
+ * title, sort (name | adm | stream), landscape (1), format (pdf | xlsx — Excel for every layout except the photo register).
  */
 export async function GET(req: Request) {
   const user = await getCurrentUser();
@@ -33,7 +34,7 @@ export async function GET(req: Request) {
     sort === "adm" ? [{ admissionNo: "asc" }]
     : sort === "stream" ? [{ schoolClass: { order: "asc" } }, { stream: { name: "asc" } }, { lastName: "asc" }, { firstName: "asc" }]
     : [{ lastName: "asc" }, { firstName: "asc" }];
-  const limit = layout === "photos" || columns.includes("photo") ? 600 : 2500;
+  const limit = layout === "photos" || (columns.includes("photo") && params.format !== "xlsx") ? 600 : 2500;
   const where = studentWhere(params);
   const total = await prisma.student.count({ where });
   if (total > limit) return new Response(`Too many students (${total}) for one PDF — narrow the filters (maximum ${limit}).`, { status: 400 });
@@ -74,8 +75,7 @@ export async function GET(req: Request) {
   const title = (params.title?.trim().slice(0, 120) || `${LAYOUT_TITLE[layout]}: ${scope}`).toUpperCase();
   const subtitle = [params.title?.trim() ? scope : null, year ? `Academic year ${year.name}` : null].filter(Boolean).join(" · ");
 
-  const buf = await renderClassList(
-    students.map((x) => {
+  const rows = students.map((x) => {
       const g = (x as any).guardians?.[0]?.guardian as { fullName: string; phone: string; altPhone: string | null } | undefined;
       return {
         id: x.id, admissionNo: x.admissionNo, name: studentName(x), gender: x.gender, cls: `${x.schoolClass.code} ${x.stream.name}`, residence: x.residence,
@@ -83,9 +83,14 @@ export async function GET(req: Request) {
         parent: g?.fullName ?? "", phone: g ? [g.phone, g.altPhone].filter(Boolean).join(" / ") : "",
         subjects: ((x as any).subjects ?? []).map((ss: any) => ss.subject.shortName || ss.subject.code).sort().join(", "),
       };
-    }),
-    { layout, title, subtitle, columns, blank, blankLabels, landscape: params.landscape === "1" || layout === "attendance", generatedBy: user.fullName },
-  );
-  await audit(user.id, "PRINT_CLASS_LIST", "Student", null, { layout, count: students.length, contacts: needContacts, filters: Object.fromEntries(Object.entries(params).filter(([k]) => !["layout", "cols", "blank", "labels", "title", "sort", "landscape"].includes(k))) });
-  return pdfResponse(buf, `${layout}-list.pdf`);
+  });
+  const opts = { layout, title, subtitle, columns, blank, blankLabels, landscape: params.landscape === "1" || layout === "attendance", generatedBy: user.fullName };
+  const excel = params.format === "xlsx" && layout !== "photos";
+  await audit(user.id, "PRINT_CLASS_LIST", "Student", null, { layout, format: excel ? "xlsx" : "pdf", count: students.length, contacts: needContacts, filters: Object.fromEntries(Object.entries(params).filter(([k]) => !["layout", "cols", "blank", "labels", "title", "sort", "landscape", "format"].includes(k))) });
+  if (excel) {
+    const school = await prisma.schoolSetting.findUnique({ where: { id: 1 }, select: { name: true } });
+    const file = `${(params.title?.trim() || `${layout} list ${scope}`).replace(/[^A-Za-z0-9 _-]+/g, " ").replace(/\s+/g, " ").trim().slice(0, 80)}.xlsx`;
+    return xlsxResponse(await renderClassListXlsx(rows, opts, school?.name ?? "School"), file);
+  }
+  return pdfResponse(await renderClassList(rows, opts), `${layout}-list.pdf`);
 }

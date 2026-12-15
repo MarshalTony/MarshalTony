@@ -1,7 +1,7 @@
 "use client";
 import * as React from "react";
 import { useSearchParams } from "next/navigation";
-import { Printer } from "lucide-react";
+import { FileSpreadsheet, Printer } from "lucide-react";
 import { Dialog } from "./ui/dialog";
 import { Button } from "./ui/button";
 import { Input, Label, Select } from "./ui/input";
@@ -21,10 +21,41 @@ const COLS = [
 ] as const;
 const DEFAULT_COLS = ["adm", "name", "sex", "class", "residence"];
 
-/** "Print list" on Students: builds a PDF of exactly the filtered list, in one of the layouts. */
-export function PrintListDialog({ total, canContacts, canIdCards = false }: { total: number; canContacts: boolean; canIdCards?: boolean }) {
+type ClassOpt = { id: string; code: string; name: string; streams: { id: string; name: string }[] };
+
+/**
+ * "Print list" on Students: a PDF (or Excel file) of the filtered list, in one of the layouts. The class, stream and sex
+ * can be chosen here too (they start from the page's filters); the count follows the choices.
+ */
+export function PrintListDialog({ total, canContacts, canIdCards = false, classes = [] }: { total: number; canContacts: boolean; canIdCards?: boolean; classes?: ClassOpt[] }) {
   const params = useSearchParams();
   const [open, setOpen] = React.useState(false);
+  const [classId, setClassId] = React.useState(params.get("classId") ?? "");
+  const [streamId, setStreamId] = React.useState(params.get("streamId") ?? "");
+  const [gender, setGender] = React.useState(params.get("gender") ?? "");
+  const [format, setFormat] = React.useState<"pdf" | "xlsx">("pdf");
+  const [count, setCount] = React.useState<{ total: number; boys: number; girls: number } | null>(null);
+  // Start from the page's filters each time the window opens.
+  React.useEffect(() => {
+    if (!open) return;
+    setClassId(params.get("classId") ?? ""); setStreamId(params.get("streamId") ?? ""); setGender(params.get("gender") ?? "");
+  }, [open, params]);
+  const streams = classes.find((c) => c.id === classId)?.streams ?? [];
+  const who = React.useMemo(() => {
+    const q = new URLSearchParams(params.toString());
+    q.delete("page"); q.delete("sort"); q.delete("dir");
+    for (const [k, v] of [["classId", classId], ["streamId", streamId], ["gender", gender]] as const) { if (v) q.set(k, v); else q.delete(k); }
+    return q;
+  }, [params, classId, streamId, gender]);
+  React.useEffect(() => {
+    if (!open) return;
+    const ctl = new AbortController();
+    const t = setTimeout(() => {
+      fetch(`/api/students/count?${who.toString()}`, { signal: ctl.signal }).then((r) => (r.ok ? r.json() : null)).then((j) => setCount(j)).catch(() => {});
+    }, 150);
+    return () => { clearTimeout(t); ctl.abort(); };
+  }, [open, who]);
+  const n = count?.total ?? total;
   const [layout, setLayout] = React.useState<string>("nominal");
   const [cols, setCols] = React.useState<string[]>(DEFAULT_COLS);
   const [blank, setBlank] = React.useState("");
@@ -35,9 +66,10 @@ export function PrintListDialog({ total, canContacts, canIdCards = false }: { to
   const [sides, setSides] = React.useState("both");
   const [cardLayout, setCardLayout] = React.useState("card");
 
+  const excelOk = layout !== "photos" && layout !== "idcards";
+  const asExcel = format === "xlsx" && excelOk;
   const href = React.useMemo(() => {
-    const q = new URLSearchParams(params.toString());
-    q.delete("page"); q.delete("sort"); q.delete("dir");
+    const q = new URLSearchParams(who.toString());
     if (layout === "idcards") {
       ["layout", "cols", "blank", "labels", "title", "landscape"].forEach((k) => q.delete(k));
       q.set("sides", sides);
@@ -51,8 +83,9 @@ export function PrintListDialog({ total, canContacts, canIdCards = false }: { to
     if (title.trim()) q.set("title", title.trim());
     q.set("sort", sort);
     if (landscape) q.set("landscape", "1");
+    if (asExcel) q.set("format", "xlsx");
     return `/api/pdf/class-list?${q.toString()}`;
-  }, [params, layout, cols, blank, labels, title, sort, landscape, sides, cardLayout]);
+  }, [who, layout, cols, blank, labels, title, sort, landscape, sides, cardLayout, asExcel]);
 
   const needsContacts = layout === "contacts" || (layout === "nominal" && cols.some((c) => c === "parent" || c === "phone"));
   const toggle = (c: string) => setCols((cs) => (cs.includes(c) ? cs.filter((x) => x !== c) : COLS.map(([k]) => k).filter((k) => k === c || cs.includes(k))));
@@ -63,10 +96,39 @@ export function PrintListDialog({ total, canContacts, canIdCards = false }: { to
       onOpenChange={setOpen}
       wide
       title="Print list"
-      description={`A PDF of the ${total.toLocaleString()} student${total === 1 ? "" : "s"} in the current list (change the filters first to narrow it).`}
-      trigger={<Button variant="outline" disabled={total === 0}><Printer />Print list</Button>}
+      description="Choose which students and how the list should look, then open it as a PDF or download it for Excel."
+      trigger={<Button variant="outline"><Printer />Print list</Button>}
     >
       <div className="space-y-4">
+        <fieldset className="rounded-md border border-slate-200 bg-slate-50 p-3">
+          <legend className="px-1 text-sm font-medium">Which students</legend>
+          <div className="grid gap-3 sm:grid-cols-3">
+            <div className="space-y-1">
+              <Label htmlFor="pl-class">Class</Label>
+              <Select id="pl-class" value={classId} onChange={(e) => { setClassId(e.target.value); setStreamId(""); }} className="w-full">
+                <option value="">All classes</option>
+                {classes.map((c) => <option key={c.id} value={c.id}>{c.name}</option>)}
+              </Select>
+            </div>
+            <div className="space-y-1">
+              <Label htmlFor="pl-stream">Stream</Label>
+              <Select id="pl-stream" value={streamId} onChange={(e) => setStreamId(e.target.value)} disabled={!classId} className="w-full">
+                <option value="">{classId ? "All streams" : "Choose a class first"}</option>
+                {streams.map((st) => <option key={st.id} value={st.id}>{st.name}</option>)}
+              </Select>
+            </div>
+            <div className="space-y-1">
+              <Label htmlFor="pl-sex">Sex</Label>
+              <Select id="pl-sex" value={gender} onChange={(e) => setGender(e.target.value)} className="w-full">
+                <option value="">Boys and girls</option><option value="MALE">Boys only</option><option value="FEMALE">Girls only</option>
+              </Select>
+            </div>
+          </div>
+          <p className="mt-2 text-sm text-slate-700" aria-live="polite">
+            <b>{n.toLocaleString()}</b> student{n === 1 ? "" : "s"}{count ? ` — ${count.boys.toLocaleString()} boys, ${count.girls.toLocaleString()} girls` : ""}
+            {[...params.keys()].some((k) => !["classId", "streamId", "gender", "page", "sort", "dir"].includes(k)) ? <span className="text-xs text-slate-500"> · other filters on the Students page (search, status…) also apply</span> : null}
+          </p>
+        </fieldset>
         <fieldset className="grid gap-2 sm:grid-cols-2">
           <legend className="mb-1 text-sm font-medium">Layout</legend>
           {LAYOUTS.filter((l) => l.value !== "idcards" || canIdCards).map((l) => (
@@ -141,10 +203,25 @@ export function PrintListDialog({ total, canContacts, canIdCards = false }: { to
         {needsContacts && !canContacts && (
           <p className="rounded border border-amber-200 bg-amber-50 p-2 text-xs text-amber-900">Parents&apos; phone numbers can only be printed by the office, or by a class teacher for their own stream (choose your stream in the filters first).</p>
         )}
-        <div className="flex justify-end gap-2">
-          <Button type="button" variant="outline" onClick={() => setOpen(false)}>Cancel</Button>
-          <Button asChild><a href={href} target="_blank" rel="noopener" onClick={() => setOpen(false)}><Printer />Open PDF</a></Button>
+        <div className="sticky -bottom-5 -mx-5 -mb-5 flex flex-wrap items-center justify-between gap-3 border-t border-slate-200 bg-white px-5 py-3">
+          <div role="radiogroup" aria-label="File type" className="flex gap-1 rounded-md border border-slate-200 p-1 text-sm">
+            {([["pdf", "PDF (to print)"], ["xlsx", "Excel (.xlsx)"]] as const).map(([v, l]) => (
+              <label key={v} className={`cursor-pointer rounded px-3 py-1.5 ${format === v && (v === "pdf" || excelOk) ? "bg-brand-600 text-white" : "text-slate-700"} ${v === "xlsx" && !excelOk ? "cursor-not-allowed opacity-40" : ""}`}>
+                <input type="radio" name="pl-format" value={v} checked={format === v} disabled={v === "xlsx" && !excelOk} onChange={() => setFormat(v)} className="sr-only" />{l}
+              </label>
+            ))}
+          </div>
+          <div className="flex gap-2">
+            <Button type="button" variant="outline" onClick={() => setOpen(false)}>Cancel</Button>
+            <Button asChild disabled={n === 0}>
+              {asExcel
+                ? <a href={href} download onClick={() => setOpen(false)}><FileSpreadsheet />Download Excel</a>
+                : <a href={href} target="_blank" rel="noopener" onClick={() => setOpen(false)}><Printer />Open PDF</a>}
+            </Button>
+          </div>
         </div>
+        {asExcel && layout === "nominal" && cols.includes("photo") && <p className="text-xs text-slate-500">Photos are left out of the Excel file — choose PDF to print them.</p>}
+        {format === "xlsx" && !excelOk && <p className="text-xs text-slate-500">The photo register and ID cards are pictures, so they come as a PDF only.</p>}
       </div>
     </Dialog>
   );
