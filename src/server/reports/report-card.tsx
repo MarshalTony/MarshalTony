@@ -1,7 +1,7 @@
 import "server-only";
 import React from "react";
 import { prisma } from "@/lib/db";
-import { Document, Page, Text, View, Image, Footer, Letterhead, loadBranding, loadHeadSignature, renderPdf, s, C } from "./pdf-kit";
+import { Document, Page, Text, View, Image, Footer, Letterhead, loadBranding, brandingForManyPages, loadHeadSignature, renderPdf, s, C } from "./pdf-kit";
 import { photoBuffers } from "./photos";
 import { issueTokens, qrPng, recordIssues } from "./verify";
 import { QrBlock } from "./qr-block";
@@ -13,7 +13,7 @@ import { fmtDate, ordinal, studentName } from "@/lib/utils";
 
 export async function renderReportCards(examId: string, studentIds: string[], generatedBy: string) {
   const exam = await prisma.exam.findUniqueOrThrow({ where: { id: examId }, include: { examType: true, term: { include: { academicYear: true } } } });
-  const [b, school] = await Promise.all([loadBranding(), prisma.schoolSetting.findUnique({ where: { id: 1 } })]);
+  const [b, school] = await Promise.all([loadBranding().then((x) => brandingForManyPages(x)), prisma.schoolSetting.findUnique({ where: { id: 1 } })]);
   const tpl = { showPhoto: true, showSubjectPositions: true, showStreamPosition: true, showClassPosition: true, showAttendance: true, showGradingKey: true, classTeacherLabel: "Class Teacher", dosLabel: "Director of Studies", headLabel: "Headteacher", ...((school?.reportTemplate as object) ?? {}) } as Record<string, any>;
   const results = await prisma.examResult.findMany({
     where: { examId, studentId: { in: studentIds } },

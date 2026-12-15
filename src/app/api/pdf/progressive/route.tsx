@@ -1,12 +1,12 @@
 import { getCurrentUser, can } from "@/server/auth";
 import { renderProgressive } from "@/server/reports/progressive";
-import { pdfResponse } from "@/server/http";
+import { pdfResponse, friendlyErrors } from "@/server/http";
 import { audit } from "@/server/audit";
 
 export const maxDuration = 60;
 
 /** Progressive term report (all exams of the term side by side). ?termId & (classId | streamId | studentId). Staff who print report cards. */
-export async function GET(req: Request) {
+async function handle(req: Request) {
   const user = await getCurrentUser();
   if (!user || !can(user, "reportcards.generate")) return new Response("Forbidden", { status: 403 });
   const p = Object.fromEntries(new URL(req.url).searchParams);
@@ -16,3 +16,6 @@ export async function GET(req: Request) {
   await audit(user.id, "PRINT_PROGRESSIVE_REPORT", "Term", p.termId, { count: r.count, classId: p.classId ?? null, streamId: p.streamId ?? null, studentId: p.studentId ?? null });
   return pdfResponse(r.pdf, "progressive-report.pdf");
 }
+
+/** A failure (e.g. no grading scale) shows a readable page instead of a broken download. */
+export const GET = friendlyErrors(handle);

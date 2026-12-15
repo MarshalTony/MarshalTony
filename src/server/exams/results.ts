@@ -147,7 +147,7 @@ export async function generateResults(examId: string, opts: { includeUnapproved?
   for (const ec of exam.classes) {
     const level = ec.schoolClass.level;
     const [scales, rule] = await Promise.all([loadScales(level), loadRule(level)]);
-    if (!scales.length) throw new UserError(`No default grading scale is set for ${level === "O_LEVEL" ? "O-Level" : "A-Level"}.`);
+    if (!scales.length) throw new UserError(`No default grading scale is set for ${level === "O_LEVEL" ? "S1–S4 (O-Level)" : "S5–S6 (A-Level)"}, so the results of this exam cannot be made. Open Settings → Grading, edit the scale ${level === "O_LEVEL" ? "S1–S4" : "S5–S6"} should use and tick Default.`);
     const subs = exam.subjects.filter((s) => s.classId === ec.classId);
     // A-Level, UNEB paper method (default): each subject's grade and points come from its paper grades (D1–F9 → A–F),
     // as on the report card. Percentage method: the engine grades the subject % on the Principal / Subsidiary scales.

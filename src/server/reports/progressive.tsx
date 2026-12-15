@@ -4,7 +4,7 @@ import { cardDate } from "@/lib/card-date";
 import React from "react";
 import { Svg, Line, Polyline, Circle } from "@react-pdf/renderer";
 import { prisma } from "@/lib/db";
-import { Document, Page, Text, View, Image, Letterhead, loadBranding, loadHeadSignature, renderPdf, C } from "./pdf-kit";
+import { Document, Page, Text, View, Image, Letterhead, loadBranding, brandingForManyPages, loadHeadSignature, renderPdf, C } from "./pdf-kit";
 import { photoBuffers } from "./photos";
 import { ensureFreshResults } from "../exams/approval";
 import { DEFAULT_PAPER_BANDS } from "@/lib/uace";
@@ -39,7 +39,7 @@ export async function renderProgressive(t: Target): Promise<{ pdf: Buffer; count
   const exams = await prisma.exam.findMany({ where: { termId: term.id, isComposite: false }, include: { examType: true, classes: { select: { classId: true } } }, orderBy: [{ examType: { order: "asc" } }, { createdAt: "asc" }] });
   const classIds = [...new Set(targets.map((e) => e.classId))];
   const [b, school, headSig, photos, oScale, pScale] = await Promise.all([
-    loadBranding(), getSchool(), loadHeadSignature(), photoBuffers(targets.map((e) => e.student.photoFileId), { maxPx: 300 }),
+    loadBranding().then((x) => brandingForManyPages(x)), getSchool(), loadHeadSignature(), photoBuffers(targets.map((e) => e.student.photoFileId), { maxPx: 300 }),
     prisma.gradingScale.findFirst({ where: { level: "O_LEVEL", appliesTo: "ALL", isDefault: true }, include: { bands: true } }),
     prisma.gradingScale.findFirst({ where: { level: "A_LEVEL", appliesTo: "PAPER", isDefault: true }, include: { bands: true } }),
   ]);

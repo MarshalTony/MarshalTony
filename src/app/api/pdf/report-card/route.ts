@@ -1,7 +1,7 @@
 import { prisma } from "@/lib/db";
 import { getCurrentUser, can } from "@/server/auth";
 import { renderReportCards } from "@/server/reports/report-card";
-import { pdfResponse } from "@/server/http";
+import { pdfResponse, friendlyErrors } from "@/server/http";
 import { audit } from "@/server/audit";
 import { ensureFreshResults } from "@/server/exams/approval";
 
@@ -13,7 +13,7 @@ export const maxDuration = 60;
  * GET ?examId&classId    — bulk for a class (staff only)
  * Parents may open their linked children's cards and students their own, only once the exam is PUBLISHED.
  */
-export async function GET(req: Request) {
+async function handle(req: Request) {
   const user = await getCurrentUser();
   if (!user) return new Response("Unauthorized", { status: 401 });
   const url = new URL(req.url);
@@ -49,3 +49,6 @@ export async function GET(req: Request) {
   await audit(user.id, "REPORT_CARDS", "Exam", examId, { count, studentId, streamId, classId });
   return pdfResponse(buffer, `report-cards-${count}.pdf`);
 }
+
+/** A failure (e.g. no grading scale) shows a readable page instead of a broken download. */
+export const GET = friendlyErrors(handle);

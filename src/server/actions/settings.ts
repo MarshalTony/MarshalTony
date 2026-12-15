@@ -9,6 +9,9 @@ import { generateTempPassword, hashPassword, passwordProblem } from "../password
 import { bandsField, divisionsField, idleMinutesField, optCombinationCategory } from "../schemas";
 import { idleLabel } from "@/lib/idle";
 
+/** Scales the reports cannot work without (level:appliesTo → who would be left without one). */
+const REQUIRED_SCALES: Record<string, string> = { "O_LEVEL:ALL": "S1–S4", "O_LEVEL:ACTIVITY": "S1–S4 activities of integration", "A_LEVEL:PAPER": "S5–S6 paper grades" };
+
 // ---------------- School profile ----------------
 export const saveSchoolProfile = action(
   {
@@ -352,6 +355,17 @@ export const saveGradingScale = action(
     if (data.appliesTo !== "ACTIVITY" && sorted[0].minScore !== 0) throw new UserError("The lowest band must start at 0.");
     if (data.appliesTo === "ACTIVITY" && sorted[sorted.length - 1].maxScore > 3) throw new UserError("Activity scores are out of 3.");
     for (let i = 1; i < sorted.length; i++) if (sorted[i].minScore <= sorted[i - 1].minScore) throw new UserError("Bands must have different minimum scores.");
+    // Never leave S1–S4 or S5–S6 without the scale they need (bug 2026-12-16: the O-Level A–E scale was moved to
+    // A-Level and every S1–S4 report card stopped printing).
+    if (id) {
+      const before = await prisma.gradingScale.findUniqueOrThrow({ where: { id } });
+      const kind = `${before.level}:${before.appliesTo}`;
+      const stillThere = before.isDefault && (data.level !== before.level || data.appliesTo !== before.appliesTo || !data.isDefault);
+      if (stillThere && REQUIRED_SCALES[kind]) {
+        const other = await prisma.gradingScale.count({ where: { level: before.level, appliesTo: before.appliesTo, isDefault: true, id: { not: id } } });
+        if (!other) throw new UserError(`${REQUIRED_SCALES[kind]} would be left without a grading scale. Keep its level, "applies to" and Default as they are${before.level === "O_LEVEL" && before.appliesTo === "ALL" ? " — to grade S5–S6 with these grades too, press “Copy for S5–S6” on this scale" : ", or first make another scale of this kind the Default"}.`);
+      }
+    }
     await prisma.$transaction(async (tx) => {
       if (data.isDefault) await tx.gradingScale.updateMany({ where: { level: data.level, appliesTo: data.appliesTo }, data: { isDefault: false } });
       const scale = id ? await tx.gradingScale.update({ where: { id }, data }) : await tx.gradingScale.create({ data });
@@ -362,6 +376,32 @@ export const saveGradingScale = action(
     // Results of this level are made again the next time cards, score sheets or results are printed.
     await prisma.exam.updateMany({ where: { classes: { some: { schoolClass: { level: data.level } } } }, data: { resultsGeneratedAt: null } });
     return { ok: true, message: "Grading scale saved. Report cards and results printed from now on use it." };
+  },
+);
+
+/**
+ * Settings → Grading → "Copy for S5–S6" on an O-Level scale: the same bands as a new default A-Level Principal scale
+ * (used when S5–S6 is graded by percentage). The O-Level scale is untouched.
+ */
+export const copyScaleForALevel = action(
+  { permission: "exams.manage", revalidate: "/settings/grading", schema: z.object({ id: zs.id() }) },
+  async ({ id }, user) => {
+    const src = await prisma.gradingScale.findUniqueOrThrow({ where: { id }, include: { bands: true } });
+    let name = `${src.name} — S5–S6`.slice(0, 80);
+    for (let n = 2; await prisma.gradingScale.findUnique({ where: { name } }); n++) name = `${src.name} — S5–S6 (${n})`.slice(0, 80);
+    const copy = await prisma.$transaction(async (tx) => {
+      await tx.gradingScale.updateMany({ where: { level: "A_LEVEL", appliesTo: "PRINCIPAL" }, data: { isDefault: false } });
+      const c = await tx.gradingScale.create({
+        data: {
+          name, level: "A_LEVEL", appliesTo: "PRINCIPAL", isDefault: true,
+          bands: { create: src.bands.map((b) => ({ grade: b.grade, minScore: b.minScore, maxScore: b.maxScore, points: b.points, remark: b.remark, description: b.description })) },
+        },
+      });
+      await tx.exam.updateMany({ where: { classes: { some: { schoolClass: { level: "A_LEVEL" } } } }, data: { resultsGeneratedAt: null } });
+      await audit(user.id, "CREATE", "GradingScale", c.id, { copiedFrom: src.name, name, level: "A_LEVEL", appliesTo: "PRINCIPAL" }, tx);
+      return c;
+    });
+    return { ok: true, message: `Added “${copy.name}” as the S5–S6 principal-subject scale. It is used when S5–S6 is graded by Percentage scale (choice at the top).` };
   },
 );
 

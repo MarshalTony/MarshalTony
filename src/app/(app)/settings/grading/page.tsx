@@ -1,6 +1,6 @@
 import { prisma } from "@/lib/db";
 import { requirePage } from "@/server/auth";
-import { saveALevelGrading, saveGradingScale, saveResultRule } from "@/server/actions/settings";
+import { copyScaleForALevel, saveALevelGrading, saveGradingScale, saveResultRule } from "@/server/actions/settings";
 import { aLevelGradingOf, type ALevelGrading } from "@/lib/uace";
 import { ActionForm, CheckboxField, FormDialog, Grid, SelectField, TextAreaField, TextField } from "@/components/forms";
 import { Badge, Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
@@ -49,10 +49,18 @@ export default async function GradingSettings() {
           <Card key={s.id}>
             <CardHeader>
               <CardTitle>{s.name} {s.isDefault && <Badge color="green">Default</Badge>}</CardTitle>
+              <div className="flex gap-2">
+              {s.level === "O_LEVEL" && s.appliesTo === "ALL" && (
+                <FormDialog trigger="Copy for S5–S6" title={`Use “${s.name}” for S5–S6 too`} action={copyScaleForALevel} triggerVariant="outline" triggerSize="sm" submitLabel="Make the copy">
+                  <input type="hidden" name="id" value={s.id} />
+                  <p className="text-sm text-slate-600">A copy of these grades becomes the <b>S5–S6 principal-subject scale</b> (General Paper, Sub-Maths and Sub-ICT keep the subsidiary scale). S1–S4 keep this scale. The copy is used when <b>How S5–S6 subjects are graded</b> is set to <b>Percentage scale</b>.</p>
+                </FormDialog>
+              )}
               <FormDialog trigger="Edit" title={`Edit ${s.name}`} action={saveGradingScale} wide triggerVariant="outline" triggerSize="sm">
                 <input type="hidden" name="id" value={s.id} />
                 <ScaleFields s={s} />
               </FormDialog>
+              </div>
             </CardHeader>
             <CardContent>
               <p className="mb-2 text-xs text-slate-500">{s.level === "O_LEVEL" ? "O-Level" : "A-Level"} · {appliesOpts.find((a) => a.value === s.appliesTo)?.label}</p>
@@ -134,8 +142,15 @@ function scaleUse(s: { level: string; appliesTo: string; isDefault: boolean }, m
   if (s.appliesTo === "PAPER") return method === "PAPERS"
     ? { used: true, text: "S5–S6 paper grades D1–F9, which decide the subject grade (UNEB paper method)." }
     : { used: false, text: "S5–S6 is graded by percentage (choice above)." };
-  if (s.appliesTo === "PRINCIPAL" || s.appliesTo === "SUBSIDIARY" || s.appliesTo === "ALL") return method === "PERCENT"
-    ? { used: true, text: `S5–S6 ${s.appliesTo === "SUBSIDIARY" ? "subsidiary" : s.appliesTo === "PRINCIPAL" ? "principal" : ""} subject grades and points (percentage scale).`.replace("  ", " ") }
-    : { used: false, text: "S5–S6 grades come from the paper grades (UNEB paper method, choice above)." };
+  if (s.appliesTo === "PRINCIPAL" || s.appliesTo === "SUBSIDIARY" || s.appliesTo === "ALL") {
+    if (method !== "PERCENT") return { used: false, text: "S5–S6 grades come from the paper grades (UNEB paper method, choice above)." };
+    if (s.appliesTo !== "ALL") return { used: true, text: `S5–S6 ${s.appliesTo === "SUBSIDIARY" ? "subsidiary (General Paper, Sub-Maths, Sub-ICT)" : "principal"} subject grades and points (percentage scale).` };
+    // An "All subjects" A-Level scale fills in for whichever group has no default scale of its own.
+    const has = (k: string) => all.some((x) => x.isDefault && x.level === "A_LEVEL" && x.appliesTo === k);
+    const groups = [!has("PRINCIPAL") && "principal", !has("SUBSIDIARY") && "subsidiary"].filter(Boolean);
+    return groups.length
+      ? { used: true, text: `S5–S6 ${groups.join(" and ")} subject grades and points (percentage scale).` }
+      : { used: false, text: "the S5–S6 Principal and Subsidiary scales are used instead." };
+  }
   return { used: false, text: "not used for report cards." };
 }

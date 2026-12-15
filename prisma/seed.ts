@@ -246,6 +246,15 @@ async function main() {
     console.log("O-Level grading scale updated to the school's report-card bands.");
   }
 
+  // Gap: S1–S4 must always have a default scale (bug 2026-12-16: the O-Level A–E scale was moved to A-Level in
+  // Settings → Grading, and every exam with S1–S4 classes stopped printing). Add a fresh one; the moved scale is left as set.
+  if (!(await prisma.gradingScale.findFirst({ where: { level: "O_LEVEL", appliesTo: "ALL", isDefault: true } }))) {
+    let name = "O-Level Competency-Based (A–E)";
+    for (let n = 2; await prisma.gradingScale.findUnique({ where: { name } }); n++) name = n === 2 ? "O-Level Competency-Based (A–E) for S1–S4" : `O-Level Competency-Based (A–E) for S1–S4 (${n - 1})`;
+    await prisma.gradingScale.create({ data: { name, level: "O_LEVEL", appliesTo: "ALL", isDefault: true, bands: { create: [...O_LEVEL_BANDS] } } });
+    console.log(`S1–S4 had no default grading scale — added "${name}".`);
+  }
+
   // Report header details from the school's report card — filled only where still empty.
   const sch = await prisma.schoolSetting.findUniqueOrThrow({ where: { id: 1 } });
   const fill: Record<string, string> = {};

@@ -25,6 +25,23 @@ export const s = StyleSheet.create({
 
 export type Branding = { name: string; motto: string | null; contacts: string; logo: Buffer | null; footer: string | null };
 
+/**
+ * For documents with the crest on every page (report cards, progressive report): PDFKit embeds an image again each
+ * time it is drawn, so a 512 px PNG crest twice per page made a 75-learner stream ~30 MB — over Vercel's ~4.5 MB
+ * response limit (found 2026-12-16). A small JPEG on white keeps each copy ~10–20 KB. Not for ID cards: there the
+ * crest sits on the coloured band and needs its transparent background.
+ */
+export async function brandingForManyPages(b: Branding, maxPx = 300): Promise<Branding> {
+  if (!b.logo) return b;
+  try {
+    const sharp = (await import("sharp")).default;
+    const logo = await sharp(b.logo).flatten({ background: "#ffffff" }).resize(maxPx, maxPx, { fit: "inside", withoutEnlargement: true }).jpeg({ quality: 82 }).toBuffer();
+    return { ...b, logo };
+  } catch {
+    return b;
+  }
+}
+
 export async function loadBranding(): Promise<Branding> {
   const sch = await prisma.schoolSetting.findUnique({ where: { id: 1 } });
   let logo: Buffer | null = null;

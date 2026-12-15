@@ -3,10 +3,10 @@ import { getCurrentUser, can } from "@/server/auth";
 import { audit } from "@/server/audit";
 import { loadScoreSheet, renderScoreSheetPdf } from "@/server/reports/scoresheet";
 import { tableReport } from "@/server/reports/table";
-import { pdfResponse } from "@/server/http";
+import { pdfResponse, friendlyErrors } from "@/server/http";
 
 /** Score sheet: ?examId=…&classId=…[&streamId=…][&sort=name]&format=pdf|xlsx */
-export async function GET(req: Request) {
+async function handle(req: Request) {
   const user = await getCurrentUser();
   if (!user || !can(user, "results.view")) return new Response("Forbidden", { status: 403 });
   const url = new URL(req.url);
@@ -51,3 +51,6 @@ export async function GET(req: Request) {
     rows,
   }, format, user);
 }
+
+/** A failure (e.g. no grading scale) shows a readable page instead of a broken download. */
+export const GET = friendlyErrors(handle);
