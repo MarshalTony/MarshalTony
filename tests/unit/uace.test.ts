@@ -85,3 +85,31 @@ describe("combining paper marks", () => {
     expect(o.points).toBe(0);
   });
 });
+
+describe("S5–S6 percentage method (Settings → Grading)", async () => {
+  const { gradeSubjectByPercent, aLevelGradingOf } = await import("@/lib/uace");
+  const principal = [
+    { grade: "A", minScore: 90, maxScore: 100, points: 5, remark: "Exceptional" },
+    { grade: "B", minScore: 80, maxScore: 89.99, points: 4, remark: "Outstanding" },
+    { grade: "C", minScore: 60, maxScore: 79.99, points: 3, remark: "Satisfactory" },
+    { grade: "D", minScore: 50, maxScore: 59.99, points: 2, remark: "Basic" },
+    { grade: "E", minScore: 0, maxScore: 49.99, points: 1, remark: "Elementary" },
+  ];
+  const subsidiary = [{ grade: "O", minScore: 50, maxScore: 100, points: 1, remark: "Pass" }, { grade: "F", minScore: 0, maxScore: 49.99, points: 0, remark: "Fail" }];
+  it("grades the mean of the papers on the principal scale", () => {
+    const g = gradeSubjectByPercent("PRINCIPAL", [92, 70], { principal, subsidiary })!;
+    expect(g.percentage).toBe(81);
+    expect(g).toMatchObject({ grade: "B", points: 4, remark: "Outstanding" });
+    expect(g.papers.map((p) => p.band?.grade)).toEqual(["D1", "D2"]); // paper bands still worked out
+  });
+  it("a missing paper counts 0 once another has a mark; subsidiaries use their own scale", () => {
+    expect(gradeSubjectByPercent("PRINCIPAL", [90, null], { principal, subsidiary })).toMatchObject({ percentage: 45, grade: "E" });
+    expect(gradeSubjectByPercent("SUBSIDIARY", [55], { principal, subsidiary })).toMatchObject({ grade: "O", points: 1 });
+    expect(gradeSubjectByPercent("PRINCIPAL", [null, null], { principal, subsidiary })).toBeNull();
+  });
+  it("the paper method stays the default", () => {
+    expect(aLevelGradingOf(null)).toBe("PAPERS");
+    expect(aLevelGradingOf({ aLevelGrading: "PERCENT" })).toBe("PERCENT");
+    expect(aLevelGradingOf({ aLevelGrading: "x" })).toBe("PAPERS");
+  });
+});

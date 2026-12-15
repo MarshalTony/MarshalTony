@@ -39,7 +39,10 @@ export const saveReportTemplate = action(
     }),
   },
   async (input, user) => {
-    await prisma.schoolSetting.update({ where: { id: 1 }, data: { reportTemplate: input } });
+    // Keep settings stored in the same JSON by other pages (e.g. aLevelGrading from Settings → Grading).
+    const before = (await prisma.schoolSetting.findUnique({ where: { id: 1 }, select: { reportTemplate: true } }))?.reportTemplate;
+    const kept = before && typeof before === "object" && !Array.isArray(before) ? before : {};
+    await prisma.schoolSetting.update({ where: { id: 1 }, data: { reportTemplate: { ...kept, ...input } } });
     await audit(user.id, "UPDATE", "ReportTemplate", "1", input);
     return { ok: true, message: "Report card template saved." };
   },
@@ -356,7 +359,25 @@ export const saveGradingScale = action(
       await tx.gradeBand.createMany({ data: bands.map((b) => ({ ...b, scaleId: scale.id })) });
     });
     await audit(user.id, id ? "UPDATE" : "CREATE", "GradingScale", id ?? null, { ...data, bands });
-    return { ok: true, message: "Grading scale saved. Regenerate exam results to apply it." };
+    // Results of this level are made again the next time cards, score sheets or results are printed.
+    await prisma.exam.updateMany({ where: { classes: { some: { schoolClass: { level: data.level } } } }, data: { resultsGeneratedAt: null } });
+    return { ok: true, message: "Grading scale saved. Report cards and results printed from now on use it." };
+  },
+);
+
+/** Settings → Grading: S5–S6 graded by the UNEB paper method or by the subject percentage on the Principal / Subsidiary scales. */
+export const saveALevelGrading = action(
+  { permission: "exams.manage", revalidate: "/settings/grading", schema: z.object({ aLevelGrading: z.enum(["PAPERS", "PERCENT"]) }) },
+  async ({ aLevelGrading }, user) => {
+    const before = (await prisma.schoolSetting.findUnique({ where: { id: 1 }, select: { reportTemplate: true } }))?.reportTemplate;
+    const kept = before && typeof before === "object" && !Array.isArray(before) ? (before as Record<string, unknown>) : {};
+    await prisma.$transaction(async (tx) => {
+      await tx.schoolSetting.update({ where: { id: 1 }, data: { reportTemplate: { ...kept, aLevelGrading } } });
+      // A-Level results are made again (with the new method) the next time they are printed or opened.
+      await tx.exam.updateMany({ where: { classes: { some: { schoolClass: { level: "A_LEVEL" } } } }, data: { resultsGeneratedAt: null } });
+      await audit(user.id, "SET_ALEVEL_GRADING", "SchoolSetting", "1", { from: kept.aLevelGrading ?? "PAPERS", to: aLevelGrading }, tx);
+    });
+    return { ok: true, message: aLevelGrading === "PERCENT" ? "S5–S6 will be graded by the subject percentage on the A-Level Principal / Subsidiary scales." : "S5–S6 will be graded by the UNEB paper method (paper grades D1–F9 → subject grade A–F)." };
   },
 );
 

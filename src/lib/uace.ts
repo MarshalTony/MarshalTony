@@ -89,3 +89,37 @@ export function termAverage(scores: (number | null)[]): number | null {
 
 /** Teacher initials as printed in the INITIAL column, e.g. "Okello Peter" → "OP". */
 export const initials = (lastName: string, firstName: string) => `${lastName.trim()[0] ?? ""}${firstName.trim()[0] ?? ""}`.toUpperCase();
+
+// ---------------------------------------------------------------- Choice of method (Settings → Grading)
+
+/**
+ * How S5–S6 subjects are graded (owner 2026-12-16: "keep both, the report changes with the grading chosen"):
+ * PAPERS = UNEB method above (paper grades D1–F9 → subject A–F, worst paper decides);
+ * PERCENT = the subject's percentage (mean of its papers) on the A-Level Principal / Subsidiary scales in Settings.
+ */
+export type ALevelGrading = "PAPERS" | "PERCENT";
+export const aLevelGradingOf = (tpl: unknown): ALevelGrading =>
+  (tpl as { aLevelGrading?: string } | null)?.aLevelGrading === "PERCENT" ? "PERCENT" : "PAPERS";
+
+const bandFor = (pct: number, bands: PaperBand[]) => {
+  const sorted = [...bands].sort((a, b) => b.minScore - a.minScore);
+  return sorted.find((b) => pct >= b.minScore) ?? sorted[sorted.length - 1] ?? null;
+};
+
+/**
+ * Percentage method for one subject: % = mean of the papers (a paper with no mark counts 0 once another has one,
+ * as in the paper method), graded on the principal or subsidiary scale. Paper bands are still worked out for display.
+ */
+export function gradeSubjectByPercent(
+  category: string,
+  percentages: (number | null)[],
+  scales: { principal: PaperBand[]; subsidiary: PaperBand[] },
+  paperBands: PaperBand[] = DEFAULT_PAPER_BANDS,
+) {
+  if (!percentages.some((p) => p !== null)) return null;
+  const papers: PaperResult[] = percentages.map((p, i) => ({ paper: i + 1, percentage: p, band: paperBand(p ?? 0, paperBands) }));
+  const percentage = Math.round((percentages.reduce<number>((a, p) => a + (p ?? 0), 0) / percentages.length) * 100) / 100;
+  const scale = category === "SUBSIDIARY" && scales.subsidiary.length ? scales.subsidiary : scales.principal;
+  const band = bandFor(percentage, scale);
+  return { papers, percentage, grade: band?.grade ?? "", points: band?.points ?? 0, remark: band?.remark ?? "" };
+}

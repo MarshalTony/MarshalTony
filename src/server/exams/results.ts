@@ -8,6 +8,7 @@ import {
 import { DEFAULT_PAPER_BANDS, gradeSubject, type PaperBand } from "@/lib/uace";
 import { UserError } from "../action";
 import { syncExamSubjects } from "./exam-subjects";
+import { aLevelGrading } from "./alevel-grading";
 
 export async function loadScales(level: Level): Promise<Scale[]> {
   const scales = await prisma.gradingScale.findMany({ where: { level, isDefault: true, appliesTo: { notIn: ["ACTIVITY", "PAPER"] } }, include: { bands: true } });
@@ -148,8 +149,9 @@ export async function generateResults(examId: string, opts: { includeUnapproved?
     const [scales, rule] = await Promise.all([loadScales(level), loadRule(level)]);
     if (!scales.length) throw new UserError(`No default grading scale is set for ${level === "O_LEVEL" ? "O-Level" : "A-Level"}.`);
     const subs = exam.subjects.filter((s) => s.classId === ec.classId);
-    // A-Level: each subject's grade and points come from its paper grades (D1–F9 → A–F, UACE rules), as on the report card.
-    if (level === "A_LEVEL" && papers) {
+    // A-Level, UNEB paper method (default): each subject's grade and points come from its paper grades (D1–F9 → A–F),
+    // as on the report card. Percentage method: the engine grades the subject % on the Principal / Subsidiary scales.
+    if (level === "A_LEVEL" && papers && (await aLevelGrading()) === "PAPERS") {
       for (const es of subs) {
         const max = Number(es.maxMarks) || 100;
         for (const [sid, pm] of papers) {

@@ -39,12 +39,12 @@ export type ProgressiveSubject = { subjectId: string; name: string; scores: (num
 
 /** One student's table: a row per subject with the score in each exam (in order), average, change and grade. */
 export function progressiveRows(
-  subjects: { id: string; name: string }[], examIds: string[], score: (examId: string, subjectId: string) => number | null, bands: Band[],
+  subjects: { id: string; name: string }[], examIds: string[], score: (examId: string, subjectId: string) => number | null, bands: Band[] | ((subjectId: string) => Band[]),
 ): ProgressiveSubject[] {
   return subjects.map((s) => {
     const scores = examIds.map((e) => score(e, s.id));
     const average = meanOf(scores);
-    const g = gradeFor(average, bands);
+    const g = gradeFor(average, typeof bands === "function" ? bands(s.id) : bands);
     return { subjectId: s.id, name: s.name, scores, average, change: changeOf(scores), grade: g?.grade ?? null, remark: g?.remark ?? null };
   }).filter((r) => r.scores.some((x) => x != null));
 }

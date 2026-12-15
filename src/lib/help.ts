@@ -235,6 +235,14 @@ export const HELP: [RegExp, HelpTopic][] = [
     steps: ["Choose what to import and download the template — keep the column headings.", "Fill it in Excel and upload it. Every row is checked first; problems are listed with the row number.", "Nothing is saved until you confirm."],
     tips: ["Student import: the Home columns (country, district, county, sub-county, parish, village) are optional — names are matched to Uganda's list in any capitals, and ones not in the list are kept as written."],
   }],
+  [/^\/settings\/grading/, {
+    title: "Grading",
+    steps: [
+      "How S5–S6 subjects are graded: UNEB paper method (paper grades D1–F9 decide the subject grade A–F) or Percentage scale (the subject's % on the A-Level Principal / Subsidiary scales). Choose one and press Save.",
+      "Each scale says Used or Not used, so you know which one changes the report cards. Edit a scale to change its grades, ranges, points or remarks.",
+      "Report cards, results, score sheet, analysis and the progressive report follow the change the next time they are opened or printed.",
+    ],
+  }],
   [/^\/settings/, {
     title: "Settings",
     steps: ["School profile: name, crest, contacts, headteacher's signature, theme colour, report card options.", "Years & terms: current term, term closing and next-term dates.", "Users: logins, passwords, automatic sign-out. Backup: a copy is emailed to the school every night; download one weekly as well."],

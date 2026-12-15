@@ -12,7 +12,8 @@ import { QrBlock } from "./qr-block";
 import { CardFrame, CardLetterhead } from "./card-letterhead";
 import { cardDate } from "@/lib/card-date";
 import type { CardSnapshot } from "@/lib/report-verify";
-import { gradeSubject, initials, paperLabel, SUBJECT_POINTS, termAverage } from "@/lib/uace";
+import { gradeSubject, gradeSubjectByPercent, initials, paperLabel, SUBJECT_POINTS, termAverage } from "@/lib/uace";
+import { aLevelGrading, aLevelSubjectScales } from "../exams/alevel-grading";
 
 /**
  * S5–S6 report in the school's A-Level format (as on its existing card): every subject's papers (P/1, P/2; S/1 for
@@ -62,11 +63,15 @@ export async function buildALevelPages(ctx: Ctx, studentIds: string[]) {
     }).then((list) => list.sort((x, y) => x.examType.order - y.examType.order || x.createdAt.getTime() - y.createdAt.getTime())),
     loadSetSwitches(exam.termId),
   ]);
-  const [marks, allocations, paperBands] = await Promise.all([
+  const [marks, allocations, paperBands, method, subjectScales] = await Promise.all([
     prisma.mark.findMany({ where: { examId: { in: termExams.map((e) => e.id) }, studentId: { in: studentIds } } }),
     prisma.teacherAllocation.findMany({ where: { academicYearId: yearId }, include: { staff: true } }),
     loadPaperBands(),
+    aLevelGrading(),
+    aLevelSubjectScales(),
   ]);
+  // Settings → Grading: UNEB paper method (paper grades → A–F) or the subject percentage on the Principal / Subsidiary scales.
+  const byPercent = method === "PERCENT";
   const headSig = await loadHeadSignature();
   const markOf = new Map(marks.map((m) => [`${m.examId}:${m.studentId}:${m.subjectId}:${m.paper}`, m]));
   const title = `${exam.examType.name.toUpperCase()} ${exam.term.number} ${exam.term.academicYear.name}`; // e.g. END OF TERM 3 2026
@@ -116,7 +121,9 @@ export async function buildALevelPages(ctx: Ctx, studentIds: string[]) {
         return { paper, label: paperLabel(sub.category, paper), cols, avg };
       });
       // A paper with no mark while another paper of the subject has one counts 0 (F9).
-      const graded = gradeSubject(sub.category, papers.map((p) => p.avg), paperBands);
+      const graded: { papers: { band: (typeof paperBands)[number] | null }[]; grade: string; points: number; remark: string; percentage?: number } | null = byPercent
+        ? gradeSubjectByPercent(sub.category, papers.map((p) => p.avg), subjectScales, paperBands)
+        : gradeSubject(sub.category, papers.map((p) => p.avg), paperBands);
       return { sub, papers: papers.map((p, i) => ({ ...p, band: graded?.papers[i].band ?? null })), graded };
     });
     const totalPoints = groups.reduce((a, g) => a + (g.graded?.points ?? 0), 0);
@@ -133,7 +140,7 @@ export async function buildALevelPages(ctx: Ctx, studentIds: string[]) {
       columns: ["Subject", `Papers (average of ${exams.map((e) => dotted(e.examType.code)).join(" + ")})`, "Grade", "Points"],
       rows: groups.map((g) => [
         g.sub.name,
-        g.papers.map((p) => `${p.label}: ${p.avg ?? "—"}${p.band ? ` (${p.band.grade})` : ""}`).join(" · "),
+        g.papers.map((p) => `${p.label}: ${p.avg ?? "—"}${p.band && !byPercent ? ` (${p.band.grade})` : ""}`).join(" · ") + (byPercent && g.graded?.percentage != null ? ` = ${g.graded.percentage}%` : ""),
         g.graded?.grade ?? "", g.graded ? String(g.graded.points) : "",
       ]),
       summary: [{ label: "Total points", value: String(totalPoints) }, ...(combination ? [{ label: "Combination", value: combination }] : [])],
@@ -184,7 +191,7 @@ export async function buildALevelPages(ctx: Ctx, studentIds: string[]) {
             <View style={t.row}>
               {H(W.subject, "SUBJECT")}{H(W.paper, "PAPER")}
               {exams.map((e) => <React.Fragment key={e.id}>{H(W.exam, dotted(e.examType.code))}</React.Fragment>)}
-              {H(W.avg, "AVERAGE")}{H(W.pgrade, "PAPER GRADE")}{H(W.grade, "GRADE")}{H(W.comment, "COMMENT")}{H(W.initial, "INITIAL")}
+              {H(W.avg, "AVERAGE")}{H(W.pgrade, byPercent ? "SUBJECT %" : "PAPER GRADE")}{H(W.grade, "GRADE")}{H(W.comment, "COMMENT")}{H(W.initial, "INITIAL")}
             </View>
             {groups.map((g) => {
               const h = ROW_H * g.papers.length;
@@ -198,19 +205,27 @@ export async function buildALevelPages(ctx: Ctx, studentIds: string[]) {
                         {C(W.paper, p.label, { alignItems: "center" })}
                         {p.cols.map((c) => <React.Fragment key={c.examId}>{C(W.exam, c.text, { alignItems: "center" })}</React.Fragment>)}
                         {C(W.avg, p.avg ?? "", { alignItems: "center" })}
-                        {C(W.pgrade, p.band?.grade ?? "", { alignItems: "center" })}
+                        {!byPercent && C(W.pgrade, p.band?.grade ?? "", { alignItems: "center" })}
                       </View>
                     ))}
                   </View>
+                  {byPercent && C(W.pgrade, g.graded?.percentage ?? "", { height: h, alignItems: "center" })}
                   {C(W.grade, g.graded?.grade ?? "", { height: h, alignItems: "center" })}
-                  <View>
-                    {g.papers.map((p) => (
-                      <View key={p.paper} style={t.row}>
-                        {C(W.comment, p.band?.remark ?? "", { fontSize: 8 })}
-                        {C(W.initial, ini, { alignItems: "center" })}
-                      </View>
-                    ))}
-                  </View>
+                  {byPercent ? (
+                    <>
+                      {C(W.comment, g.graded?.remark ?? "", { fontSize: 8, height: h })}
+                      {C(W.initial, ini, { alignItems: "center", height: h })}
+                    </>
+                  ) : (
+                    <View>
+                      {g.papers.map((p) => (
+                        <View key={p.paper} style={t.row}>
+                          {C(W.comment, p.band?.remark ?? "", { fontSize: 8 })}
+                          {C(W.initial, ini, { alignItems: "center" })}
+                        </View>
+                      ))}
+                    </View>
+                  )}
                 </View>
               );
             })}
@@ -219,8 +234,28 @@ export async function buildALevelPages(ctx: Ctx, studentIds: string[]) {
 
           <Text style={[t.b, { fontSize: 16, textAlign: "center", marginTop: 12, marginBottom: 10 }]}>TOTAL POINTS: {totalPoints}</Text>
 
-          {/* Grading scale and points key */}
+          {/* Grading scale and points key: the paper method's D1–F9 + points key, or the Principal / Subsidiary scales in use */}
           <View wrap={false}>
+            {byPercent ? (
+              <>
+                {[["PRINCIPAL SUBJECTS", subjectScales.principal], ["SUBSIDIARY SUBJECTS", subjectScales.subsidiary]].filter(([, bands]) => (bands as unknown[]).length).map(([label, bands]) => {
+                  const list = [...(bands as typeof paperBands)].sort((x, y) => y.minScore - x.minScore);
+                  return (
+                    <React.Fragment key={label as string}>
+                      <Text style={[t.b, { marginTop: 2, marginBottom: 2 }]}>GRADING SCALE — {label as string}</Text>
+                      <View style={{ borderTopWidth: 0.6, borderLeftWidth: 0.6, borderColor: ink }}>
+                        {[(bd: (typeof list)[number]) => bd.grade, (bd: (typeof list)[number]) => `${Math.round(bd.minScore)}-${Math.floor(bd.maxScore)}`, (bd: (typeof list)[number]) => `${bd.points} pt${bd.points === 1 ? "" : "s"}`].map((f, i) => (
+                          <View key={i} style={t.row}>
+                            {list.map((bd) => <View key={bd.grade} style={[t.cell, { flex: 1, height: 13, alignItems: "center" }]}><Text>{f(bd)}</Text></View>)}
+                          </View>
+                        ))}
+                      </View>
+                    </React.Fragment>
+                  );
+                })}
+              </>
+            ) : (
+              <>
             <Text style={[t.b, { marginBottom: 2 }]}>GRADING SCALE</Text>
             <View style={{ borderTopWidth: 0.6, borderLeftWidth: 0.6, borderColor: ink }}>
               {[(bd: (typeof paperBands)[number]) => bd.grade, (bd: (typeof paperBands)[number]) => `${Math.round(bd.minScore)}-${Math.floor(bd.maxScore)}`].map((f, i) => (
@@ -239,6 +274,8 @@ export async function buildALevelPages(ctx: Ctx, studentIds: string[]) {
                 </View>
               ))}
             </View>
+              </>
+            )}
           </View>
 
           {/* Comments */}

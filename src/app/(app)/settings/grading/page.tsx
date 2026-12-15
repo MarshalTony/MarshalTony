@@ -1,6 +1,7 @@
 import { prisma } from "@/lib/db";
 import { requirePage } from "@/server/auth";
-import { saveGradingScale, saveResultRule } from "@/server/actions/settings";
+import { saveALevelGrading, saveGradingScale, saveResultRule } from "@/server/actions/settings";
+import { aLevelGradingOf, type ALevelGrading } from "@/lib/uace";
 import { ActionForm, CheckboxField, FormDialog, Grid, SelectField, TextAreaField, TextField } from "@/components/forms";
 import { Badge, Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Table, THead, TH, TR, TD } from "@/components/data-table";
@@ -10,15 +11,36 @@ const appliesOpts = [{ value: "ALL", label: "All subjects" }, { value: "PRINCIPA
 
 export default async function GradingSettings() {
   await requirePage("exams.manage");
-  const [scales, rules] = await Promise.all([
+  const [scales, rules, setting] = await Promise.all([
     prisma.gradingScale.findMany({ orderBy: [{ level: "asc" }, { name: "asc" }], include: { bands: { orderBy: { minScore: "desc" } } } }),
     prisma.resultRule.findMany(),
+    prisma.schoolSetting.findUnique({ where: { id: 1 }, select: { reportTemplate: true } }),
   ]);
+  const method = aLevelGradingOf(setting?.reportTemplate);
   return (
     <div className="space-y-5">
       <p className="text-sm text-slate-600">
         The <strong>default</strong> scale for each level and subject group is used when results are generated. A-Level principal and subsidiary subjects can use separate scales and points.
       </p>
+      <Card data-alevel-grading>
+        <CardHeader><CardTitle>How S5–S6 subjects are graded</CardTitle></CardHeader>
+        <CardContent>
+          <ActionForm action={saveALevelGrading} submitLabel="Save">
+            <div className="grid gap-3 md:grid-cols-2">
+              {([
+                ["PAPERS", "UNEB paper method (recommended)", "Each paper gets a grade D1–F9 from the A-Level Paper Grades scale; the subject grade A–F comes from the paper grades (the weakest paper decides), with UNEB points A = 6 … F = 0."],
+                ["PERCENT", "Percentage scale", "The subject's percentage (average of its papers) is graded on the A-Level Principal scale (principal subjects) and the A-Level Subsidiary scale (General Paper, Sub-Maths, Sub-ICT). Edit those scales below to set the grades, ranges and points."],
+              ] as [ALevelGrading, string, string][]).map(([value, label, text]) => (
+                <label key={value} className={`flex cursor-pointer gap-3 rounded-lg border p-3 ${method === value ? "border-brand-500 bg-brand-50" : "border-slate-200"}`}>
+                  <input type="radio" name="aLevelGrading" value={value} defaultChecked={method === value} className="mt-1 h-4 w-4 accent-brand-700" />
+                  <span><span className="block text-sm font-semibold">{label}{method === value && <Badge color="green" className="ml-2">In use</Badge>}</span><span className="block text-xs text-slate-600">{text}</span></span>
+                </label>
+              ))}
+            </div>
+            <p className="text-xs text-slate-500">The S5–S6 report card, results, score sheet, analysis and progressive report follow this choice. Results are made again automatically the next time they are opened or printed.</p>
+          </ActionForm>
+        </CardContent>
+      </Card>
       <FormDialog trigger="New grading scale" title="New grading scale" action={saveGradingScale} wide>
         <ScaleFields />
       </FormDialog>
@@ -34,6 +56,7 @@ export default async function GradingSettings() {
             </CardHeader>
             <CardContent>
               <p className="mb-2 text-xs text-slate-500">{s.level === "O_LEVEL" ? "O-Level" : "A-Level"} · {appliesOpts.find((a) => a.value === s.appliesTo)?.label}</p>
+              {(() => { const u = scaleUse(s, method, scales); return <p className={`mb-2 rounded px-2 py-1 text-xs font-medium ${u.used ? "bg-emerald-50 text-emerald-800" : "bg-slate-100 text-slate-600"}`} data-scale-use>{u.used ? "Used: " : "Not used: "}{u.text}</p>; })()}
               <Table>
                 <THead><tr><TH>{s.appliesTo === "ACTIVITY" ? "Identifier" : "Grade"}</TH><TH>{s.appliesTo === "ACTIVITY" ? "Score range" : "Range (%)"}</TH><TH>Points</TH><TH>Remark</TH></tr></THead>
                 <tbody>
@@ -97,4 +120,22 @@ function ScaleFields({ s }: { s?: { name: string; level: string; appliesTo: stri
       />
     </>
   );
+}
+
+/** Which report each scale feeds, so nobody edits a scale that is not in use without knowing. */
+function scaleUse(s: { level: string; appliesTo: string; isDefault: boolean }, method: ALevelGrading, all: { level: string; appliesTo: string; isDefault: boolean }[]): { used: boolean; text: string } {
+  if (!s.isDefault) {
+    const other = all.some((x) => x.isDefault && x.level === s.level && x.appliesTo === s.appliesTo);
+    return { used: false, text: other ? "another scale of this kind is the default. Tick Default when editing to use this one." : "tick Default when editing to use it." };
+  }
+  if (s.level === "O_LEVEL") return s.appliesTo === "ACTIVITY"
+    ? { used: true, text: "S1–S4 activities of integration (identifier 3 / 2 / 1)." }
+    : { used: true, text: "S1–S4 report cards, results and analysis." };
+  if (s.appliesTo === "PAPER") return method === "PAPERS"
+    ? { used: true, text: "S5–S6 paper grades D1–F9, which decide the subject grade (UNEB paper method)." }
+    : { used: false, text: "S5–S6 is graded by percentage (choice above)." };
+  if (s.appliesTo === "PRINCIPAL" || s.appliesTo === "SUBSIDIARY" || s.appliesTo === "ALL") return method === "PERCENT"
+    ? { used: true, text: `S5–S6 ${s.appliesTo === "SUBSIDIARY" ? "subsidiary" : s.appliesTo === "PRINCIPAL" ? "principal" : ""} subject grades and points (percentage scale).`.replace("  ", " ") }
+    : { used: false, text: "S5–S6 grades come from the paper grades (UNEB paper method, choice above)." };
+  return { used: false, text: "not used for report cards." };
 }

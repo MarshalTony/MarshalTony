@@ -2,6 +2,7 @@ import Link from "next/link";
 import { notFound } from "next/navigation";
 import { BarChart3, Download, FileText } from "lucide-react";
 import { prisma } from "@/lib/db";
+import { ensureFreshResults } from "@/server/exams/approval";
 import { requirePage } from "@/server/auth";
 import { loadRule } from "@/server/exams/results";
 import { topN, analyseSubjects, groupBy } from "@/lib/exams/engine";
@@ -18,6 +19,7 @@ export default async function ResultsPage({ params, searchParams }: { params: Pr
   const q = await searchParams;
   const exam = await prisma.exam.findUnique({ where: { id }, include: { classes: { include: { schoolClass: { include: { streams: { orderBy: { name: "asc" } } } } }, orderBy: { schoolClass: { order: "asc" } } } } });
   if (!exam) notFound();
+  await ensureFreshResults(id).catch(() => false); // marks, learners or grading changed since the results were made
   const classId = sp(q, "classId") ?? exam.classes[0]?.classId;
   const cls = exam.classes.find((c) => c.classId === classId)?.schoolClass;
   if (!cls) return <Alert>No classes in this exam.</Alert>;

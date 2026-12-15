@@ -1,4 +1,5 @@
 import "server-only";
+import { aLevelGrading, aLevelSubjectScales } from "../exams/alevel-grading";
 import { cardDate } from "@/lib/card-date";
 import React from "react";
 import { Svg, Line, Polyline, Circle } from "@react-pdf/renderer";
@@ -44,6 +45,10 @@ export async function renderProgressive(t: Target): Promise<{ pdf: Buffer; count
   ]);
   const toBands = (s: typeof oScale): Band[] => (s?.bands ?? []).map((x) => ({ grade: x.grade, minScore: Number(x.minScore), maxScore: Number(x.maxScore), remark: x.remark }));
   const oBands = toBands(oScale), aBands = pScale?.bands.length ? toBands(pScale) : DEFAULT_PAPER_BANDS.map((x) => ({ grade: x.grade, minScore: x.minScore, maxScore: x.maxScore, remark: x.remark }));
+  // S5–S6 percentage method (Settings → Grading): Principal / Subsidiary scales instead of the D1–F9 paper bands.
+  const aMethod = await aLevelGrading();
+  const aSubjectScales = aMethod === "PERCENT" ? await aLevelSubjectScales() : null;
+  const asBands = (list: { grade: string; minScore: number; maxScore: number; remark: string }[]): Band[] => list.map((x) => ({ grade: x.grade, minScore: x.minScore, maxScore: x.maxScore, remark: x.remark }));
   const band = brandScale(school.themeColor)[800];
   const pages: React.ReactElement[] = [];
 
@@ -67,12 +72,15 @@ export async function renderProgressive(t: Target): Promise<{ pdf: Buffer; count
     const subjectsBy = await prisma.studentSubject.findMany({ where: { academicYearId: yearId, studentId: { in: studentsHere.map((s) => s.studentId) } }, include: { subject: true }, orderBy: [{ subject: { reportOrder: "asc" } }, { subject: { name: "asc" } }] });
     const comments = classExams.length ? await prisma.reportComment.findMany({ where: { examId: { in: classExams.map((e) => e.id) }, studentId: { in: studentsHere.map((s) => s.studentId) } } }) : [];
     const level = studentsHere[0].schoolClass.level;
-    const bands = level === "A_LEVEL" ? aBands : oBands;
+    const pctMode = level === "A_LEVEL" && aSubjectScales;
+    const bands = level === "A_LEVEL" ? (pctMode ? asBands(aSubjectScales.principal) : aBands) : oBands;
+    const subBands = pctMode && aSubjectScales.subsidiary.length ? asBands(aSubjectScales.subsidiary) : bands;
 
     for (const en of studentsHere) {
       const st = en.student;
       const subs = subjectsBy.filter((x) => x.studentId === st.id).map((x) => ({ id: x.subjectId, name: x.subject.name }));
-      const rows = progressiveRows(subs, classExams.map((e) => e.id), (ex, su) => pct.get(key(ex, st.id, su)) ?? null, bands);
+      const subsidiaryIds = new Set(subjectsBy.filter((x) => x.studentId === st.id && x.subject.category === "SUBSIDIARY").map((x) => x.subjectId));
+      const rows = progressiveRows(subs, classExams.map((e) => e.id), (ex, su) => pct.get(key(ex, st.id, su)) ?? null, (su) => (subsidiaryIds.has(su) ? subBands : bands));
       const myAvgs = perExam.map((p) => p.avgs.get(st.id) ?? null);
       const streamPos = perExam.map((p) => {
         const sameStream = new Map([...p.avgs].filter(([id]) => streamOf.get(id) === en.streamId));

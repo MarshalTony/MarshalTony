@@ -2,6 +2,7 @@ import Link from "next/link";
 import { notFound } from "next/navigation";
 import { FileText } from "lucide-react";
 import { prisma } from "@/lib/db";
+import { ensureFreshResults } from "@/server/exams/approval";
 import { requirePage } from "@/server/auth";
 import { comparableExams, loadAnalysis, DEFAULT_OPTIONS } from "@/server/exams/analysis";
 import { ScorePicker } from "@/components/score-picker";
@@ -25,6 +26,7 @@ export default async function AnalysisPage({ params, searchParams }: { params: P
   const q = await searchParams;
   const exam = await prisma.exam.findUnique({ where: { id }, include: { term: true, classes: { include: { schoolClass: true }, orderBy: { schoolClass: { order: "asc" } } } } });
   if (!exam) notFound();
+  await ensureFreshResults(id).catch(() => false); // marks, learners or grading changed since the results were made
   const classId = exam.classes.find((c) => c.classId === sp(q, "classId"))?.classId ?? exam.classes[0]?.classId;
   if (!classId) return <Alert>No classes in this exam.</Alert>;
   const choices = await comparableExams(id, classId);
