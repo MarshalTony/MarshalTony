@@ -9,7 +9,7 @@ import { useUgandaPlaces } from "./use-uganda-places";
 type Opt = { value: string; label: string };
 const blank = (): QuickRow => ({ lastName: "", firstName: "", otherNames: "", gender: "", residence: "", dateOfBirth: "", linNumber: "", houseId: "", combinationId: "", guardianName: "", guardianPhone: "", guardianEmail: "", homeDistrict: "", homeSubCounty: "", homeParish: "", homeVillage: "" });
 const many = (n: number) => Array.from({ length: n }, blank);
-const cell = "h-7 w-full min-w-0 rounded border border-slate-300 px-1.5 text-xs focus:border-brand-500 focus:outline-none";
+const cell = "h-7 rounded border border-slate-300 px-1.5 text-xs focus:border-brand-500 focus:outline-none";
 const sel = "h-7 rounded border border-slate-300 bg-white px-1 text-xs";
 
 const HEAD: Record<(typeof QUICK_COLUMNS)[number], string> = {
@@ -17,6 +17,9 @@ const HEAD: Record<(typeof QUICK_COLUMNS)[number], string> = {
   dateOfBirth: "Date of birth", linNumber: "LIN", guardianName: "Parent name", guardianPhone: "Parent phone", guardianEmail: "Parent email",
   homeDistrict: "Home district", homeSubCounty: "Sub-county", homeParish: "Parish", homeVillage: "Village (LC 1)",
 };
+// Sticky left columns: # (2.5rem) then Surname (7rem box + padding), with a shadow edge while scrolling.
+const STICKY0 = "sticky left-0 z-[1] w-10 min-w-10";
+const STICKY1 = "sticky left-10 z-[1] shadow-[1px_0_0_#e2e8f0]";
 const HOME_LEVEL = { homeDistrict: 1, homeSubCounty: 2, homeParish: 3, homeVillage: 4 } as const;
 
 /**
@@ -89,11 +92,12 @@ export function QuickRegisterGrid({
         </span>
       </div>
       <div className="max-h-[65vh] overflow-auto rounded-lg border border-slate-200 bg-white">
-        <table className="w-full border-collapse text-xs">
+        {/* Columns keep a readable width and the grid scrolls sideways; # and Surname stay in view. */}
+        <table className="w-max min-w-full border-collapse text-xs">
           <thead className="sticky top-0 z-10 bg-slate-50 text-[11px] uppercase text-slate-500">
             <tr>
-              <th className="p-1.5 text-right">#</th>
-              {QUICK_COLUMNS.map((k) => <th key={k} className="p-1.5 text-left">{HEAD[k]}</th>)}
+              <th className={`${STICKY0} z-20 bg-slate-50 p-1.5 text-right`}>#</th>
+              {QUICK_COLUMNS.map((k) => <th key={k} className={`p-1.5 text-left ${k === "lastName" ? `${STICKY1} z-20 bg-slate-50` : ""}`}>{HEAD[k]}</th>)}
               {houses.length > 0 && <th className="p-1.5 text-left">House</th>}
               {combinations && <th className="p-1.5 text-left">Combination</th>}
             </tr>
@@ -101,9 +105,9 @@ export function QuickRegisterGrid({
           <tbody>
             {rows.map((r, i) => (
               <tr key={i} className="border-t border-slate-100">
-                <td className="p-1 text-right text-slate-400">{i + 1}</td>
+                <td className={`${STICKY0} bg-white p-1 text-right text-slate-400`}>{i + 1}</td>
                 {QUICK_COLUMNS.map((k, c) => (
-                  <td key={k} className="p-1">
+                  <td key={k} className={`p-1 ${k === "lastName" ? `${STICKY1} bg-white` : ""}`}>
                     {k === "gender" ? (
                       <select aria-label={`Row ${i + 1} sex`} className={sel} value={r.gender} onChange={(e) => set(i, { gender: e.target.value })}>
                         <option value="">—</option><option value="MALE">M</option><option value="FEMALE">F</option>
@@ -118,7 +122,7 @@ export function QuickRegisterGrid({
                       <input
                         list={k in HOME_LEVEL ? places.listFor(HOME_LEVEL[k as keyof typeof HOME_LEVEL], { district: r.homeDistrict, subCounty: r.homeSubCounty, parish: r.homeParish }) || undefined : undefined}
                         aria-label={`Row ${i + 1} ${HEAD[k].replace(" *", "")}`}
-                        className={`${cell} ${k === "lastName" || k === "firstName" || k === "guardianName" || k === "guardianEmail" ? "w-28" : k === "dateOfBirth" ? "w-24" : "w-24"}`}
+                        className={`${cell} ${k === "lastName" ? "w-28" : k === "firstName" || k === "guardianName" || k === "homeVillage" || k === "homeDistrict" || k === "homeSubCounty" || k === "homeParish" ? "w-28" : k === "guardianEmail" ? "w-40" : k === "dateOfBirth" ? "w-28" : k === "linNumber" ? "w-36" : "w-28"}`}
                         placeholder={k === "dateOfBirth" ? "DD/MM/YYYY" : k === "guardianPhone" ? "07…" : ""}
                         value={r[k]} onChange={(e) => set(i, { [k]: e.target.value })} onPaste={(e) => paste(e, i, c)}
                       />
