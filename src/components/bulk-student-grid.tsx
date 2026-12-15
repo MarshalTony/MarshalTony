@@ -25,6 +25,12 @@ const same = (a: BulkRow, b: BulkRow) =>
   a.combinationId === b.combinationId && a.houseId === b.houseId && a.homeDistrict === b.homeDistrict && a.homeCounty === b.homeCounty &&
   a.homeSubCounty === b.homeSubCounty && a.homeParish === b.homeParish && a.homeVillage === b.homeVillage && [...a.electives].sort().join() === [...b.electives].sort().join();
 
+// Sticky left columns (fixed widths so they line up): tick 2.5rem, last name 7.5rem, first name 7.5rem.
+const STICK = {
+  tick: "sticky left-0 z-[1] w-10 min-w-10",
+  last: "sticky left-10 z-[1] w-[7.5rem] min-w-[7.5rem]",
+  first: "sticky left-[10rem] z-[1] w-[7.5rem] min-w-[7.5rem] shadow-[1px_0_0_#e2e8f0]",
+};
 const cellInput = "h-7 rounded border border-slate-300 px-1.5 text-xs focus:border-brand-500 focus:outline-none";
 const cellSelect = "h-7 rounded border border-slate-300 bg-white px-1 text-xs";
 
@@ -132,13 +138,14 @@ export function BulkStudentGrid({
       </div>
 
       <div className="max-h-[70vh] overflow-auto rounded-lg border border-slate-200 bg-white">
-        <table className="w-full border-collapse text-xs">
+        {/* Columns keep a readable width and the grid scrolls sideways; tick, last and first name stay in view. */}
+        <table className="w-max min-w-full border-collapse text-xs">
           <thead className="sticky top-0 z-10 bg-slate-50 text-[11px] uppercase text-slate-500">
             <tr>
-              <th className="p-1.5"><input type="checkbox" aria-label="Tick all" checked={allSelected} onChange={() => setSelected(allSelected ? new Set() : new Set(rows.map((r) => r.id)))} /></th>
+              <th className={`${STICK.tick} z-20 bg-slate-50 p-1.5`}><input type="checkbox" aria-label="Tick all" checked={allSelected} onChange={() => setSelected(allSelected ? new Set() : new Set(rows.map((r) => r.id)))} /></th>
+              <th className={`${STICK.last} z-20 bg-slate-50 p-1.5 text-left`}>Last name</th>
+              <th className={`${STICK.first} z-20 bg-slate-50 p-1.5 text-left`}>First name</th>
               <th className="p-1.5 text-left">Adm. No.</th>
-              <th className="p-1.5 text-left">Last name</th>
-              <th className="p-1.5 text-left">First name</th>
               <th className="p-1.5 text-left">Other</th>
               <th className="p-1.5 text-left">Sex</th>
               <th className="p-1.5 text-left">Date of birth</th>
@@ -159,12 +166,13 @@ export function BulkStudentGrid({
           <tbody>
             {rows.map((r) => {
               const changed = !same(r, baseBy.get(r.id)!);
+              const bg = changed ? "bg-amber-50" : "bg-white";
               return (
                 <tr key={r.id} className={`border-t border-slate-100 ${changed ? "bg-amber-50" : ""}`}>
-                  <td className="p-1.5 text-center"><input type="checkbox" aria-label={`Tick ${r.lastName} ${r.firstName}`} checked={selected.has(r.id)} onChange={(e) => { const s = new Set(selected); if (e.target.checked) s.add(r.id); else s.delete(r.id); setSelected(s); }} /></td>
+                  <td className={`${STICK.tick} ${bg} p-1.5 text-center`}><input type="checkbox" aria-label={`Tick ${r.lastName} ${r.firstName}`} checked={selected.has(r.id)} onChange={(e) => { const s = new Set(selected); if (e.target.checked) s.add(r.id); else s.delete(r.id); setSelected(s); }} /></td>
+                  <td className={`${STICK.last} ${bg} p-1`}><input aria-label="Last name" className={`${cellInput} w-28 ${!r.lastName.trim() ? "border-red-500" : ""}`} value={r.lastName} onChange={(e) => set(r.id, { lastName: e.target.value })} /></td>
+                  <td className={`${STICK.first} ${bg} p-1`}><input aria-label="First name" className={`${cellInput} w-28 ${!r.firstName.trim() ? "border-red-500" : ""}`} value={r.firstName} onChange={(e) => set(r.id, { firstName: e.target.value })} /></td>
                   <td className="whitespace-nowrap p-1.5 font-mono">{r.admissionNo}</td>
-                  <td className="p-1"><input aria-label="Last name" className={`${cellInput} w-28 ${!r.lastName.trim() ? "border-red-500" : ""}`} value={r.lastName} onChange={(e) => set(r.id, { lastName: e.target.value })} /></td>
-                  <td className="p-1"><input aria-label="First name" className={`${cellInput} w-28 ${!r.firstName.trim() ? "border-red-500" : ""}`} value={r.firstName} onChange={(e) => set(r.id, { firstName: e.target.value })} /></td>
                   <td className="p-1"><input aria-label="Other names" className={`${cellInput} w-24`} value={r.otherNames} onChange={(e) => set(r.id, { otherNames: e.target.value })} /></td>
                   <td className="p-1">
                     <select aria-label="Sex" className={cellSelect} value={r.gender} onChange={(e) => set(r.id, { gender: e.target.value as BulkRow["gender"] })}><option value="MALE">M</option><option value="FEMALE">F</option></select>
