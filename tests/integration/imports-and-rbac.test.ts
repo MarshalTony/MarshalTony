@@ -21,6 +21,18 @@ describe("Excel import validation", async () => {
     const e = checked[2].errors.join(" | ");
     for (const m of [/Surname is missing/, /Gender must be M or F/, /Unknown class/, /Day\/Boarding/, /Date of birth/]) expect(e).toMatch(m);
   });
+  it("matches the home columns to Uganda's list (spelling fixed, county filled in, others kept as written)", async () => {
+    const base = { lastName: "Home", gender: "F", classCode: cls.code, stream: "A", residence: "DAY" };
+    const [a, b, c] = await IMPORT_KINDS.students.check([
+      { rowNumber: 2, values: { ...base, firstName: "One", homeDistrict: "BUSHENYI", homeSubCounty: "kyamuhunga", homeParish: "kakoni", homeVillage: "manengo a" } },
+      { rowNumber: 3, values: { ...base, firstName: "Two", homeDistrict: "Bushenyi", homeVillage: "Not A Real Place" } },
+      { rowNumber: 4, values: { ...base, firstName: "Three", homeCountry: "Kenya", homeDistrict: "Nakuru" } },
+    ], {});
+    expect(a.errors).toEqual([]);
+    expect(a.data).toMatchObject({ homeCountry: "Uganda", homeDistrict: "Bushenyi", homeCounty: "Igara County West", homeSubCounty: "Kyamuhunga", homeParish: "Kakoni", homeVillage: "Manengo A", homeVillageId: 2750 });
+    expect(b.data).toMatchObject({ homeDistrict: "Bushenyi", homeVillage: "Not A Real Place", homeVillageId: null });
+    expect(c.data).toMatchObject({ homeCountry: "Kenya", homeDistrict: null });
+  });
   it("detects invalid marks in a marks import", async () => {
     const exam = await prisma.exam.findFirst({ where: { name: { startsWith: "Integration EOT" } }, include: { classes: true } });
     if (!exam) return; // depends on the exam test having run first

@@ -14,6 +14,7 @@ import { kampalaToday } from "@/lib/register";
 import { getSchool } from "@/server/school";
 import { WhatsAppLink } from "@/components/whatsapp-link";
 import { WA_TEMPLATES, fillMessage, greetName } from "@/lib/whatsapp";
+import { homeLine } from "@/lib/home-location";
 
 export const metadata = { title: "Application" };
 
@@ -54,7 +55,7 @@ export default async function ApplicationPage({ params }: { params: Promise<{ id
               <DL cols={3} items={[
                 ["Sex", a.gender === "MALE" ? "Male" : "Female"], ["Date of birth", `${fmtDate(a.dateOfBirth)} (${ageOnEntry(a.dateOfBirth, a.entryYear)} yrs on 1 Jan ${a.entryYear})`], ["Day / boarding", a.residence === "DAY" ? "Day scholar" : "Boarding"],
                 ["Nationality", a.nationality], ["Religion", a.religion], ["LIN", a.linNumber],
-                ["Home address", a.homeAddress], ["Health", a.medicalInfo], ["Combination", a.combination ? `${a.combination.code} — ${a.combination.name}` : a.schoolClass.code === "S5" ? "—" : null],
+                ["Home", homeLine(a) || null], ["Home address", a.homeAddress], ["Health", a.medicalInfo], ["Combination", a.combination ? `${a.combination.code} — ${a.combination.name}` : a.schoolClass.code === "S5" ? "—" : null],
               ].filter(([, v]) => v !== null) as [string, string][]} />
             </CardContent>
           </Card>

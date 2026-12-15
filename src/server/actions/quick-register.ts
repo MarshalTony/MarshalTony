@@ -6,12 +6,14 @@ import { audit } from "../audit";
 import { generateAdmissionNo, defaultSubjectIds, assertStreamInClass, currentYearOrThrow } from "../students";
 import { normaliseQuickRow, quickRowProblems, type QuickRow } from "@/lib/quick-register";
 import { streamForCombination } from "../combination-stream";
+import { matchUgandaHome } from "../geo-ug";
 
 const quickRow = z.object({
   lastName: z.string().max(60).default(""), firstName: z.string().max(60).default(""), otherNames: z.string().max(60).default(""),
   gender: z.string().max(10).default(""), residence: z.string().max(12).default(""), dateOfBirth: z.string().max(12).default(""),
   linNumber: z.string().max(30).default(""), houseId: z.string().max(40).default(""), combinationId: z.string().max(40).default(""),
   guardianName: z.string().max(120).default(""), guardianPhone: z.string().max(20).default(""), guardianEmail: z.string().max(120).default(""),
+  homeDistrict: z.string().max(80).default(""), homeSubCounty: z.string().max(80).default(""), homeParish: z.string().max(80).default(""), homeVillage: z.string().max(80).default(""),
 });
 
 /**
@@ -61,6 +63,7 @@ export const quickRegisterStudents = action(
             admissionNo, lastName: r.lastName, firstName: r.firstName, otherNames: r.otherNames || null, gender: r.gender as "MALE" | "FEMALE",
             residence: r.residence as "DAY" | "BOARDING", dateOfBirth: r.dateOfBirth ? new Date(`${r.dateOfBirth}T00:00:00Z`) : null,
             linNumber: r.linNumber || null, houseId: r.houseId || null, combinationId, classId, streamId: rowStream, admissionDate,
+            ...matchUgandaHome(r).home,
           },
         });
         await tx.enrollment.create({ data: { studentId: s.id, academicYearId: year.id, classId, streamId: rowStream } });

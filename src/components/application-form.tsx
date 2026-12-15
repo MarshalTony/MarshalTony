@@ -7,6 +7,7 @@ import { submitApplicationAction } from "@/server/actions/apply";
 import { resizeImage } from "@/lib/resize-image";
 import { signalNavigation } from "@/lib/nav-signal";
 import { PLE_AGGREGATE, UPLOAD_LIMIT } from "@/lib/applications";
+import { HomeLocationPicker } from "./home-location-picker";
 
 type Cls = { id: string; code: "S1" | "S5"; name: string };
 const input = "h-11 w-full rounded-md border border-slate-300 bg-white px-3 text-base focus:border-brand-500 focus:outline-none focus:ring-2 focus:ring-brand-200";
@@ -127,7 +128,9 @@ export function ApplicationForm({ classes, combinations }: { classes: Cls[]; com
         <Field label="Nationality" name="nationality"><input id="nationality" name="nationality" defaultValue="Ugandan" maxLength={40} className={input} /></Field>
         <Field label="Religion" name="religion"><input id="religion" name="religion" maxLength={40} className={input} /></Field>
         <Field label="LIN (Learner Identification Number)" name="linNumber" hint="If the child has one"><input id="linNumber" name="linNumber" maxLength={30} className={input} /></Field>
-        <div className="sm:col-span-2"><Field label="Home address (village, sub-county, district)" name="homeAddress"><input id="homeAddress" name="homeAddress" maxLength={200} className={input} /></Field></div>
+        <div className="sm:col-span-2"><span className="mb-1 block text-sm font-medium text-slate-800">Home — choose the district, then narrow down to the village</span></div>
+        <HomeLocationPicker className="sm:col-span-2" />
+        <div className="sm:col-span-2"><Field label="Home address — more details (optional)" name="homeAddress" hint="e.g. near the church, plot number"><input id="homeAddress" name="homeAddress" maxLength={200} className={input} /></Field></div>
       </Section>
 
       <Section n={3} title={`Previous school and ${exam} results`}>
