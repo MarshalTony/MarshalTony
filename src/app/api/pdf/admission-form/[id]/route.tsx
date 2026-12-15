@@ -1,4 +1,5 @@
 import React from "react";
+import { homeLine } from "@/lib/home-location";
 import { prisma } from "@/lib/db";
 import { getCurrentUser, can } from "@/server/auth";
 import { Document, Page, Text, View, Image, Footer, Letterhead, loadBranding, renderPdf, s, C } from "@/server/reports/pdf-kit";
@@ -38,6 +39,7 @@ export async function GET(_req: Request, { params }: { params: Promise<{ id: str
             <Row k="Day / boarding" v={st.residence === "DAY" ? "Day scholar" : "Boarder"} />
             <Row k="Date of admission" v={fmtDate(st.admissionDate)} />
             <Row k="Previous school" v={st.previousSchool} />
+            <Row k="Home (village, parish, sub-county, county, district)" v={homeLine(st)} />
             <Row k="Home address" v={st.homeAddress} />
             <Row k="UNEB index / LIN" v={[st.unebIndexNo, st.linNumber].filter(Boolean).join(" / ")} />
           </View>

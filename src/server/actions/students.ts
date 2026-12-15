@@ -13,6 +13,7 @@ import { classSubjectStatus } from "../class-subjects";
 import { combinationFromSubjects, combinationMismatches, loadComboCache, moveToStream, streamForCombination } from "../combination-stream";
 import { pickStream } from "@/lib/combination-stream";
 import { contactRowSchema, saveParentContacts as saveContacts } from "../parent-contacts";
+import { normalizeHome } from "@/lib/home-location";
 
 const studentFields = {
   admissionNo: upperOpt(30),
@@ -22,6 +23,8 @@ const studentFields = {
   nationality: zs.optStr(40), religion: zs.optStr(40), homeAddress: zs.optStr(200), previousSchool: zs.optStr(120),
   medicalInfo: zs.optStr(1000), emergencyContactName: zs.optStr(100), emergencyContactPhone: zs.optPhone(),
   unebIndexNo: zs.optStr(30), priorExamIndexNo: zs.optStr(30), priorExamYear: zs.optInt(), linNumber: zs.optStr(30), schoolPayCode: zs.optStr(30), houseId: zs.optId(),
+  // Home location (country, then District → … → Village / LC 1 for Uganda) — tidied by normalizeHome.
+  homeCountry: zs.optStr(80), homeDistrict: zs.optStr(80), homeCounty: zs.optStr(80), homeSubCounty: zs.optStr(80), homeParish: zs.optStr(80), homeVillage: zs.optStr(80), homeVillageId: zs.optInt(),
 };
 
 export const createStudent = action(
@@ -38,7 +41,7 @@ export const createStudent = action(
     const photo = fileFrom(fd, "photo");
     const photoFileId = photo ? (await saveUpload(photo, "STUDENT_PHOTO", user.id, { imagesOnly: true })).id : null;
     const student = await prisma.$transaction((tx) => registerStudent(tx, {
-      data: { ...data, photoFileId },
+      data: { ...data, ...normalizeHome(data), photoFileId },
       guardian: gName && gPhone ? { name: gName, phone: gPhone, email: gEmail, relationship: gRelationship, occupation: gOccupation } : null,
       userId: user.id,
     }));
@@ -55,6 +58,7 @@ export const updateStudent = action(
     const photo = fileFrom(fd, "photo");
     const photoFileId = photo ? (await saveUpload(photo, "STUDENT_PHOTO", user.id, { imagesOnly: true })).id : undefined;
     const admissionNo = data.admissionNo ?? before.admissionNo;
+    Object.assign(data, normalizeHome(data));
     await prisma.student.update({ where: { id }, data: { ...data, admissionNo, ...(photoFileId ? { photoFileId } : {}) } });
     const changed = Object.fromEntries(Object.entries(data).filter(([k, v]) => String((before as any)[k] ?? "") !== String(v ?? "")).map(([k]) => [k, true]));
     await audit(user.id, "UPDATE", "Student", id, { changed: Object.keys(changed), photoChanged: !!photoFileId });

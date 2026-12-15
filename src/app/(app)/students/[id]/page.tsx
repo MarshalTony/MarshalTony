@@ -1,5 +1,6 @@
 /* eslint-disable @next/next/no-img-element */
 import Link from "next/link";
+import { homeLine } from "@/lib/home-location";
 import { notFound } from "next/navigation";
 import { FileText, IdCard, Pencil, Printer, Trash2, LogOut, PenLine } from "lucide-react";
 import { prisma } from "@/lib/db";
@@ -100,7 +101,7 @@ export default async function StudentProfile({ params, searchParams }: { params:
                 ["Class", `${s.schoolClass.name} ${s.stream.name}`], ["Combination", s.combination?.code ?? "—"], ["Residence", s.residence === "DAY" ? "Day" : "Boarding"],
                 ["Reported this term", s.confirmations[0] ? `Yes — confirmed ${fmtDate(s.confirmations[0].confirmedAt)}` : "Not confirmed yet"], ["House", s.house?.name ?? "—"], ["Clubs", s.clubs.length ? s.clubs.map((m) => `${m.club.name}${m.role ? ` (${m.role})` : ""}`).join(", ") : "—"],
                 ["Nationality", s.nationality], ["Religion", s.religion], ["Previous school", s.previousSchool],
-                ["UNEB index no.", s.unebIndexNo], ["LIN", s.linNumber], ["SchoolPay code", s.schoolPayCode], ["Home address", s.homeAddress],
+                ["UNEB index no.", s.unebIndexNo], ["LIN", s.linNumber], ["SchoolPay code", s.schoolPayCode], ["Home", homeLine(s) || null], ["Home address", s.homeAddress],
                 ["Emergency contact", s.emergencyContactName ? `${s.emergencyContactName} (${s.emergencyContactPhone ?? "—"})` : "—"],
                 ["Medical information", s.medicalInfo], ["Portal account", s.user ? `${s.user.username}${s.user.isActive ? "" : " (inactive)"}` : "None"],
               ]} />
