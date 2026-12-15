@@ -409,6 +409,8 @@ export const copyScaleForALevel = action(
 export const saveALevelGrading = action(
   { permission: "exams.manage", revalidate: "/settings/grading", schema: z.object({ aLevelGrading: z.enum(["PAPERS", "PERCENT"]) }) },
   async ({ aLevelGrading }, user) => {
+    if (aLevelGrading === "PERCENT" && !(await prisma.gradingScale.count({ where: { level: "A_LEVEL", isDefault: true, appliesTo: { in: ["PRINCIPAL", "ALL"] } } })))
+      throw new UserError("No S5–S6 principal-subject scale is set as Default. Edit “A-Level Principal” (or another A-Level scale for principal subjects) and tick Default — or press “Copy for S5–S6” on the O-Level A–E scale — then choose Percentage scale again.");
     const before = (await prisma.schoolSetting.findUnique({ where: { id: 1 }, select: { reportTemplate: true } }))?.reportTemplate;
     const kept = before && typeof before === "object" && !Array.isArray(before) ? (before as Record<string, unknown>) : {};
     await prisma.$transaction(async (tx) => {

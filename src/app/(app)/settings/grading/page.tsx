@@ -37,6 +37,9 @@ export default async function GradingSettings() {
                 </label>
               ))}
             </div>
+            {!scales.some((x) => x.isDefault && x.level === "A_LEVEL" && (x.appliesTo === "PRINCIPAL" || x.appliesTo === "ALL")) && (
+              <p className="rounded bg-amber-50 px-2 py-1 text-xs text-amber-800" data-no-principal>No S5–S6 principal-subject scale is ticked as Default, so Percentage scale cannot be used yet. Edit “A-Level Principal” and tick Default, or press “Copy for S5–S6” on the O-Level A–E scale.</p>
+            )}
             <p className="text-xs text-slate-500">The S5–S6 report card, results, score sheet, analysis and progressive report follow this choice. Results are made again automatically the next time they are opened or printed.</p>
           </ActionForm>
         </CardContent>
