@@ -177,7 +177,7 @@ export const HELP: [RegExp, HelpTopic][] = [
       "Type in the search box to find anyone by name, admission number or parent's phone.",
       "Use Class, Stream, Sex and More filters, then press Search.",
       "The buttons Active / Left school / Deleted … show learners by status.",
-      "Print list prints class lists and Student ID cards for the filtered list; Add students registers new ones.",
+      "Print list prints class lists and Student ID cards — choose the class, stream and sex inside it, and PDF or Excel; Add students registers new ones.",
     ],
   }],
   [/^\/staff\/logins/, {

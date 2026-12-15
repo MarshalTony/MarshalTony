@@ -28,7 +28,7 @@ export type ListOptions = {
 /** Relative widths; "name" and "subjects" take what is left. */
 const WIDTH: Record<Column, number> = { photo: 7, adm: 13, name: 0, sex: 5, class: 8, residence: 9, dob: 10, lin: 14, schoolpay: 10, parent: 18, phone: 13, subjects: 0 };
 
-function cellText(st: ListStudent, c: Column): string {
+export function cellText(st: ListStudent, c: Column): string {
   switch (c) {
     case "adm": return st.admissionNo;
     case "name": return st.name;
@@ -45,6 +45,19 @@ function cellText(st: ListStudent, c: Column): string {
   }
 }
 
+/** Fixed columns per layout, and the blank (headed) columns added for attendance / marks / nominal extras. Shared by the PDF and Excel. */
+export function listColumns(o: Pick<ListOptions, "layout" | "columns" | "blank" | "blankLabels">): { cols: Column[]; blanks: string[] } {
+  const cols: Column[] =
+    o.layout === "attendance" ? ["name", "sex"]
+    : o.layout === "marks" ? ["adm", "name"]
+    : o.layout === "contacts" ? ["name", "class", "parent", "phone"]
+    : o.columns.length ? o.columns : ["adm", "name", "sex", "class", "residence"];
+  const blanks = o.layout === "attendance" || o.layout === "marks"
+    ? Array.from({ length: o.blank }, (_, i) => o.blankLabels[i] ?? "")
+    : o.layout === "nominal" ? o.blankLabels : [];
+  return { cols, blanks };
+}
+
 export async function renderClassList(students: ListStudent[], o: ListOptions) {
   const b = await loadBranding();
   const wantPhotos = o.layout === "photos" || (o.layout === "nominal" && o.columns.includes("photo"));
@@ -53,15 +66,7 @@ export async function renderClassList(students: ListStudent[], o: ListOptions) {
   const girls = students.length - boys;
   const orientation = o.landscape ? "landscape" : "portrait";
 
-  // Fixed columns per layout; blank columns are added for attendance / marks.
-  const cols: Column[] =
-    o.layout === "attendance" ? ["name", "sex"]
-    : o.layout === "marks" ? ["adm", "name"]
-    : o.layout === "contacts" ? ["name", "class", "parent", "phone"]
-    : o.columns.length ? o.columns : ["adm", "name", "sex", "class", "residence"];
-  const blanks = o.layout === "attendance" || o.layout === "marks"
-    ? Array.from({ length: o.blank }, (_, i) => o.blankLabels[i] ?? (o.layout === "attendance" ? "" : ""))
-    : o.layout === "nominal" ? o.blankLabels : [];
+  const { cols, blanks } = listColumns(o);
   // Exact widths in points (A4 minus margins) so header and rows line up; nothing may shrink.
   const pageW = (o.landscape ? 842 : 595) - 56;
   const pct = (p: number) => (pageW * p) / 100;
