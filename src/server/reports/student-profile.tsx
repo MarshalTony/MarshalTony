@@ -1,4 +1,5 @@
 import "server-only";
+import { homeLine } from "@/lib/home-location";
 import React from "react";
 import { prisma } from "@/lib/db";
 import { can, type CurrentUser } from "../auth";
@@ -91,7 +92,7 @@ export async function renderStudentProfile(id: string, user: CurrentUser) {
               <Pairs items={[
                 ["Sex", st.gender === "MALE" ? "Male" : "Female"], ["Date of birth", fmtDate(st.dateOfBirth)],
                 ["Nationality", st.nationality], ["Religion", st.religion],
-                ["Home address", st.homeAddress], ["Admitted", fmtDate(st.admissionDate)],
+                ["Home", homeLine(st)], ["Home address", st.homeAddress], ["Admitted", fmtDate(st.admissionDate)],
                 ["Previous school", st.previousSchool], ["LIN", st.linNumber],
                 ["SchoolPay code", st.schoolPayCode], ["UNEB index no.", st.unebIndexNo],
               ]} />

@@ -2,6 +2,7 @@ import type { Student } from "@prisma/client";
 import { ActionForm, Grid, SelectField, TextAreaField, TextField } from "./forms";
 import { ClassStreamSelect } from "./class-stream-select";
 import { ImageField } from "./image-field";
+import { HomeLocationPicker } from "./home-location-picker";
 import { Card, CardContent, CardHeader, CardTitle } from "./ui/card";
 import type { ActionResult } from "@/server/action";
 import type { ClassTree } from "@/server/queries/lookups";
@@ -28,9 +29,15 @@ export function StudentForm({
             <TextField label="Date of birth" name="dateOfBirth" type="date" defaultValue={isoDate(s?.dateOfBirth)} />
             <TextField label="Nationality" name="nationality" defaultValue={s?.nationality ?? "Ugandan"} />
             <TextField label="Religion" name="religion" defaultValue={s?.religion ?? ""} />
-            <TextField label="Home address" name="homeAddress" defaultValue={s?.homeAddress ?? ""} />
             <ImageField label="Passport photo" name="photo" hint="Resized automatically before upload" currentUrl={s?.photoFileId ? `/api/files/${s.photoFileId}` : null} />
           </Grid>
+        </CardContent>
+      </Card>
+      <Card>
+        <CardHeader><CardTitle>Home</CardTitle></CardHeader>
+        <CardContent className="space-y-4">
+          <HomeLocationPicker value={s ? { homeCountry: s.homeCountry, homeDistrict: s.homeDistrict, homeCounty: s.homeCounty, homeSubCounty: s.homeSubCounty, homeParish: s.homeParish, homeVillage: s.homeVillage, homeVillageId: s.homeVillageId } : null} />
+          <TextField label="Home address — more details (optional)" name="homeAddress" defaultValue={s?.homeAddress ?? ""} placeholder="e.g. near St. Peter's church, plot 12" />
         </CardContent>
       </Card>
       <Card>

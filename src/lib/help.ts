@@ -105,6 +105,7 @@ export const HELP: [RegExp, HelpTopic][] = [
       "Fill in Personal details (surname, first name, sex, date of birth), then the class and stream.",
       "Leave Admission number blank — it is given automatically.",
       "Add the parent/guardian's name and phone (start with 07…).",
+      "Under Home: the country (Uganda is already chosen), then District → County → Sub-county → Parish → Village (LC 1) — each list shows only the places inside the one above. Not in the list? Choose “Not in the list — type it…”.",
       "Press Register student. Subjects for the class are added automatically.",
     ],
     tips: ["Many new students? Use Add students → Quick registration (a grid, paste from Excel) or Import."],

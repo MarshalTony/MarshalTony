@@ -468,6 +468,15 @@ model Student {
   nationality           String?               @default("Ugandan")
   religion              String?
   homeAddress           String?
+  /// Home location (students form: Country, then for Uganda District → County → Sub-county → Parish → Village / LC 1; public/geo/ug).
+  homeCountry           String?               @default("Uganda")
+  homeDistrict          String?
+  homeCounty            String?
+  homeSubCounty         String?
+  homeParish            String?
+  homeVillage           String?
+  /// Village id in public/geo/ug (akwap) when picked from the list; null when typed.
+  homeVillageId         Int?
   previousSchool        String?
   medicalInfo           String?
   emergencyContactName  String?
